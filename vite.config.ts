@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => {
     "SUPABASE_ANON_KEY",
     "SUPABASE_SERVICE_ROLE_KEY",
     "SESSION_SECRET",
+    "LOCAL_SKIP_MFA",
     "PAYSTACK_SECRET_KEY",
     "BREVO_API_KEY",
     "WORKER_SECRET",

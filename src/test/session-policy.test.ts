@@ -133,6 +133,9 @@ function setup(staff = true, aal = "aal2") {
   return { ctx, auth, user, record, profile, grants, cookies, updates };
 }
 beforeEach(() => {
+  vi.stubEnv("LOCAL_SKIP_MFA", "false");
+  vi.stubEnv("VERCEL", "");
+  vi.stubEnv("CF_PAGES", "");
   vi.stubEnv("SUPPORT_USER_ID", "");
   vi.stubEnv("SUPPORT_EMAIL", "");
   vi.useFakeTimers();
@@ -144,6 +147,68 @@ afterEach(() => {
 });
 
 describe("session lifetime and remembered MFA", () => {
+  it.each(["VERCEL", "CF_PAGES"])(
+    "ignores the local switch on hosted deployments (%s)",
+    async (host) => {
+      vi.stubEnv("NODE_ENV", "development");
+      vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
+      vi.stubEnv("LOCAL_SKIP_MFA", "true");
+      vi.stubEnv(host, "1");
+      const { ctx, user, grants } = setup(true, "aal1");
+      user.factors = [];
+      grants.splice(0);
+      ctx.request = new Request("http://localhost:3000/api/admin/orders");
+      await expect(requireStaff(ctx, ["admin"])).rejects.toMatchObject({ code: "MFA_REQUIRED" });
+    },
+  );
+  it("allows assigned staff to test on localhost without an enrolled authenticator", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
+    vi.stubEnv("LOCAL_SKIP_MFA", "true");
+    const { ctx, user, grants } = setup(true, "aal1");
+    user.factors = [];
+    grants.splice(0);
+    ctx.request = new Request("http://localhost:3000/api/admin/orders");
+    expect(await requireStaff(ctx, ["admin"])).toMatchObject({
+      mfaVerified: true,
+      mfaExpiresAt: null,
+      roles: ["admin"],
+    });
+    expect(grants).toHaveLength(0);
+  });
+  it.each([
+    ["production", "http://localhost:3000", "http://localhost:3000"],
+    ["development", "https://www.reliefpointpharmacy.com", "https://www.reliefpointpharmacy.com"],
+    ["development", "http://localhost:3000", "http://127.0.0.1:3000"],
+  ])(
+    "requires real MFA outside the exact local development origin (%s %s)",
+    async (mode, origin, requestOrigin) => {
+      vi.stubEnv("NODE_ENV", mode);
+      vi.stubEnv("APP_ORIGIN", origin);
+      vi.stubEnv("LOCAL_SKIP_MFA", "true");
+      const { ctx, user, grants } = setup(true, "aal1");
+      user.factors = [];
+      grants.splice(0);
+      ctx.request = new Request(requestOrigin + "/api/admin/orders");
+      await expect(requireStaff(ctx, ["admin"])).rejects.toMatchObject({ code: "MFA_REQUIRED" });
+    },
+  );
+  it("keeps customer role restrictions and recovery-session restrictions in local testing", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
+    vi.stubEnv("LOCAL_SKIP_MFA", "true");
+    const customer = setup(false, "aal1");
+    customer.ctx.request = new Request("http://localhost:3000/api/admin/orders");
+    await expect(requireStaff(customer.ctx, ["admin"])).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    const staff = setup(true, "aal1");
+    staff.record.recovery = true;
+    staff.ctx.request = customer.ctx.request;
+    await expect(requireStaff(staff.ctx, ["admin"])).rejects.toMatchObject({
+      code: "MFA_REQUIRED",
+    });
+  });
   it("does not extend inactivity for background reads, while retaining expiry enforcement", async () => {
     const { ctx, record, updates } = setup();
     ctx.request = new Request("https://example.com/api/admin/orders", {

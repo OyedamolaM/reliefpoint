@@ -6,6 +6,7 @@ import { AppError, checkDb, requireDb } from "./errors";
 import type { StaffRole } from "@/lib/contracts";
 import { absoluteSessionMs, inactivityMs } from "@/lib/session-policy";
 import { rememberedMfa } from "./mfa-browser";
+import { skipLocalAuthenticator } from "./local-testing";
 import { isEnvironmentSupport } from "./environment-support";
 import { isAuthSessionMissingError, type AuthError } from "@supabase/supabase-js";
 
@@ -211,9 +212,15 @@ export async function identity(ctx: Context, optional = false): Promise<Identity
     await ctx.auth.auth.signOut({ scope: "local" });
     throw new AppError("SESSION_EXPIRED", "Your session has ended. Please sign in again.", 401);
   }
-  const mfaExpiresAt = record.recovery
-    ? null
-    : await rememberedMfa(ctx, user, profile?.sessions_revoked_at);
+  const localTesting =
+    !record.recovery &&
+    !needsOwnerRecovery &&
+    roleList.length > 0 &&
+    skipLocalAuthenticator(ctx.request);
+  const mfaExpiresAt =
+    record.recovery || localTesting
+      ? null
+      : await rememberedMfa(ctx, user, profile?.sessions_revoked_at);
   // Restore a real database role only after this session and browser's MFA are verified.
   // Database RPCs enforce staff_roles too; a presentation-only role would not suffice.
   if (needsOwnerRecovery && mfaExpiresAt) {
@@ -235,7 +242,7 @@ export async function identity(ctx: Context, optional = false): Promise<Identity
     aal: String(claims.aal),
     sessionId,
     recovery: !!record.recovery,
-    mfaVerified: mfaExpiresAt !== null,
+    mfaVerified: localTesting || mfaExpiresAt !== null,
     mfaExpiresAt,
     environmentSupport,
   };
