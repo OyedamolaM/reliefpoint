@@ -68,7 +68,7 @@ vi.mock("@/server/db", () => ({
     },
   }),
 }));
-import { catalog } from "@/server/content";
+import { catalog, toProduct, type CatalogRow } from "@/server/content";
 import { selectCatalog } from "@/server/catalog-query";
 import { invalidatePublic } from "@/server/public-cache";
 beforeEach(() => {
@@ -78,6 +78,24 @@ beforeEach(() => {
   invalidatePublic();
 });
 describe("catalog migration compatibility", () => {
+  it("uses the staff stock flag instead of recorded quantities for website availability", () => {
+    const row: CatalogRow = {
+      id: "manual-stock",
+      slug: "manual-stock",
+      name: "Manual stock",
+      detail: "",
+      category: "Vitamins",
+      price_kobo: 10000,
+      image: "photo.webp",
+      image_alt: "Pack",
+      available: 0,
+      in_stock: true,
+      prescription: false,
+      deal: false,
+    };
+    expect(toProduct(row).inStock).toBe(true);
+    expect(toProduct({ ...row, in_stock: false, available: 100 }).inStock).toBe(false);
+  });
   it("loads real products on the previous schema while preserving filters and pagination", async () => {
     const result = await catalog(
       new URLSearchParams("page=1&category=Vitamins&max=200000&stock=1&sort=price-low"),
@@ -92,7 +110,9 @@ describe("catalog migration compatibility", () => {
       ["lte", "price_kobo", 200000],
       ["lte", "price_kobo", 200000],
     ]);
-    expect(state.calls.filter((call) => call[0] === "gt")).toHaveLength(2);
+    expect(state.calls.filter((call) => call[0] === "eq" && call[1] === "in_stock")).toHaveLength(
+      2,
+    );
   });
   it("retains discounted prices without a retry when the migration is present", async () => {
     state.legacy = false;

@@ -74,6 +74,232 @@ async function begin(request: string, quantity = 1) {
     ])
   ).rows[0]!.o;
 }
+describe("staff-controlled product availability", () => {
+  it.each([false, true])(
+    "confirms an order above recorded quantity without deducting expired stock (expired: %s)",
+    async (expired) => {
+      await db.exec("begin");
+      try {
+        await db.query("update products set in_stock=true,prescription=false where id=$1", [
+          product,
+        ]);
+        await db.query("update inventory_batches set quantity=reserved+2 where product_id=$1", [
+          product,
+        ]);
+        const order = await begin(crypto.randomUUID(), 3);
+        if (expired)
+          await db.query(
+            "update inventory_batches set expires_on=current_date-1 where product_id=$1",
+            [product],
+          );
+        const paid = (
+          await db.query<{ o: any }>(
+            "select settle_payment($1,$2,'NGN','partial-stock',0,true) o",
+            [order.reference, order.total],
+          )
+        ).rows[0]!.o;
+        expect(paid).toMatchObject({ payment_status: "paid", fulfillment_status: "processing" });
+        expect(
+          (
+            await db.query<{ n: number }>(
+              "select stock_shortfall n from order_items where order_id=$1",
+              [order.id],
+            )
+          ).rows[0]!.n,
+        ).toBe(expired ? 3 : 1);
+        expect(
+          (
+            await db.query<{ n: number }>(
+              "select coalesce(sum(-quantity),0)::integer n from inventory_movements where reason=$1",
+              ["Payment " + order.reference],
+            )
+          ).rows[0]!.n,
+        ).toBe(expired ? 0 : 2);
+        expect(
+          (
+            await db.query(
+              "select id from inventory_batches where quantity<0 or reserved<0 or reserved>quantity",
+            )
+          ).rows,
+        ).toHaveLength(0);
+        await db.query("select update_order_tracking($1,'dispatched','','','','',$2,$3)", [
+          order.id,
+          owner,
+          crypto.randomUUID(),
+        ]);
+      } finally {
+        await db.exec("rollback");
+      }
+    },
+  );
+  it("quotes and settles a zero-quantity product marked in stock, with an immutable receipt", async () => {
+    await db.exec("begin");
+    try {
+      await db.query("update products set in_stock=true,prescription=false where id=$1", [product]);
+      await db.query("update inventory_batches set quantity=reserved where product_id=$1", [
+        product,
+      ]);
+      const order = await begin(crypto.randomUUID(), 5);
+      const settle = () =>
+        db.query<{ o: any }>("select settle_payment($1,$2,'NGN','zero-stock',0,true) o", [
+          order.reference,
+          order.total,
+        ]);
+      expect((await settle()).rows[0]!.o).toMatchObject({
+        payment_status: "paid",
+        fulfillment_status: "processing",
+      });
+      await settle();
+      expect(
+        (
+          await db.query<{ n: number }>(
+            "select stock_shortfall n from order_items where order_id=$1",
+            [order.id],
+          )
+        ).rows[0]!.n,
+      ).toBe(5);
+      expect(
+        (
+          await db.query("select id from inventory_movements where reason=$1", [
+            "Payment " + order.reference,
+          ])
+        ).rows,
+      ).toHaveLength(0);
+      expect(
+        (await db.query("select order_id from receipts where order_id=$1", [order.id])).rows,
+      ).toHaveLength(1);
+      expect(
+        (await db.query("select id from notification_outbox where dedupe=$1", ["paid:" + order.id]))
+          .rows,
+      ).toHaveLength(1);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+  it("blocks an unchecked or hidden product even with recorded stock, and uses the flag in stock filters", async () => {
+    await db.exec("begin");
+    try {
+      await db.query("update products set in_stock=false where id=$1", [product]);
+      await db.exec("savepoint unavailable_product");
+      await expect(begin(crypto.randomUUID())).rejects.toThrow("STOCK_UNAVAILABLE");
+      await db.exec("rollback to savepoint unavailable_product");
+      expect(
+        (
+          await db.query(
+            "select id from search_catalog('Test Medicine','All',null,true) where id=$1",
+            [product],
+          )
+        ).rows,
+      ).toHaveLength(0);
+      await db.query("update products set in_stock=true where id=$1", [product]);
+      await db.query("update inventory_batches set quantity=reserved where product_id=$1", [
+        product,
+      ]);
+      expect(
+        (
+          await db.query(
+            "select id from search_catalog('Test Medicine','All',null,true) where id=$1",
+            [product],
+          )
+        ).rows,
+      ).toHaveLength(1);
+      await db.query("update products set active=false where id=$1", [product]);
+      await expect(begin(crypto.randomUUID())).rejects.toThrow("STOCK_UNAVAILABLE");
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+  it("allows a late payment without taking stock reserved by another order or making quantities negative", async () => {
+    await db.exec("begin");
+    try {
+      await db.query("update products set in_stock=true,prescription=false where id=$1", [product]);
+      await db.query("update inventory_batches set quantity=reserved+2 where product_id=$1", [
+        product,
+      ]);
+      const order = await begin(crypto.randomUUID(), 3);
+      await db.query(
+        "update orders set reservation_expires=now()-interval '1 minute' where id=$1",
+        [order.id],
+      );
+      await db.exec("select release_expired()");
+      const otherOrder = await begin(crypto.randomUUID(), 2);
+      const before = (
+        await db.query("select quantity,reserved from inventory_batches where product_id=$1", [
+          product,
+        ])
+      ).rows;
+      const result = (
+        await db.query<{ o: any }>("select settle_payment($1,$2,'NGN','late-shortfall',0,true) o", [
+          order.reference,
+          order.total,
+        ])
+      ).rows[0]!.o;
+      expect(result.payment_status).toBe("paid");
+      expect(
+        (
+          await db.query("select quantity,reserved from inventory_batches where product_id=$1", [
+            product,
+          ])
+        ).rows,
+      ).toEqual(before);
+      expect(
+        (
+          await db.query<{ n: number }>(
+            "select stock_shortfall n from order_items where order_id=$1",
+            [order.id],
+          )
+        ).rows[0]!.n,
+      ).toBe(3);
+      expect(
+        (
+          await db.query<{ status: string }>(
+            "select payment_status status from orders where id=$1",
+            [otherOrder.id],
+          )
+        ).rows[0]!.status,
+      ).toBe("pending");
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+  it("accepts manual payment without recorded stock and keeps prescription approval enforced", async () => {
+    await db.exec("begin");
+    try {
+      await db.query("update products set in_stock=true,prescription=true where id=$1", [product]);
+      await db.query("update inventory_batches set quantity=reserved where product_id=$1", [
+        product,
+      ]);
+      const order = (
+        await db.query<{ o: any }>("select create_admin_order($1,$2::jsonb,$3,$4) o", [
+          owner,
+          JSON.stringify(input(crypto.randomUUID(), 4)),
+          "a".repeat(64),
+          "b".repeat(64),
+        ])
+      ).rows[0]!.o;
+      const paid = (
+        await db.query<{ o: any }>("select record_manual_payment_parts($1,$2,$3,$4::jsonb,'') o", [
+          owner,
+          order.id,
+          crypto.randomUUID(),
+          JSON.stringify([{ method: "cash", amount: order.total }]),
+        ])
+      ).rows[0]!.o;
+      expect(paid.payment_status).toBe("paid");
+      expect(paid.fulfillment_status).toBe("prescription_review");
+      await expect(
+        db.query("select update_order_tracking($1,'processing','','','','',$2,$3)", [
+          order.id,
+          owner,
+          crypto.randomUUID(),
+        ]),
+      ).rejects.toThrow("ORDER_ON_HOLD");
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+});
+
 describe("database migrations and pharmacy transactions", () => {
   it("prepares paid non-prescription orders automatically and uses short public receipt numbers", async () => {
     await db.exec("begin");
@@ -1005,7 +1231,7 @@ describe("database migrations and pharmacy transactions", () => {
     expect(q.total).toBe(grossUp(240000).total);
     expect(q.total).toBeLessThan(250000);
   });
-  it("reserves once for an idempotent checkout and rejects excess stock", async () => {
+  it("reserves once for an idempotent checkout and allows quantities above recorded stock", async () => {
     const request = crypto.randomUUID();
     const a = await begin(request, 2),
       b = await begin(request, 2);
@@ -1018,7 +1244,21 @@ describe("database migrations and pharmacy transactions", () => {
         )
       ).rows[0]!.reserved,
     ).toBe(2);
-    await expect(begin(crypto.randomUUID(), 99)).rejects.toThrow("STOCK_UNAVAILABLE");
+    await db.exec("begin");
+    try {
+      const large = await begin(crypto.randomUUID(), 99);
+      expect(large.allow_stock_shortfall).toBe(true);
+      expect(
+        (
+          await db.query<{ n: number }>(
+            "select stock_shortfall n from order_items where order_id=$1",
+            [large.id],
+          )
+        ).rows[0]!.n,
+      ).toBeGreaterThan(0);
+    } finally {
+      await db.exec("rollback");
+    }
   });
   it("rejects tampered amounts without crediting stock or payment", async () => {
     const o = await begin(crypto.randomUUID());

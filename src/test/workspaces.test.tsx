@@ -252,6 +252,12 @@ describe("pharmacy workspaces", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Add products" }));
     const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("checkbox", { name: "In stock" })).toBeChecked();
+    expect(
+      dialog.getByRole("checkbox", { name: "Visible in store" }),
+    ).not.toBeChecked();
+    fireEvent.click(dialog.getByRole("checkbox", { name: "In stock" }));
+    expect(dialog.getByRole("checkbox", { name: "In stock" })).not.toBeChecked();
     await waitFor(() => expect(dialog.getByRole("combobox", { name: "Category" })).toBeEnabled());
     fireEvent.change(dialog.getByLabelText("Product name"), {
       target: { value: "New care product" },

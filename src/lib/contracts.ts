@@ -87,6 +87,7 @@ export const productSchema = z.preprocess(
       prescription: z.boolean().default(false),
       deal: z.boolean().default(false),
       active: z.boolean().default(false),
+      in_stock: z.boolean().default(true),
     })
     .refine(
       (product) =>

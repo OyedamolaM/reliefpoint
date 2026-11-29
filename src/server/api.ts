@@ -88,7 +88,7 @@ export async function handleApi(request: Request) {
           products: input.ids.length
             ? (
                 await selectCatalog(
-                  "id,name,slug,detail,category,price_kobo,regular_price_kobo,image,image_alt,directions,storage,prescription,deal,available",
+                  "id,name,slug,detail,category,price_kobo,regular_price_kobo,image,image_alt,directions,storage,prescription,deal,available,in_stock",
                   (columns) =>
                     ctx.db
                       .from("catalog")

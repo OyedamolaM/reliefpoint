@@ -15,7 +15,7 @@ export function checkDb<T>(result: { data: T; error: unknown }): T {
         ? String(result.error.message)
         : "";
     const known: Record<string, string> = {
-      STOCK_UNAVAILABLE: "An item no longer has enough stock. Please review your basket.",
+      STOCK_UNAVAILABLE: "An item is no longer available. Please review your cart.",
       CHECKOUT_UNAVAILABLE:
         "Online checkout isn’t available yet. Please contact our pharmacy team.",
       DELIVERY_UNAVAILABLE:

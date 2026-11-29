@@ -725,6 +725,7 @@ export function AdminPage({
                             "estimate",
                             "quantity",
                             "available",
+                            "in_stock",
                             "phone",
                             "role",
                             "created_at",
@@ -756,11 +757,15 @@ export function AdminPage({
                                       : key === "prescription_status"
                                         ? "Prescription: " + String(row[key]).replaceAll("_", " ")
                                         : key === "available"
-                                          ? `${row[key]} in stock`
-                                          : active === "staff_roles" &&
-                                              ["role", "phone"].includes(key)
-                                            ? `${key === "role" ? "Role" : "Phone"}: ${String(row[key]).replaceAll("_", " ")}`
-                                            : String(row[key]).replaceAll("_", " ")}
+                                          ? `${row[key]} recorded units`
+                                          : key === "in_stock"
+                                            ? row[key]
+                                              ? "In stock"
+                                              : "Out of stock"
+                                            : active === "staff_roles" &&
+                                                ["role", "phone"].includes(key)
+                                              ? `${key === "role" ? "Role" : "Phone"}: ${String(row[key]).replaceAll("_", " ")}`
+                                              : String(row[key]).replaceAll("_", " ")}
                                 </span>
                               </span>
                             ))}
@@ -1230,6 +1235,7 @@ function AdminEditor({
         cost_price_kobo: d["cost_price"] ? Math.round(Number(d["cost_price"]) * 100) : null,
         image: photo,
         active: d["active"] === "on",
+        in_stock: d["in_stock"] === "on",
         prescription: d["prescription"] === "on",
         deal: d["deal"] === "on",
       };
@@ -1443,14 +1449,20 @@ function AdminEditor({
               </div>
             </details>
             <div className="flex flex-wrap gap-5 md:col-span-2">
-              {["active", "prescription", "deal"].map((key) => (
+              {["active", "in_stock", "prescription", "deal"].map((key) => (
                 <label key={key} className="flex items-center gap-2 text-sm capitalize">
-                  <input name={key} type="checkbox" defaultChecked={row[key] ?? false} />
+                  <input
+                    name={key}
+                    type="checkbox"
+                    defaultChecked={row[key] ?? key === "in_stock"}
+                  />
                   {key === "active"
                     ? "Visible in store"
-                    : key === "prescription"
-                      ? "Prescription required"
-                      : "Featured deal"}
+                    : key === "in_stock"
+                      ? "In stock"
+                      : key === "prescription"
+                        ? "Prescription required"
+                        : "Featured deal"}
                 </label>
               ))}
             </div>

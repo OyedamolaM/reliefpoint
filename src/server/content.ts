@@ -20,6 +20,7 @@ export type CatalogRow = {
   directions?: string;
   storage?: string;
   available: number;
+  in_stock?: boolean;
   prescription: boolean;
   deal: boolean;
 };
@@ -38,7 +39,7 @@ export function toProduct(row: CatalogRow): Product {
     imageAlt: row.image_alt,
     ...(row.directions ? { directions: row.directions } : {}),
     ...(row.storage ? { storage: row.storage } : {}),
-    inStock: Number(row.available) > 0,
+    inStock: row.in_stock ?? Number(row.available) > 0,
     prescription: row.prescription,
     deal: row.deal,
     live: true,
@@ -79,7 +80,7 @@ async function readCatalog(params: URLSearchParams) {
     };
   }
   const rows = await selectCatalog(
-    "id,name,slug,detail,category,price_kobo,regular_price_kobo,image,image_alt,prescription,deal,available",
+    "id,name,slug,detail,category,price_kobo,regular_price_kobo,image,image_alt,prescription,deal,available,in_stock",
     async (columns) => {
       let query = database().from("catalog").select(columns).eq("active", true);
       const search = params.get("q")?.trim().slice(0, 100);
@@ -91,7 +92,7 @@ async function readCatalog(params: URLSearchParams) {
           "price_kobo",
           z.coerce.number().min(0).max(100000000).parse(params.get("max")),
         );
-      if (params.get("stock") === "1") query = query.gt("available", 0);
+      if (params.get("stock") === "1") query = query.eq("in_stock", true);
       if (params.get("deals") === "1") query = query.eq("deal", true);
       query =
         sort === "name"

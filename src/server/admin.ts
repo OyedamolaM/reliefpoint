@@ -222,7 +222,7 @@ export async function adminList(
     resource === "blog_posts"
       ? "id,title,slug,summary,category,cover,status,author_name,reviewer_id,reviewed_at,published_at,updated_at"
       : resource === "products"
-        ? "id,name,slug,category,brand,price_kobo,image,active,prescription,deal,updated_at,available"
+        ? "id,name,slug,category,brand,price_kobo,image,active,in_stock,prescription,deal,updated_at,available"
         : resource === "notification_outbox"
           ? "id,email,subject,status,attempts,next_attempt,created_at"
           : "*";
