@@ -9,6 +9,7 @@ import { invalidatePublic } from "./public-cache";
 import { verifiedPaymentStatuses, unverifiedPaymentStatuses } from "@/lib/order-groups";
 import { salesPeriod } from "@/lib/sales-period";
 import { deliveryState } from "@/lib/nigeria";
+import { addEmailDeliveryStatus } from "./email-delivery";
 
 const permissions: Record<string, StaffRole[]> = {
   products: ["owner", "admin", "pharmacist"],
@@ -224,7 +225,7 @@ export async function adminList(
       : resource === "products"
         ? "id,name,slug,category,brand,price_kobo,image,active,in_stock,prescription,deal,updated_at,available"
         : resource === "notification_outbox"
-          ? "id,email,subject,status,attempts,next_attempt,created_at,order_id"
+          ? "id,email,subject,status,attempts,next_attempt,created_at,order_id,provider_message_id"
           : "*";
   let query = ctx.db.from(resource === "products" ? "catalog" : resource).select(projection);
   const dateColumn =
@@ -264,6 +265,15 @@ export async function adminList(
     resource,
     await query.range(page * 24, page * 24 + 24).returns<Record<string, unknown>[]>(),
   );
+  if (resource === "notification_outbox")
+    return {
+      rows: await addEmailDeliveryStatus(rows.slice(0, 24) as {
+        email: string;
+        provider_message_id?: string | null;
+        status: string;
+      }[]),
+      more: rows.length > 24,
+    };
   if (resource === "staff_roles") {
     const visible = rows.slice(0, 24);
     const ids = [...new Set(visible.map((row) => String(row["user_id"])))];
