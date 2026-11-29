@@ -9,6 +9,7 @@
 }
 .retail-store button {
   cursor: pointer;
+  font-weight: 700;
 }
 .benefit-strip {
   background: var(--brand);
@@ -240,7 +241,7 @@
   align-items: center;
   gap: 6px;
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   padding-block: 10px;
 }

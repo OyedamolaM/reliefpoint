@@ -112,18 +112,6 @@ export function CategoryManager({
               )}
             </section>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setDraftSelected(new Map(selected));
-              setPicking(true);
-            }}
-            aria-expanded={picking}
-          >
-            <Plus className="size-4" />
-            Add products to category
-          </Button>
           {selected.size > 0 && (
             <div className="space-y-2">
               <p className="text-sm font-semibold">{selected.size} selected</p>
@@ -148,9 +136,28 @@ export function CategoryManager({
               </div>
             </div>
           )}
-          <Button type="submit" disabled={busy || products.isFetching}>
-            {busy ? "Saving…" : row.id ? "Save category" : "Create category"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3 border-t pt-5">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 h-auto whitespace-normal text-left"
+              onClick={() => {
+                setDraftSelected(new Map(selected));
+                setPicking(true);
+              }}
+              aria-expanded={picking}
+            >
+              <Plus className="size-4" />
+              Add products to category
+            </Button>
+            <Button
+              className="min-h-11 h-auto"
+              type="submit"
+              disabled={busy || products.isFetching}
+            >
+              {busy ? "Saving…" : row.id ? "Save category" : "Create category"}
+            </Button>
+          </div>
         </fieldset>
       </form>
       <WorkspaceModal
