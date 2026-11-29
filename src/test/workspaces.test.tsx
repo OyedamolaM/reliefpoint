@@ -230,6 +230,34 @@ beforeEach(() => {
   state.factors = [{ id: "factor-1", name: "ReliefPoint" }];
 });
 describe("pharmacy workspaces", () => {
+  it("opens notifications from the header bell instead of a Settings tab", async () => {
+    render(<AdminPage />);
+    const bell = within(screen.getByRole("banner")).getByRole("button", { name: "Notifications" });
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Administration" })).getByRole("button", {
+        name: "Settings",
+      }),
+    );
+    expect(
+      within(screen.getByRole("navigation", { name: "Section tabs" })).queryByRole("button", {
+        name: "Notifications",
+      }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(bell);
+    const panel = screen.getByRole("dialog", { name: "Notifications" });
+    expect(await within(panel).findByText("No notifications found")).toBeVisible();
+    fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Notifications" })).not.toBeInTheDocument();
+  });
+  it("keeps the notification bell private to owners and administrators", () => {
+    state.user.roles = ["pharmacist"];
+    try {
+      render(<AdminPage />);
+      expect(screen.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
+    } finally {
+      state.user.roles = ["admin"];
+    }
+  });
   it("keeps product import compact and excludes product export", async () => {
     render(<AdminPage />);
     fireEvent.click(

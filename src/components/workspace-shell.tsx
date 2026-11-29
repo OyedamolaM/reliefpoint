@@ -14,6 +14,7 @@ export function WorkspaceShell({
   title,
   subtitle,
   admin = false,
+  headerActions,
 }: {
   children: ReactNode;
   items: WorkspaceItem[];
@@ -22,6 +23,7 @@ export function WorkspaceShell({
   title: string;
   subtitle?: string | undefined;
   admin?: boolean;
+  headerActions?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const account = useAccount();
@@ -124,13 +126,16 @@ export function WorkspaceShell({
               <span className="font-semibold text-slate-800">{title}</span>
             </span>
           </div>
-          <Link
-            to="/"
-            className="flex shrink-0 items-center gap-2 text-xs font-semibold text-brand"
-          >
-            Visit store
-            <ArrowUpRight size={15} />
-          </Link>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            <Link
+              to="/"
+              className="flex shrink-0 items-center gap-2 text-xs font-semibold text-brand"
+            >
+              Visit store
+              <ArrowUpRight size={15} />
+            </Link>
+            {headerActions}
+          </div>
         </header>
         <main className="mx-auto max-w-[1480px] px-4 py-7 sm:px-8 sm:py-9 xl:px-10">
           <div className="mb-7">

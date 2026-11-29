@@ -224,7 +224,7 @@ export async function adminList(
       : resource === "products"
         ? "id,name,slug,category,brand,price_kobo,image,active,in_stock,prescription,deal,updated_at,available"
         : resource === "notification_outbox"
-          ? "id,email,subject,status,attempts,next_attempt,created_at"
+          ? "id,email,subject,status,attempts,next_attempt,created_at,order_id"
           : "*";
   let query = ctx.db.from(resource === "products" ? "catalog" : resource).select(projection);
   const dateColumn =
@@ -251,6 +251,13 @@ export async function adminList(
     if (["products", "profiles", "categories"].includes(resource))
       query = query.ilike("name", `%${term}%`);
     if (resource === "blog_posts") query = query.ilike("title", `%${term}%`);
+    if (resource === "notification_outbox" && term)
+      query = query.or(`subject.ilike.%${term}%,email.ilike.%${term}%`);
+  }
+  if (resource === "notification_outbox") {
+    const status = z.enum(["all", "waiting", "failed"]).parse(params.get("status") ?? "all");
+    if (status === "waiting") query = query.in("status", ["pending", "processing"]);
+    if (status === "failed") query = query.eq("status", "failed");
   }
   const rows = requireAdminData(
     ctx,

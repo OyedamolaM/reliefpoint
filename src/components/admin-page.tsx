@@ -6,6 +6,7 @@ import { receiptDate, trackingLabel } from "@/lib/receipt";
 import { customerWhatsApp, socialProfiles } from "@/lib/contact-links";
 import { CustomerForm as CustomerInvite } from "./customer-form";
 import { CategoryManager } from "./category-manager";
+import { AdminNotifications } from "./admin-notifications";
 import { ArticleEditor, articleDrafts, type ArticleDraft } from "./article-editor";
 import { hasMfaAccess } from "@/lib/session-policy";
 import { uploadFile } from "@/lib/upload";
@@ -58,7 +59,6 @@ const sections: { key: string; label: string; roles: StaffRole[] }[] = [
   { key: "profiles", label: "Customers", roles: ["owner", "admin", "support"] },
   { key: "pending_orders", label: "Pending payments", roles: ["owner", "admin", "support"] },
   { key: "refunds", label: "Refunds", roles: ["owner", "admin"] },
-  { key: "notification_outbox", label: "Notifications", roles: ["owner", "admin"] },
   { key: "webhook_events", label: "Payment events", roles: ["owner", "admin"] },
   { key: "staff_roles", label: "Staff access", roles: ["owner", "admin"] },
   { key: "settings", label: "Business & checkout", roles: ["owner", "admin"] },
@@ -85,7 +85,7 @@ const workspaceGroups = [
     key: "settings",
     label: "Settings",
     icon: Settings,
-    resources: ["settings", "staff_roles", "notification_outbox", "webhook_events", "audit_log"],
+    resources: ["settings", "staff_roles", "webhook_events", "audit_log"],
   },
 ];
 const summaryCards = [
@@ -102,7 +102,6 @@ const dateFilteredSections = [
   "profiles",
   "blog_posts",
   "contact_messages",
-  "notification_outbox",
   "webhook_events",
   "audit_log",
 ];
@@ -372,6 +371,11 @@ export function AdminPage({
   return (
     <WorkspaceShell
       admin
+      headerActions={
+        hasMfaAccess(user) && user.roles.some((role) => ["owner", "admin"].includes(role)) ? (
+          <AdminNotifications userId={user.id} />
+        ) : undefined
+      }
       items={navigation}
       active={group}
       onNavigate={navigate}
@@ -865,14 +869,6 @@ export function AdminPage({
                             }
                           >
                             {row.resolved ? "Reopen" : "Mark resolved"}
-                          </button>
-                        )}
-                        {active === "notification_outbox" && row.status === "failed" && (
-                          <button
-                            className="mt-3 underline"
-                            onClick={() => void action("retry-mail", { id: row.id })}
-                          >
-                            Retry email
                           </button>
                         )}
                         {active === "staff_roles" &&
