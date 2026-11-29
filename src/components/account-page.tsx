@@ -22,6 +22,7 @@ import {
   ArrowUpRight,
   Pencil,
   ArrowRight,
+  ArrowLeft,
   Eye,
   EyeOff,
 } from "lucide-react";
@@ -688,19 +689,21 @@ export function Pagination({
       <button
         type="button"
         disabled={page === 0}
-        className="disabled:opacity-40"
+        className="inline-flex items-center gap-2 disabled:opacity-40"
         onClick={() => onChange(page - 1)}
       >
+        <ArrowLeft className="size-4" aria-hidden="true" />
         Previous
       </button>
       <span>Page {page + 1}</span>
       <button
         type="button"
         disabled={!more}
-        className="disabled:opacity-40"
+        className="inline-flex items-center gap-2 disabled:opacity-40"
         onClick={() => onChange(page + 1)}
       >
         Next
+        <ArrowRight className="size-4" aria-hidden="true" />
       </button>
     </div>
   );

@@ -1,4 +1,5 @@
 import { receiptNumbers } from "@/lib/receipt";
+import { orderEmailNotifications } from "./email-delivery";
 import { readReceipt, receiptPdf } from "./receipts";
 import { z } from "zod";
 import { timingSafeEqual } from "node:crypto";
@@ -227,14 +228,7 @@ export async function handleApi(request: Request) {
               .eq("order_id", id)
               .order("created_at", { ascending: false }),
           ),
-          notifications: requireDb(
-            await ctx.db
-              .from("notification_outbox")
-              .select("id,subject,status,attempts,created_at")
-              .eq("order_id", id)
-              .order("created_at", { ascending: false })
-              .limit(30),
-          ),
+          notifications: await orderEmailNotifications(ctx, id),
           manual_payment: order.created_by
             ? checkDb(
                 await ctx.db

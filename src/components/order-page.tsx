@@ -7,6 +7,7 @@ import { OrderReceipt } from "./order-receipt";
 import { OrderTracking } from "./order-tracking";
 import { TrackingEditor, InternalNoteForm } from "./order-tracking-editor";
 import { receiptDate, paymentMethodLabel } from "@/lib/receipt";
+import { emailStatusLabel } from "@/lib/email-delivery";
 import { Truck } from "lucide-react";
 import { uploadFile } from "@/lib/upload";
 import { useEffect, useState, useRef } from "react";
@@ -636,13 +637,22 @@ export function OrderView({
                   </p>
                 </div>
                 <div>
-                  <span className="capitalize">
-                    {mail.status === "sent"
-                      ? "Accepted by email provider"
-                      : mail.status === "pending"
-                        ? "Queued"
-                        : mail.status}
+                  <span
+                    className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
+                      mail.status === "failed" || mail.delivery?.state === "failed"
+                        ? "bg-red-50 text-red-700"
+                        : mail.delivery?.state === "delivered"
+                          ? "bg-green-50 text-green-800"
+                          : "bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    {emailStatusLabel(mail.status, mail.delivery)}
                   </span>
+                  {mail.delivery?.at && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {receiptDate(mail.delivery.at)} WAT
+                    </p>
+                  )}
                   {manage && mail.status === "failed" && (
                     <button
                       className="ml-3 underline"
