@@ -6,6 +6,7 @@ import { receiptDate, trackingLabel } from "@/lib/receipt";
 import { customerWhatsApp, socialProfiles } from "@/lib/contact-links";
 import { CustomerForm as CustomerInvite } from "./customer-form";
 import { CategoryManager } from "./category-manager";
+import { ArticleEditor, articleDrafts, type ArticleDraft } from "./article-editor";
 import { hasMfaAccess } from "@/lib/session-policy";
 import { uploadFile } from "@/lib/upload";
 import { useState, useEffect, useId, useRef, type FormEvent } from "react";
@@ -1156,10 +1157,17 @@ function AdminEditor({
     row.fulfillment_method ?? "delivery",
   );
   const [photo, setPhoto] = useState(row.image ?? row.cover ?? "");
-  const [blocks, setBlocks] = useState<any[]>(row.blocks ?? [{ type: "paragraph", text: "" }]);
+  const [blocks, setBlocks] = useState<ArticleDraft[]>(() =>
+    articleDrafts(row.blocks ?? [{ type: "paragraph", text: "" }]),
+  );
   const [priceError, setPriceError] = useState("");
   const [busy, setBusy] = useState(false);
   const [photoUploading, setPhotoUploading] = useState(false);
+  const activePhotoUploads = useRef(0);
+  const trackPhotoUpload = (uploading: boolean) => {
+    activePhotoUploads.current = Math.max(0, activePhotoUploads.current + (uploading ? 1 : -1));
+    setPhotoUploading(activePhotoUploads.current > 0);
+  };
   const product = resource === "products",
     blog = resource === "blog_posts";
   const categories = useQuery({
@@ -1239,7 +1247,13 @@ function AdminEditor({
         prescription: d["prescription"] === "on",
         deal: d["deal"] === "on",
       };
-    if (blog) input = { ...input, cover: photo, blocks, reviewer_id: d["reviewer_id"] || null };
+    if (blog)
+      input = {
+        ...input,
+        cover: photo,
+        blocks: blocks.map(({ editorKey: _key, ...block }) => block),
+        reviewer_id: row.reviewer_id ?? null,
+      };
     if (resource === "inventory_batches") input.quantity = Number(d["quantity"]);
     if (resource === "shipping_zones")
       input = {
@@ -1353,7 +1367,7 @@ function AdminEditor({
               value={photo}
               onChange={setPhoto}
               label={blog ? "Cover photo" : "Product photo"}
-              onUploadingChange={setPhotoUploading}
+              onUploadingChange={trackPhotoUpload}
             />
             {blog && (
               <Field
@@ -1487,97 +1501,19 @@ function AdminEditor({
               type="url"
               defaultValue={row.instagram ?? ""}
             />
-            <Field
-              label="Pharmacist reviewer ID (optional)"
-              name="reviewer_id"
-              defaultValue={row.reviewer_id ?? ""}
+            <ArticleEditor
+              blocks={blocks}
+              onChange={setBlocks}
+              disabled={busy || photoUploading}
+              renderImage={(src, onChange) => (
+                <PhotoUpload
+                  value={src}
+                  onChange={onChange}
+                  label="Article image"
+                  onUploadingChange={trackPhotoUpload}
+                />
+              )}
             />
-            <div className="space-y-4">
-              <h3 className="font-bold">Article</h3>
-              {blocks.map((block, index) => (
-                <div key={index} className="space-y-3 rounded-xl border bg-white p-4">
-                  <div className="flex justify-between">
-                    <strong className="capitalize">{block.type}</strong>
-                    <div className="flex gap-3 text-sm">
-                      <button
-                        type="button"
-                        disabled={index === 0}
-                        onClick={() =>
-                          setBlocks((current) => {
-                            const next = [...current];
-                            [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                            return next;
-                          })
-                        }
-                      >
-                        Move up
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setBlocks((current) => current.filter((_, i) => i !== index))
-                        }
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                  {block.type === "image" ? (
-                    <>
-                      <PhotoUpload
-                        value={block.src}
-                        onChange={(value) =>
-                          setBlocks((current) =>
-                            current.map((b, i) => (i === index ? { ...b, src: value } : b)),
-                          )
-                        }
-                      />
-                      <Field
-                        label="Image description"
-                        value={block.alt}
-                        required
-                        onChange={(e) =>
-                          setBlocks((current) =>
-                            current.map((b, i) =>
-                              i === index ? { ...b, alt: e.target.value } : b,
-                            ),
-                          )
-                        }
-                      />
-                    </>
-                  ) : (
-                    <textarea
-                      aria-label={`${block.type} ${index + 1}`}
-                      className="commerce-input min-h-28"
-                      value={block.text}
-                      required
-                      onChange={(e) =>
-                        setBlocks((current) =>
-                          current.map((b, i) => (i === index ? { ...b, text: e.target.value } : b)),
-                        )
-                      }
-                    />
-                  )}
-                </div>
-              ))}
-              <div className="flex gap-4">
-                {["paragraph", "heading", "image"].map((type) => (
-                  <button
-                    className="rounded-lg border px-3 py-2 text-sm"
-                    key={type}
-                    type="button"
-                    onClick={() =>
-                      setBlocks((current) => [
-                        ...current,
-                        type === "image" ? { type, src: "", alt: "" } : { type, text: "" },
-                      ])
-                    }
-                  >
-                    Add {type}
-                  </button>
-                ))}
-              </div>
-            </div>
             <label className="block text-sm font-semibold">
               Publication status
               <select
