@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
   cookieSettingsEvent,
@@ -7,11 +7,13 @@ import {
   useCookiePreferences,
 } from "@/lib/cookie-preferences";
 export function CookieNotice() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const adminArea = pathname === "/admin" || pathname.startsWith("/admin/");
   const choice = useCookiePreferences();
   const [open, setOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   useEffect(() => {
-    if (choice !== null && !open) return undefined;
+    if (adminArea || (choice !== null && !open)) return undefined;
     const update = () =>
       setDialogOpen(!!document.querySelector('[role="dialog"][data-state="open"]'));
     const observer = new MutationObserver(update);
@@ -23,13 +25,14 @@ export function CookieNotice() {
     });
     update();
     return () => observer.disconnect();
-  }, [choice, open]);
+  }, [choice, open, adminArea]);
   useEffect(() => {
+    if (adminArea) return;
     const show = () => setOpen(true);
     window.addEventListener(cookieSettingsEvent, show);
     return () => window.removeEventListener(cookieSettingsEvent, show);
-  }, []);
-  if (dialogOpen || choice === undefined || (choice !== null && !open)) return null;
+  }, [adminArea]);
+  if (adminArea || dialogOpen || choice === undefined || (choice !== null && !open)) return null;
   const save = (remember: boolean) => {
     if (!saveCookiePreferences(remember)) toast.info("Your cookie choice is saved for this visit.");
     setOpen(false);

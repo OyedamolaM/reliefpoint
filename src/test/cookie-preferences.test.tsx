@@ -1,10 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, act } from "@testing-library/react";
 import { render } from "./render";
 import { CookieNotice } from "@/components/cookie-notice";
 import { CommerceProvider, useCommerce } from "@/components/commerce-provider";
 import { COOKIE_PREFERENCES_KEY, openCookieSettings } from "@/lib/cookie-preferences";
 import { CART_STORAGE_KEY, WISHLIST_STORAGE_KEY, products } from "@/lib/commerce";
+const location = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  useLocation: ({ select }: { select: (value: { pathname: string }) => string }) =>
+    select(location),
+}));
 function Basket() {
   const shop = useCommerce();
   return (
@@ -17,9 +23,31 @@ function Basket() {
     </>
   );
 }
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  location.pathname = "/";
+});
 afterEach(cleanup);
 describe("cookie and browser storage choices", () => {
+  it.each(["/admin", "/admin/", "/admin/orders/order-id"])(
+    "does not show customer cookie choices on %s",
+    (pathname) => {
+      location.pathname = pathname;
+      render(<CookieNotice />);
+      expect(screen.queryByRole("region", { name: "Cookie choices" })).not.toBeInTheDocument();
+      act(() => openCookieSettings());
+      expect(screen.queryByRole("region", { name: "Cookie choices" })).not.toBeInTheDocument();
+      expect(localStorage.getItem(COOKIE_PREFERENCES_KEY)).toBeNull();
+    },
+  );
+  it.each(["/", "/account", "/products", "/health-tips"])(
+    "keeps cookie choices available to website visitors on %s",
+    (pathname) => {
+      location.pathname = pathname;
+      render(<CookieNotice />);
+      expect(screen.getByRole("button", { name: "Accept cookies" })).toBeVisible();
+    },
+  );
   it("keeps shopping usable without optional persistence and clears saved lists on withdrawal", async () => {
     render(
       <CommerceProvider>
