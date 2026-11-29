@@ -31,13 +31,13 @@ describe("cookie and browser storage choices", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByTestId("items")).toHaveTextContent("1");
     expect(localStorage.getItem(CART_STORAGE_KEY)).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Accept optional storage" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Accept cookies" }));
     expect(localStorage.getItem(CART_STORAGE_KEY)).toContain("vitamin-c");
     expect(screen.queryByRole("region", { name: "Cookie choices" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Save vitamin"));
     expect(localStorage.getItem(WISHLIST_STORAGE_KEY)).toContain("vitamin-c");
     act(() => openCookieSettings());
-    fireEvent.click(screen.getByRole("button", { name: "Essential only" }));
+    fireEvent.click(screen.getByRole("button", { name: "Only necessary cookies" }));
     expect(localStorage.getItem(CART_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(WISHLIST_STORAGE_KEY)).toBeNull();
     expect(screen.getByTestId("items")).toHaveTextContent("1");
@@ -46,7 +46,7 @@ describe("cookie and browser storage choices", () => {
   });
   it("remembers essential-only and requests a fresh choice after expiry", () => {
     const first = render(<CookieNotice />);
-    fireEvent.click(screen.getByRole("button", { name: "Essential only" }));
+    fireEvent.click(screen.getByRole("button", { name: "Only necessary cookies" }));
     first.unmount();
     const second = render(<CookieNotice />);
     expect(screen.queryByRole("region", { name: "Cookie choices" })).not.toBeInTheDocument();

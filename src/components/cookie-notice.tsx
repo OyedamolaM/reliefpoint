@@ -39,14 +39,14 @@ export function CookieNotice() {
       aria-label="Cookie choices"
       className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 text-brand-ink shadow-2xl sm:inset-x-6 sm:bottom-5"
     >
-      <h2 className="text-base font-bold">Your privacy choices</h2>
+      <h2 className="text-base font-bold">Cookies on this website</h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
-        Relief Point Pharmacy uses essential cookies for secure sign-in and checkout. Optional
-        browser storage remembers your basket, wishlist and delivery details between visits. No
-        advertising or analytics trackers are used.
+        We use necessary cookies for sign-in and checkout. If you accept, we also remember your
+        cart, saved items and delivery details on this device for your next visit. We don’t use
+        advertising or tracking cookies.
       </p>
       <p className="mt-2 text-xs text-slate-500">
-        You can change this choice in Cookie settings.{" "}
+        You can change your choice anytime using Cookie settings at the bottom of the page.{" "}
         <Link
           to="/privacy-policy"
           target="_blank"
@@ -62,14 +62,14 @@ export function CookieNotice() {
           onClick={() => save(false)}
           className="rounded-xl border border-brand px-4 py-3 text-sm font-semibold text-brand hover:bg-blue-50"
         >
-          Essential only
+          Only necessary cookies
         </button>
         <button
           type="button"
           onClick={() => save(true)}
           className="rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white hover:brightness-110"
         >
-          Accept optional storage
+          Accept cookies
         </button>
       </div>
     </section>
