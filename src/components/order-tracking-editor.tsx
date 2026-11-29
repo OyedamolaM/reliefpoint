@@ -27,9 +27,9 @@ export function TrackingEditor({
     status === "ready"
       ? ["processing"]
       : status === "processing"
-        ? ["processing", pickup ? "delivered" : "dispatched"]
+        ? ["processing", pickup ? "pickup_ready" : "dispatched"]
         : status === "dispatched"
-          ? ["dispatched", "delivered"]
+          ? ["dispatched"]
           : status === "delivered"
             ? ["delivered"]
             : [];
@@ -50,6 +50,18 @@ export function TrackingEditor({
       <p className="text-sm text-muted-foreground">
         The customer will receive this update by email.
       </p>
+      {status === "dispatched" && !pickup && (
+        <p className="rounded-xl bg-secondary p-3 text-sm leading-6">
+          Saving this update emails the customer a one-time code. They enter it on their order page
+          after receiving the parcel to confirm delivery.
+        </p>
+      )}
+      {status === "processing" && pickup && (
+        <p className="rounded-xl bg-secondary p-3 text-sm leading-6">
+          Mark the order Ready for pickup when it reaches the counter. The customer will show staff
+          the emailed code at handover.
+        </p>
+      )}
       {!options.length ? (
         <p className="rounded-xl bg-secondary p-3 text-sm">
           Delivery updates become available after payment and any required pharmacist approval.
@@ -57,16 +69,16 @@ export function TrackingEditor({
       ) : (
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-semibold">
-            Delivery status
+            {pickup ? "Pickup status" : "Delivery status"}
             <select
-              aria-label="Delivery status"
+              aria-label={pickup ? "Pickup status" : "Delivery status"}
               className="commerce-input mt-2"
               name="value"
               defaultValue={options[0]}
             >
               {options.map((value) => (
                 <option key={value} value={value}>
-                  {pickup && value === "delivered" ? "Collected" : trackingLabel(value)}
+                  {pickup && value === "pickup_ready" ? "Ready for pickup" : trackingLabel(value)}
                 </option>
               ))}
             </select>

@@ -20,6 +20,7 @@ import { useCommerce } from "./commerce-provider";
 import { SiteShell } from "./site-shell";
 import { Field, Retry } from "./account-page";
 import { ManualPaymentForm } from "./manual-payment-form";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
 export function OrderPage({ id, token }: { id: string; token?: string }) {
   return (
@@ -44,7 +45,11 @@ export function OrderView({
   const shop = useCommerce();
   const [busy, setBusy] = useState(false);
   const [openAction, setOpenAction] = useState("");
+  const [previewMail, setPreviewMail] = useState<any | null>(null);
   const refundRequest = useRef(crypto.randomUUID());
+  const deliveryConfirmationRequest = useRef(crypto.randomUUID());
+  const [deliveryCode, setDeliveryCode] = useState("");
+  const [deliveryCodeError, setDeliveryCodeError] = useState("");
   const data = useQuery({
     queryKey: ["private", "order", id, token, admin],
     queryFn: () =>
@@ -73,7 +78,17 @@ export function OrderView({
       </div>
     );
   if (!data.data) return <SectionLoading label="Loading your order" />;
-  const { order, items, events, prescriptions, refunds, payment, can_resume } = data.data;
+  const {
+    order,
+    items,
+    events,
+    prescriptions,
+    refunds,
+    payment,
+    can_resume,
+    can_confirm_pickup,
+  } = data.data;
+  const pickupOrder = order.zone_snapshot.fulfillment_method === "pickup";
   const ownedSend = <T,>(path: string, body: unknown) =>
     api<T>(path, {
       method: "POST",
@@ -517,6 +532,146 @@ export function OrderView({
           paidAt={data.data.receipt?.paid_at ?? payment?.verified_at}
           actions={trackingAction}
         />
+        {admin && data.data.active_confirmation_code && (
+          <section aria-label={pickupOrder ? "Pickup code" : "Delivery confirmation code"} className="min-w-0 bg-white p-5 sm:p-6">
+            <h2 className="text-lg font-bold">
+              {pickupOrder ? "Pickup code" : "Delivery confirmation code"}
+            </h2>
+            <p className="mt-3 font-mono text-3xl font-bold tracking-[0.25em] text-brand">
+              {data.data.active_confirmation_code}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Active for up to seven days. The code is hidden after it has been confirmed.
+            </p>
+          </section>
+        )}
+        {admin && fulfillment && can_confirm_pickup && (
+          <section aria-labelledby="confirm-pickup-title" className="min-w-0 bg-white p-5 sm:p-6">
+            <h2 id="confirm-pickup-title" className="text-lg font-bold">
+              Confirm customer pickup
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Ask the customer for the six-digit code in their email. Verify it when handing over the order.
+            </p>
+            <form
+              className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setDeliveryCodeError("");
+                setBusy(true);
+                try {
+                  const result = await send<{ message: string }>("admin/actions/confirm-pickup", {
+                    id,
+                    code: deliveryCode,
+                    request_id: deliveryConfirmationRequest.current,
+                  });
+                  toast.success(result.message);
+                  deliveryConfirmationRequest.current = crypto.randomUUID();
+                  setDeliveryCode("");
+                  refresh("delivered");
+                } catch (issue) {
+                  setDeliveryCodeError(notifyError(issue));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <label className="block flex-1 text-sm font-semibold">
+                Customer’s pickup code
+                <input
+                  className={`commerce-input mt-2 ${deliveryCodeError ? "border-red-500 ring-1 ring-red-500" : ""}`}
+                  aria-label="Customer’s pickup code"
+                  aria-invalid={!!deliveryCodeError}
+                  aria-describedby={deliveryCodeError ? "delivery-code-error" : undefined}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={deliveryCode}
+                  onChange={(inputEvent) =>
+                    setDeliveryCode(inputEvent.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  required
+                />
+              </label>
+              <button className="action-button sm:min-w-48" disabled={busy || deliveryCode.length !== 6}>
+                {busy ? "Verifying…" : "Verify code and mark collected"}
+              </button>
+            </form>
+            {deliveryCodeError && (
+              <p id="delivery-code-error" role="alert" className="mt-2 text-sm font-medium text-red-700">
+                {deliveryCodeError}
+              </p>
+            )}
+          </section>
+        )}
+        {!admin && data.data.can_confirm_delivery && (
+          <section aria-labelledby="confirm-delivery-title" className="min-w-0 bg-white p-5 sm:p-6">
+            <h2 id="confirm-delivery-title" className="text-lg font-bold">
+              Have you received your order?
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Enter the six-digit code we emailed when your order was dispatched.
+            </p>
+            <form
+              className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setDeliveryCodeError("");
+                setBusy(true);
+                try {
+                  const result = await ownedSend<{ message: string }>("customer/confirm-delivery", {
+                    id,
+                    code: deliveryCode,
+                    request_id: deliveryConfirmationRequest.current,
+                  });
+                  toast.success(result.message);
+                  deliveryConfirmationRequest.current = crypto.randomUUID();
+                  setDeliveryCode("");
+                  refresh("delivered");
+                } catch (issue) {
+                  setDeliveryCodeError(notifyError(issue));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <label className="block flex-1 text-sm font-semibold">
+                Delivery confirmation code
+                <input
+                  className={`commerce-input mt-2 ${deliveryCodeError ? "border-red-500 ring-1 ring-red-500" : ""}`}
+                  aria-label="Delivery confirmation code"
+                  aria-invalid={!!deliveryCodeError}
+                  aria-describedby={deliveryCodeError ? "delivery-code-error" : undefined}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={deliveryCode}
+                  onChange={(inputEvent) =>
+                    setDeliveryCode(inputEvent.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  required
+                />
+              </label>
+              <button
+                className="action-button sm:min-w-48"
+                disabled={busy || deliveryCode.length !== 6}
+              >
+                {busy ? "Checking…" : "Confirm delivery"}
+              </button>
+            </form>
+            {deliveryCodeError && (
+              <p
+                id="delivery-code-error"
+                role="alert"
+                className="mt-2 text-sm font-medium text-red-700"
+              >
+                {deliveryCodeError}
+              </p>
+            )}
+          </section>
+        )}
         {order.needs_prescription && (
           <section className="min-w-0 bg-white p-5 sm:p-6">
             <h2 className="font-bold">Prescription review</h2>
@@ -653,9 +808,17 @@ export function OrderView({
                       {receiptDate(mail.delivery.at)} WAT
                     </p>
                   )}
+                  {mail.status === "sent" && (
+                    <button
+                      className="ml-3 font-semibold text-brand underline"
+                      onClick={() => setPreviewMail(mail)}
+                    >
+                      View email
+                    </button>
+                  )}
                   {manage && mail.status === "failed" && (
                     <button
-                      className="ml-3 underline"
+                      className="ml-3 font-semibold text-brand underline"
                       disabled={busy}
                       onClick={() => void action("retry-mail", { id: mail.id })}
                     >
@@ -665,6 +828,41 @@ export function OrderView({
                 </div>
               </div>
             ))}
+            <Dialog
+              open={!!previewMail}
+              onOpenChange={(open) => {
+                if (!open) setPreviewMail(null);
+              }}
+            >
+              <DialogContent className="max-h-[90dvh] w-[min(760px,calc(100%-2rem))] overflow-y-auto">
+                <DialogTitle>{previewMail?.subject}</DialogTitle>
+                <DialogDescription>
+                  Sent to the customer on{" "}
+                  {previewMail ? `${receiptDate(previewMail.created_at)} WAT` : ""}.
+                </DialogDescription>
+                {previewMail?.sent_html ? (
+                  <iframe
+                    title={`Email sent to customer: ${previewMail.subject}`}
+                    srcDoc={previewMail.sent_html}
+                    sandbox=""
+                    className="h-[min(65dvh,620px)] w-full rounded-lg border bg-white"
+                  />
+                ) : (
+                  <p className="rounded-xl bg-secondary p-4 text-sm text-muted-foreground">
+                    A saved preview isn’t available for this older email. New emails can be viewed
+                    here.
+                  </p>
+                )}
+                {previewMail?.sent_text && (
+                  <details className="rounded-lg border p-3">
+                    <summary className="cursor-pointer font-semibold">Plain-text version</summary>
+                    <pre className="mt-3 whitespace-pre-wrap break-words font-sans text-sm">
+                      {previewMail.sent_text}
+                    </pre>
+                  </details>
+                )}
+              </DialogContent>
+            </Dialog>
           </section>
         )}
       </div>

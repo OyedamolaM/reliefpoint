@@ -24,7 +24,8 @@ it("uses collection stages for pickup without a dispatch stage", () => {
   expect(screen.getByText("Estimated collection time:")).toBeInTheDocument();
   cleanup();
   render(<TrackingEditor id="order" status="processing" pickup busy={false} action={vi.fn()} />);
-  expect(screen.getByRole("option", { name: "Collected" })).toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "Ready for pickup" })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: "Collected" })).not.toBeInTheDocument();
   expect(screen.queryByRole("option", { name: "Dispatched" })).not.toBeInTheDocument();
 });
 it("shows prescription holds, real tracking history and the latest delivery estimate", () => {
@@ -139,6 +140,13 @@ it("limits delivery stages, retries the same update safely and keeps internal no
       expect.objectContaining({ note: "Call courier" }),
     ),
   );
+});
+
+it("requires the customer confirmation code before staff can finish a delivery", () => {
+  render(<TrackingEditor id="order-2" status="dispatched" busy={false} action={vi.fn()} />);
+  expect(screen.getByRole("option", { name: "Dispatched" })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: "Delivered" })).not.toBeInTheDocument();
+  expect(screen.getByText(/one-time code/i)).toBeInTheDocument();
 });
 
 it("shows the original receipt with print and download controls, without rendering customer HTML", () => {

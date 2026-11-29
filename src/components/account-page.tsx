@@ -244,7 +244,7 @@ export function Field({
         <input
           {...props}
           id={props.id || id + "-input"}
-          className={`commerce-input mt-2 ${isPassword ? "pr-12" : ""}`}
+          className={`commerce-input mt-2 ${props.className ?? ""} ${isPassword ? "pr-12" : ""}`}
           type={isPassword && visible ? "text" : props.type}
           aria-invalid={!!error || props["aria-invalid"]}
           aria-describedby={error ? id : props["aria-describedby"]}

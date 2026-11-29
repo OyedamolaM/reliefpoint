@@ -519,11 +519,24 @@ describe("database migrations and pharmacy transactions", () => {
         ]),
       ).rejects.toThrow("DELIVERY_SEQUENCE");
       await db.exec("rollback to savepoint pickup_dispatch");
-      await db.query("select update_order_tracking($1,'delivered','Collected','','','',$2,$3)", [
-        order.id,
-        owner,
-        crypto.randomUUID(),
-      ]);
+      await db.exec("savepoint pickup_handover_guard");
+      await expect(
+        db.query("update orders set fulfillment_status='delivered' where id=$1", [order.id]),
+      ).rejects.toThrow("CUSTOMER_CONFIRMATION_REQUIRED");
+      await db.exec("rollback to savepoint pickup_handover_guard");
+      const request = crypto.randomUUID();
+      await db.query(
+        `select update_order_tracking_with_confirmation($1,'pickup_ready','','','','',$2,$3,
+          repeat('a',64),'123456')`,
+        [order.id, owner, crypto.randomUUID()],
+      );
+      const confirmed = (
+        await db.query<{ result: { confirmed: boolean } }>(
+          `select confirm_pickup_collection($1,repeat('a',64),$2,$3) result`,
+          [order.id, owner, request],
+        )
+      ).rows[0]!.result;
+      expect(confirmed.confirmed).toBe(true);
       expect(
         (await db.query("select fulfillment_status from orders where id=$1", [order.id])).rows[0],
       ).toMatchObject({ fulfillment_status: "delivered" });

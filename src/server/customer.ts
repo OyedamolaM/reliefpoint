@@ -62,6 +62,13 @@ export async function orderDetails(ctx: Context, id: string, trackingToken?: str
       .eq("order_id", id)
       .maybeSingle(),
   );
+  const confirmation = checkDb(
+    await ctx.db
+      .from("delivery_confirmation_codes")
+      .select("expires_at,confirmed_at")
+      .eq("order_id", id)
+      .maybeSingle(),
+  );
   const { guest_hash: _g, fee_snapshot: _f, authorization_url: _a, ...safe } = order;
   return {
     order: safe,
@@ -76,6 +83,18 @@ export async function orderDetails(ctx: Context, id: string, trackingToken?: str
     prescriptions,
     refunds,
     payment,
+    can_confirm_delivery:
+      !!confirmation &&
+      confirmation.confirmed_at === null &&
+      Date.parse(confirmation.expires_at) > Date.now() &&
+      order.zone_snapshot?.fulfillment_method !== "pickup" &&
+      order.fulfillment_status === "dispatched",
+    can_confirm_pickup:
+      !!confirmation &&
+      confirmation.confirmed_at === null &&
+      Date.parse(confirmation.expires_at) > Date.now() &&
+      order.zone_snapshot?.fulfillment_method === "pickup" &&
+      order.fulfillment_status === "processing",
     can_resume:
       (!order.payment_method || order.payment_method === "paystack") &&
       order.payment_status === "pending" &&
@@ -86,6 +105,33 @@ export async function orderDetails(ctx: Context, id: string, trackingToken?: str
 }
 export async function customerAction(ctx: Context, action: string, body: unknown) {
   const db = ctx.db;
+  if (action === "confirm-delivery") {
+    const input = z
+      .object({
+        id: z.string().uuid(),
+        code: z.string().regex(/^\d{6}$/),
+        request_id: z.string().uuid(),
+      })
+      .parse(body);
+    await rate(ctx, "delivery-confirm-ip", 20, 3600);
+    await rate(ctx, "delivery-confirm-order", 5, 3600, input.id);
+    const trackingToken = ctx.request.headers.get("x-order-token") ?? undefined;
+    await accessibleOrder(ctx, input.id, trackingToken);
+    const result = checkDb(
+      await db.rpc("confirm_customer_delivery", {
+        p_order: input.id,
+        p_code_hash: ctx.hash(`delivery-confirmation:${input.id}:${input.code}`),
+        p_request: input.request_id,
+      }),
+    ) as { confirmed: boolean };
+    if (!result.confirmed)
+      throw new AppError(
+        "DELIVERY_CODE_INVALID",
+        "That code is incorrect or has expired. Check the email sent when your order was dispatched, or contact our pharmacy team.",
+        400,
+      );
+    return { message: "Delivery confirmed. Thank you." };
+  }
   if (action === "tracking") {
     const input = z
       .object({ email: z.string().email(), reference: z.string().min(4).max(100) })

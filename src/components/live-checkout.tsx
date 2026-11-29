@@ -13,6 +13,12 @@ import { Field } from "./account-page";
 import { useDeliveryDraft } from "@/hooks/use-delivery-draft";
 import { saveCookiePreferences } from "@/lib/cookie-preferences";
 import { checkoutSchema } from "@/lib/contracts";
+import { Camera, FileText, ImagePlus, Upload, X } from "lucide-react";
+import {
+  clearPrescriptionDraft,
+  loadPrescriptionDraft,
+  savePrescriptionDraft,
+} from "@/lib/prescription-draft";
 export function LiveCheckout({
   cart,
   onBack,
@@ -24,17 +30,17 @@ export function LiveCheckout({
 }: {
   cart: CartItem[];
   onBack: () => void;
-  activeStep?: 1 | 2;
-  onStepChange?: (step: 1 | 2) => void;
+  activeStep?: 1 | 2 | 3;
+  onStepChange?: (step: 1 | 2 | 3) => void;
   onReadyChange?: (ready: boolean) => void;
   onLockedChange?: (locked: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const account = useAccount();
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
-  const [localStep, setLocalStep] = useState(1);
+  const [localStep, setLocalStep] = useState<1 | 2 | 3>(1);
   const step = activeStep ?? localStep;
-  const setStep = (next: 1 | 2) => {
+  const setStep = (next: 1 | 2 | 3) => {
     setLocalStep(next);
     onStepChange?.(next);
   };
@@ -46,6 +52,8 @@ export function LiveCheckout({
   const draft = useDeliveryDraft(account);
   const { contact, setContact, state, setState, zone, setZone } = draft;
   const [file, setFile] = useState<File | null>(null);
+  const prescriptionFileInput = useRef<HTMLInputElement>(null);
+  const prescriptionCameraInput = useRef<HTMLInputElement>(null);
   const [channel, setChannel] = useState<CheckoutInput["channel"]>("card");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [order, setOrder] = useState<{
@@ -58,6 +66,11 @@ export function LiveCheckout({
   const requestId = useRef(crypto.randomUUID());
   const [uploaded, setUploaded] = useState(false);
   const [paymentStarted, setPaymentStarted] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const prescriptionOwner = account.user?.id ?? "guest";
+  const needsRx = cart.some((i) => i.product.prescription);
+  const deliveryStep: 1 | 2 = needsRx ? 2 : 1;
+  const paymentStep: 2 | 3 = needsRx ? 3 : 2;
   const active = useRef(true);
   useEffect(
     () => () => {
@@ -65,6 +78,18 @@ export function LiveCheckout({
     },
     [],
   );
+  useEffect(() => {
+    if (!needsRx) return;
+    let current = true;
+    void loadPrescriptionDraft(prescriptionOwner)
+      .then((saved) => {
+        if (current && saved) setFile(saved);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [needsRx, prescriptionOwner]);
   const zones = useQuery({
     queryKey: ["zones"],
     queryFn: () => api<{ zones: ShippingZone[] }>("zones"),
@@ -88,7 +113,30 @@ export function LiveCheckout({
   const stateOptions = [
     ...new Set([...nigerianStates, ...deliveryZones.map((z) => deliveryState(z.state))]),
   ].sort();
-  const needsRx = cart.some((i) => i.product.prescription);
+  const selectPrescription = (selected: File | undefined) => {
+    if (!selected) return;
+    const supported = ["application/pdf", "image/jpeg", "image/png"].includes(selected.type);
+    if (!supported) {
+      setFile(null);
+      setError("Choose a PDF, JPEG or PNG prescription.");
+      toast.error("Choose a PDF, JPEG or PNG prescription.");
+      return;
+    }
+    if (!selected.size || selected.size > 5 * 1024 * 1024) {
+      setFile(null);
+      setError("Choose a prescription up to 5 MB.");
+      toast.error("Choose a prescription up to 5 MB.");
+      return;
+    }
+    setFile(selected);
+    setUploaded(false);
+    setError("");
+    void savePrescriptionDraft(prescriptionOwner, selected).catch(() => {
+      toast.error(
+        "We couldn’t save the prescription on this device. Keep this page open until it uploads.",
+      );
+    });
+  };
   const basketKey = JSON.stringify(cart.map((i) => [i.product.id, i.quantity, i.product.price]));
   useEffect(() => {
     if (order) return;
@@ -106,6 +154,105 @@ export function LiveCheckout({
     request_id: requestId.current,
   });
   const fail = (issue: unknown) => setError(notifyError(issue));
+  const clearFieldError = (field: string) =>
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  const prescriptionUpload = needsRx ? (
+    <section aria-labelledby="prescription-heading" className="space-y-2">
+      <h3 id="prescription-heading" className="text-sm font-bold">
+        Prescription
+      </h3>
+      <input
+        ref={prescriptionFileInput}
+        className="sr-only"
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+        aria-label="Choose prescription file"
+        onChange={(e) => {
+          selectPrescription(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={prescriptionCameraInput}
+        className="sr-only"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        aria-label="Take prescription photo"
+        onChange={(e) => {
+          selectPrescription(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <div className="rounded-2xl border-2 border-dashed border-brand/25 bg-secondary/40 p-4 sm:p-5">
+        {file ? (
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-brand shadow-sm">
+              {file.type.startsWith("image/") ? (
+                <ImagePlus className="size-5" />
+              ) : (
+                <FileText className="size-5" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{file.name}</p>
+              <p className="text-xs text-muted-foreground">
+                Prescription attached · {(file.size / (1024 * 1024)).toFixed(1)} MB
+              </p>
+            </div>
+            <button
+              type="button"
+              className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-white hover:text-foreground"
+              aria-label="Remove prescription"
+              onClick={() => {
+                setFile(null);
+                setUploaded(false);
+                void clearPrescriptionDraft(prescriptionOwner).catch(() => undefined);
+              }}
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center text-center">
+            <span className="mb-3 grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-sm">
+              <ImagePlus className="size-6" />
+            </span>
+            <p className="font-semibold">Add your prescription</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Choose a file or take a clear photo of it.
+            </p>
+          </div>
+        )}
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            className="action-button flex min-h-11 items-center justify-center gap-2"
+            onClick={() => prescriptionFileInput.current?.click()}
+          >
+            <Upload className="size-4" />
+            {file ? "Choose another file" : "Choose a file"}
+          </button>
+          <button
+            type="button"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-white px-4 font-semibold text-foreground hover:bg-secondary"
+            onClick={() => prescriptionCameraInput.current?.click()}
+          >
+            <Camera className="size-4" />
+            Take a photo
+          </button>
+        </div>
+        <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
+          PDF, JPEG or PNG · Up to 5 MB. A pharmacist will review it before dispatch.
+        </p>
+      </div>
+    </section>
+  ) : null;
   const confirm = async () => {
     setPaymentStarted(true);
     setBusy(true);
@@ -134,6 +281,7 @@ export function LiveCheckout({
         await uploadFile("prescription", file, current.id);
         if (!active.current) return;
         setUploaded(true);
+        void clearPrescriptionDraft(prescriptionOwner).catch(() => undefined);
       }
       const result = await send<{ url: string }>("payments/initialize", {
         id: current.id,
@@ -158,7 +306,13 @@ export function LiveCheckout({
   };
   return (
     <div className="space-y-5 py-4">
-      <h2 className="text-xl font-bold">{step === 1 ? "Contact & delivery" : "Review & pay"}</h2>
+      <h2 className="text-xl font-bold">
+        {needsRx && step === 1
+          ? "Add your prescription"
+          : step === paymentStep
+            ? "Review & pay"
+            : "Contact & delivery"}
+      </h2>
       {error && (
         <p role="alert" className="rounded-xl border border-red-200 p-3 text-sm">
           {error}
@@ -172,22 +326,79 @@ export function LiveCheckout({
           </Link>
         </p>
       )}
-      {step === 1 ? (
+      {needsRx && step === 1 ? (
+        <div className="space-y-5">
+          <p className="text-sm leading-6 text-muted-foreground">
+            This item needs a prescription. Attach it now; our pharmacist will review it before
+            dispatch.
+          </p>
+          {prescriptionUpload}
+          <button
+            type="button"
+            className="action-button w-full disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!file}
+            onClick={() => {
+              setError("");
+              setStep(deliveryStep);
+            }}
+          >
+            Proceed
+          </button>
+          <button type="button" className="w-full underline" onClick={onBack}>
+            Back to cart
+          </button>
+        </div>
+      ) : step === deliveryStep ? (
         <form
           className="space-y-4"
+          noValidate
           onSubmit={async (e) => {
             e.preventDefault();
             if (busy) return;
+            setFieldErrors({});
+            const errors: Record<string, string> = {};
             if (!selectedZone || zones.isError || zones.isPending) {
-              const message = "Select an available delivery area before continuing.";
-              setError(message);
-              toast.error(message, { id: "delivery-area-required" });
-              return;
+              const field = pickup ? "pickup" : "area";
+              const message = zones.isPending
+                ? "Delivery areas are still loading. Please try again in a moment."
+                : zones.isError
+                  ? "We couldn’t check delivery areas. Try loading them again."
+                  : pickup
+                    ? "Choose a pickup location to continue."
+                    : "Choose a delivery area to continue.";
+              errors[field] = message;
+              if (!state) errors["state"] = "Choose your state.";
             }
-            if (!checkoutSchema.safeParse(input()).success) {
-              const message = "Check your name, email, phone number and delivery address.";
+            const validation = checkoutSchema.safeParse(input());
+            if (!validation.success) {
+              for (const issue of validation.error.issues) {
+                const path = issue.path.join(".");
+                const field = path.startsWith("contact.")
+                  ? path.slice(8)
+                  : path === "zone_id"
+                    ? pickup
+                      ? "pickup"
+                      : "area"
+                    : "details";
+                errors[field] ??=
+                  field === "name"
+                    ? "Enter your full name."
+                    : field === "email"
+                      ? "Enter a valid email address."
+                      : field === "phone"
+                        ? "Enter a valid phone number."
+                        : field === "address"
+                          ? "Enter a street address of at least 5 characters."
+                          : "Check this detail and try again.";
+              }
+            }
+            if (Object.keys(errors).length > 0) {
+              const firstError =
+                Object.values(errors)[0] ?? "Check your delivery details and try again.";
+              setFieldErrors(errors);
+              const message = "Some details need your attention. Check the fields marked below.";
               setError(message);
-              toast.error(message, { id: "delivery-details" });
+              toast.error(firstError, { id: "delivery-details" });
               return;
             }
             if (needsRx && !file) {
@@ -201,7 +412,7 @@ export function LiveCheckout({
               if (!active.current) return;
               setQuote(result.quote);
               onReadyChange?.(true);
-              setStep(2);
+              setStep(paymentStep);
               setError("");
             } catch (issue) {
               fail(issue);
@@ -256,10 +467,28 @@ export function LiveCheckout({
                   type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
                   required
                   value={contact[key]}
-                  onChange={(e) => setContact((c) => ({ ...c, [key]: e.target.value }))}
+                  aria-invalid={!!fieldErrors[key]}
+                  aria-describedby={fieldErrors[key] ? `checkout-${key}-error` : undefined}
+                  className={fieldErrors[key] ? "border-red-500 ring-1 ring-red-500" : undefined}
+                  onChange={(e) => {
+                    clearFieldError(key);
+                    setContact((c) => ({ ...c, [key]: e.target.value }));
+                  }}
                   readOnly={key === "email" && !!account.user}
                 />
               ))}
+            {(["name", "email", "phone", "address"] as const).map(
+              (key) =>
+                fieldErrors[key] && (
+                  <p
+                    key={key}
+                    id={`checkout-${key}-error`}
+                    className="-mt-3 text-xs font-medium text-red-700"
+                  >
+                    {fieldErrors[key]}
+                  </p>
+                ),
+            )}
             {pickupZones.length > 0 && (
               <div className="flex gap-4">
                 {(["delivery", "pickup"] as const).map((value) => (
@@ -285,10 +514,14 @@ export function LiveCheckout({
                   State / FCT
                   <select
                     aria-label="State / FCT"
-                    className="commerce-input mt-2"
+                    className={`commerce-input mt-2 ${fieldErrors["state"] ? "border-red-500 ring-1 ring-red-500" : ""}`}
+                    aria-invalid={!!fieldErrors["state"]}
+                    aria-describedby={fieldErrors["state"] ? "checkout-state-error" : undefined}
                     required
                     value={state}
                     onChange={(e) => {
+                      clearFieldError("state");
+                      clearFieldError("area");
                       setState(e.target.value);
                       setZone("");
                       setError("");
@@ -301,15 +534,25 @@ export function LiveCheckout({
                     ))}
                   </select>
                 </label>
+                {fieldErrors["state"] && (
+                  <p id="checkout-state-error" className="-mt-3 text-xs font-medium text-red-700">
+                    {fieldErrors["state"]}
+                  </p>
+                )}
                 <label className="block text-sm font-semibold">
                   Delivery area
                   <select
                     aria-label="Delivery area"
-                    className="commerce-input mt-2"
                     required
+                    aria-invalid={!!fieldErrors["area"]}
+                    aria-describedby={fieldErrors["area"] ? "checkout-area-error" : undefined}
+                    className={`commerce-input mt-2 ${fieldErrors["area"] ? "border-red-500 ring-1 ring-red-500" : ""}`}
                     disabled={!state || zones.isPending || zones.isError || stateZones.length === 0}
                     value={zone}
-                    onChange={(e) => setZone(e.target.value)}
+                    onChange={(e) => {
+                      clearFieldError("area");
+                      setZone(e.target.value);
+                    }}
                   >
                     <option value="">
                       {zones.isPending
@@ -328,6 +571,11 @@ export function LiveCheckout({
                     ))}
                   </select>
                 </label>
+                {fieldErrors["area"] && (
+                  <p id="checkout-area-error" className="-mt-3 text-xs font-medium text-red-700">
+                    {fieldErrors["area"]}
+                  </p>
+                )}
               </>
             )}
             {pickup && (
@@ -335,10 +583,15 @@ export function LiveCheckout({
                 Pickup location
                 <select
                   aria-label="Pickup location"
-                  className="commerce-input mt-2"
                   value={zone}
                   required
-                  onChange={(event) => setZone(event.target.value)}
+                  aria-invalid={!!fieldErrors["pickup"]}
+                  aria-describedby={fieldErrors["pickup"] ? "checkout-pickup-error" : undefined}
+                  className={`commerce-input mt-2 ${fieldErrors["pickup"] ? "border-red-500 ring-1 ring-red-500" : ""}`}
+                  onChange={(event) => {
+                    clearFieldError("pickup");
+                    setZone(event.target.value);
+                  }}
                 >
                   <option value="">Select pickup location</option>
                   {pickupZones.map((z) => (
@@ -351,6 +604,11 @@ export function LiveCheckout({
                   <span className="mt-2 block text-sm font-normal">{selectedZone.estimate}</span>
                 )}
               </label>
+            )}
+            {pickup && fieldErrors["pickup"] && (
+              <p id="checkout-pickup-error" className="-mt-3 text-xs font-medium text-red-700">
+                {fieldErrors["pickup"]}
+              </p>
             )}
             {zones.isPending && <SectionLoading label="Loading delivery areas" compact />}
             {zones.isError && (
@@ -402,44 +660,22 @@ export function LiveCheckout({
               />
               Remember my basket and delivery details on this browser for my next visit.
             </label>
-            {needsRx && (
-              <label className="block text-sm font-semibold">
-                Prescription file
-                <input
-                  className="mt-2 block max-w-full"
-                  type="file"
-                  accept="application/pdf,image/jpeg,image/png"
-                  required={!file}
-                  onChange={(e) => {
-                    const selected = e.target.files?.[0];
-                    if (selected && selected.size > 5 * 1024 * 1024) {
-                      toast.error("Choose a prescription up to 5 MB.");
-                      e.target.value = "";
-                      setFile(null);
-                      return;
-                    }
-                    setFile(selected ?? null);
-                    setUploaded(false);
-                  }}
-                />
-                <span className="mt-2 block text-xs font-normal">
-                  {file && <span className="mb-1 block">Selected: {file.name}</span>}
-                  PDF, JPEG or PNG, up to 5 MB. Pharmacist approval is required before dispatch.
-                </span>
-              </label>
-            )}
             <button
               className="action-button w-full disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={busy || !selectedZone || zones.isPending || zones.isError}
+              disabled={busy}
             >
               {busy ? "Checking…" : "Continue to payment"}
             </button>
-            <button type="button" className="w-full underline" onClick={onBack}>
-              Back to cart
+            <button
+              type="button"
+              className="w-full underline"
+              onClick={() => (needsRx ? setStep(1) : onBack())}
+            >
+              {needsRx ? "Back to prescription" : "Back to cart"}
             </button>
           </fieldset>
         </form>
-      ) : (
+      ) : step === paymentStep ? (
         <div className="space-y-5">
           <div className="rounded-xl border p-4 text-sm">
             <p>
@@ -501,12 +737,12 @@ export function LiveCheckout({
             {busy ? "Opening secure checkout…" : `Pay ${formatNaira((quote?.total ?? 0) / 100)}`}
           </button>
           {!paymentStarted && (
-            <button className="w-full underline" onClick={() => setStep(1)}>
+            <button className="w-full underline" onClick={() => setStep(deliveryStep)}>
               Edit delivery details
             </button>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

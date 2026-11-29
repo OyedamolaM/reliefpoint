@@ -213,8 +213,29 @@ export async function handleApi(request: Request) {
         ]);
         const id = z.string().uuid().parse(url.searchParams.get("id"));
         const order = requireDb(await ctx.db.from("orders").select("*").eq("id", id).single());
+        const pickupCode = checkDb(
+          await ctx.db
+            .from("delivery_confirmation_codes")
+            .select("expires_at,confirmed_at,code_value,attempts")
+            .eq("order_id", id)
+            .maybeSingle(),
+        );
         result = {
           order: { ...order, guest_hash: undefined },
+          can_confirm_pickup:
+            order.zone_snapshot?.fulfillment_method === "pickup" &&
+            order.fulfillment_status === "processing" &&
+            !!pickupCode &&
+            pickupCode.confirmed_at === null &&
+            Date.parse(pickupCode.expires_at) > Date.now() &&
+            pickupCode.attempts < 5,
+          active_confirmation_code:
+            !!pickupCode &&
+            pickupCode.confirmed_at === null &&
+            pickupCode.attempts < 5 &&
+            Date.parse(pickupCode.expires_at) > Date.now()
+              ? pickupCode.code_value
+              : null,
           receipt: await (async () => {
             const row = checkDb(
               await ctx.db.from("receipts").select("document").eq("order_id", id).maybeSingle(),

@@ -101,7 +101,7 @@ describe("frontend checkout", () => {
       </CommerceProvider>,
     );
     fireEvent.click(screen.getByText("Add prescription"));
-    fireEvent.click(screen.getByText("Proceed to checkout"));
+    fireEvent.click(screen.getByText("Proceed"));
     deliveryDetails();
     fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Rivers" } });
     expect(screen.getByLabelText("LGA / City")).toHaveValue("");

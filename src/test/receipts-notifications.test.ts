@@ -45,6 +45,7 @@ function context(
   message?: OutboxMessage,
   validGuestLink = false,
   orderPatch: Record<string, unknown> = {},
+  eventPatch: Record<string, unknown> = {},
 ) {
   const writes: { table: string; value: any }[] = [],
     reads: string[] = [];
@@ -78,6 +79,7 @@ function context(
                     tracking_reference: "PKG-123",
                     estimated_delivery: "Tomorrow",
                     created_at: receipt.paid_at,
+                    ...eventPatch,
                   }
                 : table === "tracking_tokens" && validGuestLink
                   ? { order_id: id }
@@ -214,7 +216,7 @@ it("uses the saved delivery event in emails, omits private notes and preserves t
     order_id: id,
     event_id: id,
   });
-  expect(mail.subject).toBe("Dispatched — ReliefPoint Pharmacy");
+  expect(mail.subject).toBe("Your order is on its way — ReliefPoint Pharmacy");
   expect(mail.textContent).toContain("PKG-123");
   expect(mail.htmlContent).toContain("Courier &lt;b&gt;name&lt;/b&gt;");
   expect(mail.textContent).not.toContain("Private medication review note");
@@ -226,4 +228,25 @@ it("uses the saved delivery event in emails, omits private notes and preserves t
   });
   expect(generic.htmlContent).not.toContain("<img src=x");
   expect(generic.textContent).toContain("Account update");
+});
+
+it("emails a pickup collection code with a clear ready-for-pickup subject", async () => {
+  const { ctx } = context(
+    undefined,
+    false,
+    { zone_snapshot: { fulfillment_method: "pickup" } },
+    { status: "processing", note: "Ready for pickup" },
+  );
+  const mail = await prepareNotification(ctx, {
+    id,
+    email: "amina@example.com",
+    subject: "Your order is ready for pickup",
+    body: "Your one-time collection code is 123456.",
+    kind: "delivery",
+    order_id: id,
+    event_id: id,
+  });
+  expect(mail.subject).toBe("Your order is ready for pickup — ReliefPoint Pharmacy");
+  expect(mail.textContent).toContain("Your one-time collection code is 123456.");
+  expect(mail.textContent).toContain("Ready for pickup");
 });

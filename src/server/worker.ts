@@ -196,6 +196,9 @@ export async function runWorker(ctx: Context) {
               status: "sent",
               locked_at: null,
               provider_message_id: delivery.messageId ?? null,
+              subject: mail.subject,
+              sent_html: mail.htmlContent,
+              sent_text: mail.textContent,
             })
             .eq("id", message.id),
         );

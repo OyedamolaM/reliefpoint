@@ -4,6 +4,7 @@ import { config } from "./config";
 import { requireDb } from "./errors";
 import type { Context } from "./session";
 import { deliveryFromEvents, type EmailDelivery, type EmailEvent } from "@/lib/email-delivery";
+import { trackingLabel } from "@/lib/receipt";
 
 const reportSchema = z.object({
   events: z
@@ -89,10 +90,42 @@ export async function orderEmailNotifications(ctx: Context, orderId: string) {
   const messages = requireDb(
     await ctx.db
       .from("notification_outbox")
-      .select("id,subject,status,attempts,created_at,email,provider_message_id")
+      .select(
+        "id,subject,status,attempts,created_at,email,provider_message_id,kind,event_id,sent_html,sent_text",
+      )
       .eq("order_id", orderId)
       .order("created_at", { ascending: false })
       .limit(30),
-  );
-  return addEmailDeliveryStatus(messages);
+  ) as {
+    id: string;
+    email: string;
+    subject: string;
+    status: string;
+    attempts: number;
+    created_at: string;
+    provider_message_id?: string | null;
+    kind?: string;
+    event_id?: string | null;
+    sent_html?: string | null;
+    sent_text?: string | null;
+  }[];
+  const eventIds = [...new Set(messages.flatMap((message) => message.event_id ?? []))];
+  const eventStatuses = new Map<string, string>();
+  if (eventIds.length) {
+    const events = requireDb(
+      await ctx.db.from("delivery_events").select("id,status").in("id", eventIds),
+    ) as { id: string; status: string }[];
+    for (const event of events) eventStatuses.set(event.id, event.status);
+  }
+  const withDelivery = await addEmailDeliveryStatus(messages);
+  return withDelivery.map((message) => {
+    const eventStatus = message.event_id ? eventStatuses.get(message.event_id) : undefined;
+    return {
+      ...message,
+      subject:
+        message.kind === "delivery" && eventStatus
+          ? `${trackingLabel(eventStatus)} — ReliefPoint Pharmacy`
+          : message.subject,
+    };
+  });
 }

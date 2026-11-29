@@ -21,8 +21,13 @@ vi.mock("@/lib/api", () => ({
     );
     return { rows: rows.slice(page, page + 1), more: page + 1 < rows.length };
   }),
-  send: vi.fn(async (_path: string, input: any) => {
+  send: vi.fn(async (path: string, input: any) => {
     if (state.fail) throw new Error("Connection failed");
+    if (path.endsWith("remove-category-product")) {
+      const product = state.products.find((candidate) => candidate.id === input.id);
+      if (product && product.category === input.category) product.category = "";
+      return { message: "Product removed from category." };
+    }
     state.saved.push(input);
     state.category = input.name;
     state.products.forEach((product) => {
@@ -45,6 +50,22 @@ beforeEach(() => {
   ];
 });
 afterEach(cleanup);
+
+it("removes a product from a category without deleting the product", async () => {
+  render(
+    <CategoryManager
+      row={{ id: "category-1", name: "Vitamins" }}
+      onSaved={vi.fn()}
+    />,
+  );
+  await screen.findByText("Vitamin C");
+  fireEvent.click(screen.getByRole("button", { name: "Remove Vitamin C from category" }));
+  await waitFor(() => expect(screen.queryByText("Vitamin C")).not.toBeInTheDocument());
+  expect(state.products.find((product) => product.id === "product-1")).toMatchObject({
+    id: "product-1",
+    category: "",
+  });
+});
 
 it("assigns selected products across pages while creating a category", async () => {
   render(<Category />);

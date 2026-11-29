@@ -5,7 +5,7 @@ import { WorkspaceModal } from "./workspace-shell";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { api, send, notifyError } from "@/lib/api";
 import { Button } from "./ui/button";
 import { Field, Pagination, Retry } from "./account-page";
@@ -102,8 +102,44 @@ export function CategoryManager({
               )}
               <ul className="divide-y">
                 {members.data?.rows.map((product) => (
-                  <li className="py-2 text-sm" key={product.id}>
-                    {product.name}
+                  <li className="flex items-center justify-between gap-3 py-2 text-sm" key={product.id}>
+                    <span className="min-w-0 break-words">{product.name}</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-9 shrink-0 px-3 text-xs"
+                      disabled={busy}
+                      aria-label={`Remove ${product.name} from category`}
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          const result = await send<{ message: string }>(
+                            "admin/actions/remove-category-product",
+                            { id: product.id, category: row.name },
+                          );
+                          toast.success(result.message);
+                          await Promise.all([
+                            members.refetch(),
+                            client.invalidateQueries({
+                              queryKey: ["private", "category-product-picker"],
+                            }),
+                            client.invalidateQueries({
+                              queryKey: ["private", "admin", "products"],
+                            }),
+                            client.invalidateQueries({
+                              queryKey: ["private", "product-category-options"],
+                            }),
+                          ]);
+                        } catch (error) {
+                          notifyError(error);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                      Remove
+                    </Button>
                   </li>
                 ))}
               </ul>

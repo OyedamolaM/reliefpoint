@@ -1,5 +1,5 @@
 import { validSocialUrl } from "@/lib/contact-links";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { z } from "zod";
 import { checkoutSchema, postSchema, productSchema, roles, type StaffRole } from "@/lib/contracts";
 import { AppError, checkDb, requireDb } from "./errors";
@@ -267,11 +267,13 @@ export async function adminList(
   );
   if (resource === "notification_outbox")
     return {
-      rows: await addEmailDeliveryStatus(rows.slice(0, 24) as {
-        email: string;
-        provider_message_id?: string | null;
-        status: string;
-      }[]),
+      rows: await addEmailDeliveryStatus(
+        rows.slice(0, 24) as {
+          email: string;
+          provider_message_id?: string | null;
+          status: string;
+        }[],
+      ),
       more: rows.length > 24,
     };
   if (resource === "staff_roles") {
@@ -756,7 +758,9 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
       courier: z.string().max(100).optional(),
       tracking_reference: z.string().max(200).optional(),
       estimated_delivery: z.string().trim().max(200).optional(),
+      code: z.string().regex(/^\d{6}$/).optional(),
       request_id: z.string().uuid().optional(),
+      category: z.string().trim().min(2).max(80).optional(),
     })
     .parse(body);
   const db = ctx.db;
@@ -766,6 +770,24 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
     await audit(ctx, actor.id, "approve-review", "blog_post", input.id);
     invalidatePublic();
     return { message: "Pharmacist review recorded." };
+  } else if (action === "remove-category-product") {
+    const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
+    const category = z.string().trim().min(2).max(80).parse(input.category);
+    await rate(ctx, "category-write", 30, 60, actor.id);
+    const removed = requireDb(
+      await db
+        .from("products")
+        .update({ category: "" })
+        .eq("id", input.id)
+        .eq("category", category)
+        .select("id")
+        .maybeSingle(),
+    );
+    if (!removed)
+      throw new AppError("CATEGORY_PRODUCT_MISSING", "This product is no longer in this category.");
+    await audit(ctx, actor.id, "category_product_removed", "products", input.id);
+    invalidatePublic();
+    return { message: "Product removed from category." };
   }
   if (action === "prescription-view") {
     const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
@@ -793,9 +815,22 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
   } else if (action === "delivery") {
     const actor = await requireStaff(ctx, ["owner", "admin", "fulfillment"]);
     await rate(ctx, "staff-tracking", 20, 60, actor.id);
-    const status = z.enum(["processing", "dispatched", "delivered"]).parse(input.value);
+    const status = z.enum(["processing", "dispatched", "delivered", "pickup_ready"]).parse(input.value);
+    const order = requireDb(
+      await db.from("orders").select("zone_snapshot").eq("id", input.id).single(),
+    );
+    const isPickup = order.zone_snapshot?.fulfillment_method === "pickup";
+    const pickupReady = isPickup && status === "pickup_ready";
+    if (status === "pickup_ready" && !isPickup)
+      throw new AppError("PICKUP_ONLY", "Ready for pickup is only available for pickup orders.", 400);
+    if (status === "delivered" && isPickup)
+      throw new AppError("PICKUP_CODE_REQUIRED", "Verify the customer's pickup code at handover to mark this order collected.", 400);
+    const deliveryCode =
+      status === "dispatched" || pickupReady
+        ? randomInt(0, 1_000_000).toString().padStart(6, "0")
+        : null;
     checkDb(
-      await db.rpc("update_order_tracking", {
+      await db.rpc("update_order_tracking_with_confirmation", {
         p_order: input.id,
         p_status: status,
         p_note: input.note ?? "",
@@ -804,9 +839,44 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
         p_estimate: input.estimated_delivery ?? "",
         p_request: z.string().uuid().parse(input.request_id),
         p_actor: actor.id,
+        p_code_hash: deliveryCode
+          ? ctx.hash(`delivery-confirmation:${input.id}:${deliveryCode}`)
+          : null,
+        p_code: deliveryCode,
       }),
     );
-    return { message: "Tracking updated. Customer email queued." };
+    if (deliveryCode)
+      checkDb(
+        await db
+          .from("delivery_confirmation_codes")
+          .update({ code_value: deliveryCode })
+          .eq("order_id", input.id)
+          .is("confirmed_at", null),
+      );
+    return {
+      message: pickupReady
+        ? "Pickup code sent. Verify it with the customer at handover to mark the order collected."
+        : "Tracking updated. Customer email queued.",
+    };
+  } else if (action === "confirm-pickup") {
+    const actor = await requireStaff(ctx, ["owner", "admin", "fulfillment"]);
+    await rate(ctx, "staff-pickup-confirm", 20, 60, actor.id);
+    const code = z.string().regex(/^\d{6}$/).parse(input.code);
+    const result = checkDb(
+      await db.rpc("confirm_pickup_collection", {
+        p_order: input.id,
+        p_code_hash: ctx.hash(`delivery-confirmation:${input.id}:${code}`),
+        p_actor: actor.id,
+        p_request: z.string().uuid().parse(input.request_id),
+      }),
+    ) as { confirmed: boolean };
+    if (!result.confirmed)
+      throw new AppError(
+        "PICKUP_CODE_INVALID",
+        "That pickup code is incorrect or expired. Ask the customer to check their email or send a new code.",
+        400,
+      );
+    return { message: "Code verified. Order marked collected." };
   } else if (action === "internal-note") {
     const actor = await requireStaff(ctx, [
       "owner",

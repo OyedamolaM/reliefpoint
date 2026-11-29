@@ -3,15 +3,17 @@ export function CheckoutProgress({
   available,
   busy = false,
   onChange,
+  labels = ["Cart", "Delivery", "Payment"],
 }: {
   step: number;
   available: number;
   busy?: boolean;
   onChange: (step: number) => void;
+  labels?: string[];
 }) {
   return (
     <ol aria-label="Checkout progress" className="my-4 flex gap-2 text-sm">
-      {["Cart", "Delivery", "Payment"].map((label, index) => (
+      {labels.map((label, index) => (
         <li key={label} className="min-w-0 flex-1">
           <button
             type="button"

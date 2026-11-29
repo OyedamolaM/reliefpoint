@@ -148,13 +148,26 @@ export async function prepareNotification(ctx: Context, message: OutboxMessage) 
         order.zone_snapshot?.fulfillment_method === "pickup" && event.status === "delivered"
           ? "Collected"
           : trackingLabel(event.status);
-      email.title = label;
+      const pickupReady =
+        order.zone_snapshot?.fulfillment_method === "pickup" &&
+        event.status === "processing" &&
+        event.note.startsWith("Ready for pickup");
+      email.title =
+        event.status === "dispatched"
+          ? "Your order is on its way"
+          : pickupReady
+            ? "Your order is ready for pickup"
+            : label;
       // Notes may contain health information. Keep them behind the secure order link.
       email.paragraphs = [
-        "Your pharmacy team has updated your delivery. Open your order to view the full update.",
+        event.status === "dispatched"
+          ? message.body
+          : pickupReady
+            ? message.body
+            : "Your pharmacy team has updated your delivery. Open your order to view the full update.",
       ];
       email.details.push(
-        ["Order status", label],
+        ["Order status", pickupReady ? "Ready for pickup" : label],
         ["Updated", receiptDate(event.created_at) + " WAT"],
       );
       if (event.estimated_delivery)
@@ -162,7 +175,7 @@ export async function prepareNotification(ctx: Context, message: OutboxMessage) 
       if (event.courier) email.details.push(["Courier", event.courier]);
       if (event.tracking_reference)
         email.details.push(["Tracking reference", event.tracking_reference]);
-      subject = `${label} — ReliefPoint Pharmacy`;
+      subject = `${email.title} — ReliefPoint Pharmacy`;
     }
   }
   return {

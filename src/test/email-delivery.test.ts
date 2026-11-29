@@ -22,14 +22,24 @@ const message = {
   email,
   provider_message_id: messageId,
 };
-function context(rows: object[]) {
-  const query: any = {
-    select: vi.fn(() => query),
-    eq: vi.fn(() => query),
-    order: vi.fn(() => query),
+function context(rows: object[], eventRows: object[] = []) {
+  const notificationQuery: any = {
+    select: vi.fn(() => notificationQuery),
+    eq: vi.fn(() => notificationQuery),
+    order: vi.fn(() => notificationQuery),
     limit: vi.fn(async () => ({ data: rows, error: null })),
   };
-  return { db: { from: vi.fn(() => query) } } as unknown as Context;
+  const eventQuery: any = {
+    select: vi.fn(() => eventQuery),
+    in: vi.fn(async () => ({ data: eventRows, error: null })),
+  };
+  return {
+    db: {
+      from: vi.fn((table: string) =>
+        table === "delivery_events" ? eventQuery : notificationQuery,
+      ),
+    },
+  } as unknown as Context;
 }
 beforeEach(() => {
   vi.resetModules();
@@ -110,10 +120,12 @@ it("looks up one recipient once, shares reports, and returns only this order's s
     orderEmailNotifications(ctx, "order"),
     orderEmailNotifications(ctx, "order"),
   ]);
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
   const url = new URL(fetchMock.mock.calls[0]![0]);
   expect(url.searchParams.get("email")).toBe(email);
   expect(url.searchParams.get("days")).toBe("90");
+  const exactUrl = new URL(fetchMock.mock.calls[1]![0]);
+  expect(exactUrl.searchParams.get("messageId")).toBe("<two@example.com>");
   expect(rows[0].delivery.state).toBe("delivered");
   expect(rows[1].delivery.state).toBe("unconfirmed");
   expect(rows[0]).not.toHaveProperty("email");
@@ -131,6 +143,27 @@ it("does not call Brevo for unsent messages or messages without a tracking ID", 
     "order",
   );
   expect(fetchMock).not.toHaveBeenCalled();
+});
+it("uses the actual delivery state as the title for older queued delivery messages", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events: [] })));
+  const { orderEmailNotifications } = await import("@/server/email-delivery");
+  const rows = await orderEmailNotifications(
+    context(
+      [
+        {
+          ...message,
+          kind: "delivery",
+          event_id: "delivery-event",
+          subject: "Delivery update — ReliefPoint Pharmacy",
+          sent_html: null,
+          sent_text: null,
+        },
+      ],
+      [{ id: "delivery-event", status: "processing" }],
+    ),
+    "order",
+  );
+  expect(rows[0].subject).toBe("Preparing your order — ReliefPoint Pharmacy");
 });
 it.each(["offline", "denied", "malformed", "missing-key"])(
   "keeps order details usable and delivery unconfirmed when reports are %s",

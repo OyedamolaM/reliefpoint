@@ -563,10 +563,27 @@ export function CommerceProvider({
                 : "Review your details, delivery and payment preference."}
             </SheetDescription>
           </SheetHeader>
-          {cart.length > 0 && step < 3 && (
+          {cart.length > 0 && step < (needsPrescription ? 4 : 3) && (
             <CheckoutProgress
               step={step}
-              available={deliveryComplete ? 2 : deliveryStarted ? 1 : 0}
+              available={
+                needsPrescription
+                  ? deliveryComplete
+                    ? 3
+                    : step >= 2
+                      ? 2
+                      : deliveryStarted
+                        ? 1
+                        : 0
+                  : deliveryComplete
+                    ? 2
+                    : deliveryStarted
+                      ? 1
+                      : 0
+              }
+              {...(needsPrescription
+                ? { labels: ["Cart", "Prescription", "Delivery", "Payment"] }
+                : {})}
               busy={checkoutBusy || checkoutLocked}
               onChange={(next) => {
                 setError("");
@@ -635,7 +652,7 @@ export function CommerceProvider({
                     Delivery is calculated at checkout.
                   </p>
                   <Button className="h-12 w-full" onClick={startDelivery}>
-                    Proceed to checkout
+                    {needsPrescription ? "Proceed" : "Proceed to checkout"}
                   </Button>
                   <Button className="w-full" variant="ghost" onClick={closeCart}>
                     Continue shopping
@@ -657,7 +674,9 @@ export function CommerceProvider({
               <LiveCheckout
                 key={account.user?.id ?? "guest"}
                 cart={cart}
-                activeStep={step === 2 ? 2 : 1}
+                activeStep={
+                  needsPrescription ? (step === 3 ? 3 : step === 2 ? 2 : 1) : step === 2 ? 2 : 1
+                }
                 onStepChange={setStep}
                 onBack={() => setStep(0)}
                 onReadyChange={setDeliveryComplete}

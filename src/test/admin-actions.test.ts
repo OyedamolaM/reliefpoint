@@ -16,7 +16,21 @@ describe("successful administrative mutations", () => {
     "accepts the empty PostgreSQL response from %s",
     async (action) => {
       const rpc = vi.fn().mockResolvedValue({ data: null, error: null });
-      const ctx = { db: { rpc } } as unknown as Context;
+      const ctx = {
+        db: {
+          rpc,
+          from: () => ({
+            select: () => ({
+              eq: () => ({
+                single: async () => ({
+                  data: { zone_snapshot: { fulfillment_method: "delivery" } },
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+        },
+      } as unknown as Context;
       const value =
         action === "prescription-review" ? "approved" : action === "delivery" ? "processing" : "";
       const result = await adminAction(ctx, action, {
