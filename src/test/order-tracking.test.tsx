@@ -71,7 +71,41 @@ it("shows prescription holds, real tracking history and the latest delivery esti
   expect(screen.getByText("Your parcel is on its way")).toBeInTheDocument();
   expect(screen.getByText("Tracking reference: PKG-10")).toBeInTheDocument();
   expect(screen.getByText("Tomorrow morning")).toBeInTheDocument();
-  expect(screen.getByText("Delivered").closest("li")).toHaveAttribute("aria-current", "step");
+  expect(screen.getByText("Dispatched").closest("li")).toHaveAttribute("aria-current", "step");
+});
+
+it("shows each tracking stage once and keeps its action and notes in the tracking card", () => {
+  render(
+    <OrderTracking
+      order={{
+        fulfillment_status: "processing",
+        payment_status: "paid",
+        needs_prescription: false,
+        prescription_status: "not_required",
+        zone_snapshot: { estimate: "2 hours" },
+      }}
+      events={[
+        {
+          status: "processing",
+          note: "Preparing your order",
+          estimated_delivery: "2 hours",
+          created_at: "2026-11-26T09:00:00Z",
+        },
+        {
+          status: "item_cancelled",
+          note: "One pack cancelled at customer request",
+          created_at: "2026-11-26T10:00:00Z",
+        },
+      ]}
+      actions={<button>Update order tracking</button>}
+    />,
+  );
+  const tracking = within(screen.getByRole("region", { name: "Order tracking" }));
+  expect(tracking.getAllByText("Preparing your order")).toHaveLength(1);
+  expect(tracking.getAllByText("2 hours")).toHaveLength(1);
+  expect(tracking.queryByText("Delivery updates")).not.toBeInTheDocument();
+  expect(tracking.getByRole("button", { name: "Update order tracking" })).toBeVisible();
+  expect(tracking.getByText("One pack cancelled at customer request")).toBeVisible();
 });
 
 it("limits delivery stages, retries the same update safely and keeps internal notes separate", async () => {

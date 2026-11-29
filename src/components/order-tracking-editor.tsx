@@ -12,6 +12,7 @@ export function TrackingEditor({
   busy,
   action,
   pickup = false,
+  inModal = false,
 }: {
   id: string;
   status: string;
@@ -19,6 +20,7 @@ export function TrackingEditor({
   busy: boolean;
   action: Action;
   pickup?: boolean;
+  inModal?: boolean;
 }) {
   const request = useRef(crypto.randomUUID());
   const options =
@@ -33,7 +35,7 @@ export function TrackingEditor({
             : [];
   return (
     <form
-      className="space-y-4 rounded-2xl border bg-white p-5 sm:p-6"
+      className={inModal ? "space-y-4" : "space-y-4 rounded-2xl border bg-white p-5 sm:p-6"}
       onSubmit={async (event) => {
         event.preventDefault();
         const saved = await action("delivery", {
@@ -44,9 +46,9 @@ export function TrackingEditor({
         if (saved) request.current = crypto.randomUUID();
       }}
     >
-      <h2 className="font-bold">Update order tracking</h2>
+      {!inModal && <h2 className="font-bold">Update order tracking</h2>}
       <p className="text-sm text-muted-foreground">
-        Each saved update is visible to the customer and queues a delivery email.
+        The customer will receive this update by email.
       </p>
       {!options.length ? (
         <p className="rounded-xl bg-secondary p-3 text-sm">

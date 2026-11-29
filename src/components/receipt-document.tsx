@@ -128,10 +128,6 @@ export function ReceiptDocument({ receipt }: { receipt: Receipt }) {
           <br />
           {receipt.business.phone}
         </p>
-        <p className="receipt-note">
-          Payment confirmation does not replace pharmacist approval or confirm delivery. Refunds are
-          recorded separately.
-        </p>
       </footer>
     </article>
   );
@@ -146,7 +142,7 @@ const receiptStyles = `
 .receipt-parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:24px 0}.receipt-sheet h3{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#64748b;margin-bottom:10px}.receipt-metadata>div{display:grid;grid-template-columns:84px 1fr;gap:8px;margin-bottom:6px}.receipt-metadata dt{color:#64748b}.receipt-metadata dd{font-weight:600}.receipt-customer-name{font-weight:700;margin-bottom:4px!important}.receipt-contact{font-size:12px;color:#526179;margin-top:3px!important}
 .receipt-items{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}.receipt-col-item{width:43%}.receipt-col-qty{width:9%}.receipt-col-price{width:23%}.receipt-col-amount{width:25%}.receipt-items th{background:#f1f5fb;color:#526179;font-size:10px;font-weight:700;padding:11px 8px;text-align:left}.receipt-items td{border-bottom:1px solid #e2e8f0;padding:14px 8px;vertical-align:top}.receipt-items .receipt-numeric{text-align:right;font-variant-numeric:tabular-nums}.receipt-item-name{font-weight:600}.receipt-mobile-unit{display:none}.receipt-items caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .receipt-summary{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:24px 0}.receipt-payment{font-size:12px}.receipt-payment dl{margin-top:10px}.receipt-payment dl>div{display:flex;justify-content:space-between;gap:12px;margin-top:5px}.receipt-totals>div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-variant-numeric:tabular-nums}.receipt-totals dd{text-align:right;font-weight:600}.receipt-grand-total{border-top:2px solid #173fc5;margin-top:8px;padding-top:12px!important;font-size:16px;font-weight:700;color:#14285e}
-.receipt-footer{border-top:1px solid #e2e8f0;padding-top:20px;font-size:11px;color:#64748b}.receipt-footer>p{margin-top:7px}.receipt-thanks{font-weight:700;color:#24334b;font-size:12px}.receipt-note{font-size:10px;line-height:1.6;margin-top:14px!important}
+.receipt-footer{border-top:1px solid #e2e8f0;padding-top:20px;font-size:11px;color:#64748b}.receipt-footer>p{margin-top:7px}.receipt-thanks{font-weight:700;color:#24334b;font-size:12px}
 @media screen and (max-width:520px){.receipt-sheet{padding:18px 14px}.receipt-heading{gap:12px;padding-bottom:18px}.receipt-brand{gap:8px}.receipt-brand h2{font-size:14px}.receipt-brand img{width:34px;height:34px}.receipt-heading-label>p{font-size:10px}.receipt-parties{grid-template-columns:1fr;gap:20px;padding:20px 0}.receipt-summary{grid-template-columns:1fr;gap:20px}.receipt-totals{order:-1}.receipt-items,.receipt-items thead,.receipt-items tbody{display:block}.receipt-items colgroup{display:none}.receipt-items tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,38%)}.receipt-items th,.receipt-items td{display:block}.receipt-items .receipt-numeric{white-space:nowrap;font-size:11px}.receipt-items .receipt-unit{display:none}.receipt-col-item{width:62%}.receipt-col-qty,.receipt-col-price{width:0}.receipt-col-amount{width:38%}.receipt-mobile-unit{display:block;font-size:11px;color:#64748b;margin-top:5px}.receipt-items td{padding:12px 6px}.receipt-items th{padding:10px 6px}}
 @media print{.receipt-sheet{border:0;border-radius:0;padding:0;font-size:11px}.receipt-heading,.receipt-parties,.receipt-summary,.receipt-footer{break-inside:avoid}.receipt-items tr{break-inside:avoid}.receipt-items thead{display:table-header-group}.receipt-sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 `;

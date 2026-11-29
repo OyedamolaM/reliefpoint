@@ -12,11 +12,13 @@ export function OrderReceipt({
   id,
   token,
   admin = false,
+  embedded = false,
 }: {
   document: unknown;
   id: string;
   token?: string;
   admin?: boolean;
+  embedded?: boolean;
 }) {
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false);
@@ -89,7 +91,14 @@ export function OrderReceipt({
     setTimeout(cleanup, 120000);
   };
   return (
-    <section id="receipt" className="rounded-2xl border border-brand/15 bg-white p-5 sm:p-6">
+    <section
+      id="receipt"
+      className={
+        embedded
+          ? "border-t border-slate-100 pt-5"
+          : "rounded-2xl border border-brand/15 bg-white p-5 sm:p-6"
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <ReceiptText className="size-6 text-brand" />
@@ -111,9 +120,7 @@ export function OrderReceipt({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
           <DialogTitle>Payment receipt</DialogTitle>
-          <DialogDescription>
-            Original payment record. Refunds are shown separately on your order.
-          </DialogDescription>
+          <DialogDescription className="sr-only">Receipt {receipt.number}</DialogDescription>
           <div ref={paper}>
             <ReceiptDocument receipt={receipt} />
           </div>

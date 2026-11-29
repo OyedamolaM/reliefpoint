@@ -424,6 +424,21 @@ describe("pharmacy workspaces", () => {
       "/admin?section=orders",
     );
     expect(screen.queryByLabelText("Delivery status")).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Order items" })).getByRole("button", {
+        name: "Manage order items",
+      }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Payment details" })).getByRole("button", {
+        name: "Request refund",
+      }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Order tracking" })).getByRole("button", {
+        name: "Update order tracking",
+      }),
+    ).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Update order tracking" }));
     const modal = screen.getByRole("dialog", { name: "Update order tracking" });
     expect(within(modal).getByLabelText("Delivery status")).toBeVisible();

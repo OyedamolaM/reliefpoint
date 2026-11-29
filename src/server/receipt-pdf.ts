@@ -195,8 +195,6 @@ export async function receiptPdf(receipt: Receipt): Promise<Uint8Array> {
     receipt.business.address,
     receipt.business.email,
     receipt.business.phone,
-    "Payment confirmation does not replace pharmacist approval or confirm delivery.",
-    "Refunds are recorded separately.",
   ].filter(Boolean);
   const footerHeight = footer.reduce(
     (n, value, index) => n + wrap(value, width, index === 0 ? 11 : 9).length * 14 + 3,
