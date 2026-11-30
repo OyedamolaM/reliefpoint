@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   Eye,
   EyeOff,
@@ -10,6 +10,11 @@ import {
   HeartHandshake,
   LogOut,
   ShieldCheck,
+  Camera,
+  FileText,
+  CheckCircle2,
+  X,
+  LoaderCircle,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AuthForm } from "./account-page";
@@ -19,6 +24,7 @@ import { Link } from "@tanstack/react-router";
 import { useAccount } from "./auth-provider";
 import { Button } from "@/components/ui/button";
 import { nigerianStates, whatsapp } from "@/lib/commerce";
+import { uploadFile } from "@/lib/upload";
 
 export type CustomerPanel =
   "account" | "signup" | "prescription" | "tracking" | "stores" | "service" | "loyalty";
@@ -41,7 +47,9 @@ export function CustomerPanels({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+      <DialogContent
+        className={`max-h-[92dvh] w-[calc(100%-2rem)] ${panel === "prescription" ? "max-w-xl" : "max-w-lg"} overflow-y-auto rounded-2xl border-slate-200 bg-white p-6 shadow-2xl sm:p-8`}
+      >
         {panel === "account" || panel === "signup" ? (
           <AccountDialog
             key={panel}
@@ -131,29 +139,228 @@ function AccountDialog({
   );
 }
 function PrescriptionPanel() {
+  const account = useAccount();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [details, setDetails] = useState({
+    name: account.user?.name ?? "",
+    email: account.user?.email ?? "",
+    phone: "",
+    product_name: "",
+    request_description: "",
+  });
+  const chooseFile = (selected?: File) => {
+    setError("");
+    if (!selected) return;
+    if (!["application/pdf", "image/jpeg", "image/png"].includes(selected.type)) {
+      setError("Choose a PDF, JPEG or PNG file.");
+      return;
+    }
+    if (selected.size > 5 * 1024 * 1024) {
+      setError("Choose a file smaller than 5 MB.");
+      return;
+    }
+    setFile(selected);
+  };
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!file) {
+      setError("Attach a photo or PDF of your prescription to continue.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await uploadFile("prescription_request", file, undefined, undefined, details);
+      setSubmitted(true);
+    } catch (cause) {
+      setError(notifyError(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (submitted)
+    return (
+      <div className="space-y-5 py-2 text-center">
+        <span className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-50 text-emerald-700">
+          <CheckCircle2 className="size-8" />
+        </span>
+        <DialogTitle className="text-2xl font-bold">Prescription sent</DialogTitle>
+        <DialogDescription className="text-base leading-7">
+          Our pharmacy team has received your prescription and request. A pharmacist will review it
+          and contact you using the details you provided.
+        </DialogDescription>
+        <p className="text-sm text-slate-500">
+          You don’t need to add a product or place an order yet.
+        </p>
+        <Button asChild>
+          <a
+            href={whatsapp("Hello ReliefPoint, I just sent a prescription request and need help.")}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Contact the pharmacy
+          </a>
+        </Button>
+      </div>
+    );
   return (
     <>
-      <Upload className="size-10 text-brand" />
-      <DialogTitle className="text-2xl font-bold">Prescription care</DialogTitle>
-      <DialogDescription>
-        Upload your prescription securely during checkout or from your order page.
+      <Upload className="size-9 text-brand" />
+      <DialogTitle className="text-2xl font-bold">Send us your prescription</DialogTitle>
+      <DialogDescription className="leading-6">
+        You can send it even if you haven’t chosen a product. A pharmacist will review it and
+        contact you about what you need.
       </DialogDescription>
-      <p className="text-sm leading-7">
-        Your pharmacist will review it before dispensing. For help finding an item, speak to our
-        team.
-      </p>
-      <Button asChild>
-        <a
-          href={whatsapp("Hello ReliefPoint, I need help with a prescription refill.")}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Speak to a pharmacist
-        </a>
-      </Button>
-      <Link to="/account" className="text-sm underline">
-        View my orders
-      </Link>
+      <form className="mt-2 space-y-4" onSubmit={(event) => void submit(event)}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="space-y-1.5 text-sm font-semibold">
+            Full name
+            <input
+              required
+              autoComplete="name"
+              maxLength={100}
+              value={details.name}
+              onChange={(event) => setDetails({ ...details, name: event.target.value })}
+              className="h-12 w-full rounded-xl border border-slate-200 px-3 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            />
+          </label>
+          <label className="space-y-1.5 text-sm font-semibold">
+            Phone number
+            <input
+              required
+              type="tel"
+              autoComplete="tel"
+              maxLength={30}
+              value={details.phone}
+              onChange={(event) => setDetails({ ...details, phone: event.target.value })}
+              className="h-12 w-full rounded-xl border border-slate-200 px-3 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+            />
+          </label>
+        </div>
+        <label className="block space-y-1.5 text-sm font-semibold">
+          Email address
+          <input
+            required
+            type="email"
+            autoComplete="email"
+            maxLength={180}
+            value={details.email}
+            onChange={(event) => setDetails({ ...details, email: event.target.value })}
+            className="h-12 w-full rounded-xl border border-slate-200 px-3 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          />
+        </label>
+        <label className="block space-y-1.5 text-sm font-semibold">
+          Medicine or product name{" "}
+          <span className="font-normal text-slate-500">(if you know it)</span>
+          <input
+            maxLength={150}
+            value={details.product_name}
+            onChange={(event) => setDetails({ ...details, product_name: event.target.value })}
+            placeholder="You can leave this blank if you’re not sure"
+            className="h-12 w-full rounded-xl border border-slate-200 px-3 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          />
+        </label>
+        <label className="block space-y-1.5 text-sm font-semibold">
+          What would you like help with?
+          <textarea
+            required
+            minLength={5}
+            maxLength={1500}
+            rows={3}
+            value={details.request_description}
+            onChange={(event) =>
+              setDetails({ ...details, request_description: event.target.value })
+            }
+            placeholder="Add the strength, how many you need, or any questions for the pharmacist."
+            className="w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          />
+        </label>
+        <input
+          ref={fileInput}
+          className="sr-only"
+          type="file"
+          accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
+          onChange={(event) => {
+            chooseFile(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+        <input
+          ref={cameraInput}
+          className="sr-only"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={(event) => {
+            chooseFile(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+        <div className="rounded-2xl border-2 border-dashed border-brand/25 bg-slate-50 p-4">
+          <div className="flex min-h-16 items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-brand shadow-sm">
+              <FileText className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">Prescription photo or PDF</p>
+              <p className="truncate text-sm text-slate-500">
+                {file ? file.name : "Clear photo or PDF · up to 5 MB"}
+              </p>
+            </div>
+            {file && (
+              <button
+                type="button"
+                aria-label="Remove prescription"
+                className="grid size-9 place-items-center rounded-full hover:bg-white"
+                onClick={() => setFile(null)}
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              className="action-button flex min-h-11 items-center justify-center gap-2"
+              onClick={() => fileInput.current?.click()}
+            >
+              <Upload className="size-4" />
+              {file ? "Choose another file" : "Choose a file"}
+            </button>
+            <button
+              type="button"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-white px-4 font-semibold hover:bg-slate-50"
+              onClick={() => cameraInput.current?.click()}
+            >
+              <Camera className="size-4" />
+              Take a photo
+            </button>
+          </div>
+        </div>
+        <p className="text-xs leading-5 text-slate-500">
+          Your prescription is stored securely and can only be viewed by authorised pharmacy staff.
+        </p>
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">
+            {error}
+          </p>
+        )}
+        <Button className="h-12 w-full font-bold" disabled={busy} type="submit">
+          {busy ? (
+            <>
+              <LoaderCircle className="mr-2 size-4 animate-spin" />
+              Sending securely…
+            </>
+          ) : (
+            "Send prescription"
+          )}
+        </Button>
+      </form>
     </>
   );
 }

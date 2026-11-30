@@ -1,26 +1,26 @@
 import { api, send, ClientError } from "./api";
 export async function uploadFile<T>(
-  kind: "media" | "prescription" | "payment",
+  kind: "media" | "prescription" | "payment" | "prescription_request",
   file: File,
   orderId?: string,
   trackingToken?: string,
+  requestMetadata?: {
+    name: string;
+    email: string;
+    phone: string;
+    product_name: string;
+    request_description: string;
+  },
 ): Promise<T> {
-  const limit = (kind === "prescription" ? 5 : 10) * 1024 * 1024;
+  const isPrescription = kind === "prescription" || kind === "prescription_request";
+  const limit = (isPrescription ? 5 : 10) * 1024 * 1024;
   if (!file.size || file.size > limit)
-    throw new ClientError(
-      `Choose a file up to ${kind === "prescription" ? 5 : 10} MB.`,
-      "FILE_SIZE",
-      400,
-    );
+    throw new ClientError(`Choose a file up to ${isPrescription ? 5 : 10} MB.`, "FILE_SIZE", 400);
   if (
-    !["image/jpeg", "image/png", ...(kind === "prescription" ? ["application/pdf"] : [])].includes(
-      file.type,
-    )
+    !["image/jpeg", "image/png", ...(isPrescription ? ["application/pdf"] : [])].includes(file.type)
   )
     throw new ClientError(
-      kind !== "prescription"
-        ? "Choose a JPEG or PNG photo."
-        : "Choose a PDF, JPEG or PNG prescription.",
+      !isPrescription ? "Choose a JPEG or PNG photo." : "Choose a PDF, JPEG or PNG prescription.",
       "FILE_TYPE",
       400,
     );
@@ -32,6 +32,7 @@ export async function uploadFile<T>(
       size: file.size,
       mime: file.type,
       ...(orderId ? { order_id: orderId } : {}),
+      ...(requestMetadata ? { request_metadata: requestMetadata } : {}),
     }),
   });
   let response: Response;

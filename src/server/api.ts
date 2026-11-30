@@ -32,10 +32,12 @@ import {
   createAdminOrder,
   quoteAdminOrder,
   recordManualPayment,
+  readPrescriptionFile,
 } from "./admin";
 import { uploadTicket, finalizeUpload, paymentEvidenceLink } from "./uploads";
 import { runWorker } from "./worker";
 import { readBody } from "./body";
+import { confirmNewsletter, subscribeNewsletter } from "./newsletter";
 
 export async function handleApi(request: Request) {
   const requestId = crypto.randomUUID();
@@ -60,7 +62,7 @@ export async function handleApi(request: Request) {
     let result: unknown;
     // Public reads do not create cookies and may be cached independently of customer sessions.
     if (method === "GET" && path === "catalog") result = await catalog(url.searchParams);
-    else if (method === "GET" && ["posts", "settings", "zones"].includes(path))
+    else if (method === "GET" && ["posts", "settings", "zones", "reviews"].includes(path))
       result = await publicContent(
         path,
         path === "posts" ? (url.searchParams.get("page") ?? "0") : undefined,
@@ -81,7 +83,13 @@ export async function handleApi(request: Request) {
           throw new AppError("INVALID_INPUT", "Please check the form and try again.");
         }
       };
-      if (path === "catalog/resolve" && method === "POST") {
+      if (path === "newsletter/subscribe" && method === "POST")
+        result = await subscribeNewsletter(ctx, await body());
+      else if (path === "newsletter/confirm" && method === "GET")
+        return await confirmNewsletter(ctx, url.searchParams.get("token") ?? "");
+      else if (path === "newsletter/unsubscribe" && method === "GET")
+        return await confirmNewsletter(ctx, url.searchParams.get("token") ?? "", true);
+      else if (path === "catalog/resolve" && method === "POST") {
         const input = z.object({ ids: z.array(z.string().uuid()).max(200) }).parse(await body());
         await rate(ctx, "resolve", 30, 60);
         result = {
@@ -193,6 +201,8 @@ export async function handleApi(request: Request) {
         result = await recordManualPayment(ctx, await body());
       } else if (path.startsWith("admin/payment-evidence/") && method === "GET") {
         result = await paymentEvidenceLink(ctx, path.slice("admin/payment-evidence/".length));
+      } else if (/^admin\/prescriptions\/[0-9a-f-]+\/file$/i.test(path) && method === "GET") {
+        return await readPrescriptionFile(ctx, path.split("/")[2]!);
       } else if (path === "admin/record" && method === "GET") {
         result = await adminRecord(
           ctx,
@@ -316,7 +326,7 @@ export async function handleApi(request: Request) {
         result = await runWorker(ctx);
       } else throw new AppError("NOT_FOUND", "This service couldn’t be found.", 404);
     }
-    if (method === "GET" && ["catalog", "posts", "settings", "zones"].includes(path))
+    if (method === "GET" && ["catalog", "posts", "settings", "zones", "reviews"].includes(path))
       responseHeaders.set(
         "Cache-Control",
         path === "zones"

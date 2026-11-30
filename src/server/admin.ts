@@ -22,6 +22,7 @@ const permissions: Record<string, StaffRole[]> = {
   payments: ["owner", "admin"],
   shipping_zones: ["owner", "admin", "fulfillment"],
   blog_posts: ["owner", "admin", "editor", "pharmacist"],
+  store_reviews: ["owner", "admin"],
   contact_messages: ["owner", "admin", "support"],
   profiles: ["owner", "admin", "support"],
   settings: ["owner", "admin"],
@@ -67,6 +68,38 @@ export async function quoteAdminOrder(ctx: Context, body: unknown) {
   return {
     quote: { ...quote, processing: 0, total: Number(quote.subtotal) + Number(quote.delivery) },
   };
+}
+
+export async function readPrescriptionFile(ctx: Context, id: string) {
+  const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
+  const requestId = z.string().uuid().parse(id);
+  const orderFile = checkDb(
+    await ctx.db.from("prescriptions").select("path,mime").eq("id", requestId).maybeSingle(),
+  );
+  const file =
+    orderFile ??
+    requireDb(
+      await ctx.db.from("prescription_requests").select("path,mime").eq("id", requestId).single(),
+    );
+  const mime = z.enum(["application/pdf", "image/jpeg", "image/png"]).parse(file.mime);
+  const download = requireDb(await ctx.db.storage.from("prescriptions").download(file.path));
+  const bytes = Buffer.from(await download.arrayBuffer());
+  await audit(
+    ctx,
+    actor.id,
+    "view",
+    orderFile ? "prescription" : "prescription_request",
+    requestId,
+  );
+  ctx.headers.set("Content-Type", mime);
+  ctx.headers.set(
+    "Content-Disposition",
+    `inline; filename="prescription.${mime === "application/pdf" ? "pdf" : mime === "image/png" ? "png" : "jpg"}"`,
+  );
+  ctx.headers.set("Content-Length", String(bytes.byteLength));
+  ctx.headers.set("X-Content-Type-Options", "nosniff");
+  ctx.headers.set("Cache-Control", "private, no-store");
+  return new Response(bytes, { headers: ctx.headers });
 }
 export async function recordManualPayment(ctx: Context, body: unknown) {
   const actor = await requireStaff(ctx, ["owner", "admin"]);
@@ -246,12 +279,15 @@ export async function adminList(
   if (resource === "products" && params.get("category"))
     query = query.eq("category", params.get("category")!);
   if (resource === "blog_posts") query = query.order("updated_at", { ascending: false });
+  else if (resource === "store_reviews") query = query.order("created_at", { ascending: false });
   else if (resource === "staff_roles") query = query.order("user_id").order("role");
   else if (resource !== "settings") query = query.order("id");
   if (params.get("q")) {
     if (["products", "profiles", "categories"].includes(resource))
       query = query.ilike("name", `%${term}%`);
     if (resource === "blog_posts") query = query.ilike("title", `%${term}%`);
+    if (resource === "store_reviews")
+      query = query.or(`customer_name.ilike.%${term}%,review_text.ilike.%${term}%`);
     if (resource === "notification_outbox" && term)
       query = query.or(`subject.ilike.%${term}%,email.ilike.%${term}%`);
   }
@@ -484,7 +520,9 @@ export async function inviteStaff(ctx: Context, body: unknown) {
   };
 }
 export async function adminRecord(ctx: Context, resource: string, id: string) {
-  if (!["products", "blog_posts", "categories", "shipping_zones"].includes(resource))
+  if (
+    !["products", "blog_posts", "categories", "shipping_zones", "store_reviews"].includes(resource)
+  )
     throw new AppError("NOT_FOUND", "This section couldn’t be found.", 404);
   await requireStaff(ctx, permissions[resource]!);
   z.string().uuid().parse(id);
@@ -527,7 +565,32 @@ export async function importProducts(ctx: Context, body: unknown) {
 async function writeAdminRecord(ctx: Context, resource: string, body: unknown, actor: Identity) {
   const db = ctx.db;
   let id: string | undefined;
-  if (resource === "products" || resource === "blog_posts") {
+  if (resource === "store_reviews") {
+    const input = z
+      .object({
+        id: z.string().uuid().optional(),
+        customer_name: z.string().trim().min(2).max(100),
+        rating: z.coerce.number().int().min(1).max(5),
+        review_text: z.string().trim().min(10).max(1200),
+        status: z.enum(["published", "hidden"]).default("hidden"),
+      })
+      .parse(body);
+    id = input.id;
+    const { id: _id, ...values } = input;
+    const saved = requireDb(
+      await (
+        id
+          ? db
+              .from(resource)
+              .update({ ...values, updated_at: new Date().toISOString() })
+              .eq("id", id)
+          : db.from(resource).insert(values)
+      )
+        .select("id")
+        .single(),
+    );
+    id = saved.id;
+  } else if (resource === "products" || resource === "blog_posts") {
     const input = resource === "products" ? productSchema.parse(body) : postSchema.parse(body);
     id = input.id;
     const { id: _id, ...fields } = input;
@@ -607,6 +670,14 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         id: z.string().uuid().optional(),
         name: z.string().trim().min(2).max(80),
         product_ids: z.array(z.string().uuid()).max(500).default([]),
+        navigation_group: z
+          .enum(["Medicines & health", "Beauty & everyday care", "Other"])
+          .default("Other"),
+        navigation_order: z.number().int().min(0).max(999).default(100),
+        navigation_label: z.string().trim().max(80).default(""),
+        top_navigation_label: z.string().trim().max(50).default(""),
+        show_in_navigation: z.boolean().default(false),
+        show_in_top_nav: z.boolean().default(false),
       })
       .parse(body);
     id = requireDb(
@@ -616,6 +687,19 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         p_products: input.product_ids,
         p_actor: actor.id,
       }),
+    );
+    checkDb(
+      await db
+        .from("categories")
+        .update({
+          navigation_group: input.navigation_group,
+          navigation_order: input.navigation_order,
+          navigation_label: input.navigation_label,
+          top_navigation_label: input.top_navigation_label,
+          show_in_navigation: input.show_in_navigation || input.show_in_top_nav,
+          show_in_top_nav: input.show_in_top_nav,
+        })
+        .eq("id", id),
     );
   } else if (resource === "shipping_zones") {
     const input = z
@@ -688,11 +772,11 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
             .optional(),
           address: z.string().max(500),
           opening_hours: z.string().max(500),
-          pcn_logo: z.string().url().or(z.literal("")),
+          pcn_logo: z.string().url().or(z.literal("/pcn-logo.webp")).or(z.literal("")),
           privacy_text: z.string().max(20000),
           refund_text: z.string().max(20000),
           shipping_text: z.string().max(20000),
-          terms_text: z.string().max(20000).default(""),
+          terms_text: z.string().max(20000),
         }),
         checkout_enabled: z.boolean(),
         launch_approved: z.boolean(),
@@ -713,6 +797,7 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         !input.refund_fee_policy ||
         !input.prescription_retention_days ||
         !input.public_data.privacy_text ||
+        !input.public_data.terms_text ||
         !input.public_data.shipping_text ||
         !input.public_data.refund_text)
     )
@@ -758,7 +843,10 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
       courier: z.string().max(100).optional(),
       tracking_reference: z.string().max(200).optional(),
       estimated_delivery: z.string().trim().max(200).optional(),
-      code: z.string().regex(/^\d{6}$/).optional(),
+      code: z
+        .string()
+        .regex(/^\d{6}$/)
+        .optional(),
       request_id: z.string().uuid().optional(),
       category: z.string().trim().min(2).max(80).optional(),
     })
@@ -791,14 +879,40 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
   }
   if (action === "prescription-view") {
     const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
-    const file = requireDb(
-      await db.from("prescriptions").select("path").eq("id", input.id).single(),
+    const id = z.string().uuid().parse(input.id);
+    const orderFile = checkDb(
+      await db.from("prescriptions").select("path").eq("id", id).maybeSingle(),
     );
-    const signed = requireDb(
-      await db.storage.from("prescriptions").createSignedUrl(file.path, 60, { download: true }),
-    );
-    await audit(ctx, actor.id, "view", "prescription", input.id);
+    const file =
+      orderFile ??
+      requireDb(await db.from("prescription_requests").select("path").eq("id", id).single());
+    const signed = requireDb(await db.storage.from("prescriptions").createSignedUrl(file.path, 60));
+    await audit(ctx, actor.id, "view", orderFile ? "prescription" : "prescription_request", id);
     return { url: signed.signedUrl };
+  }
+  if (action === "prescription-request-status") {
+    const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
+    const id = z.string().uuid().parse(input.id);
+    const status = z.enum(["contacted", "closed"]).parse(input.value);
+    const staff_note = z
+      .string()
+      .trim()
+      .max(1000)
+      .default("")
+      .parse(input.note ?? "");
+    checkDb(
+      await db
+        .from("prescription_requests")
+        .update({
+          status,
+          staff_note,
+          reviewed_by: actor.id,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq("id", id),
+    );
+    await audit(ctx, actor.id, `prescription_request_${status}`, "prescription_requests", id);
+    return { message: "Prescription request updated." };
   }
   if (action === "prescription-review") {
     const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
@@ -815,16 +929,26 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
   } else if (action === "delivery") {
     const actor = await requireStaff(ctx, ["owner", "admin", "fulfillment"]);
     await rate(ctx, "staff-tracking", 20, 60, actor.id);
-    const status = z.enum(["processing", "dispatched", "delivered", "pickup_ready"]).parse(input.value);
+    const status = z
+      .enum(["processing", "dispatched", "delivered", "pickup_ready"])
+      .parse(input.value);
     const order = requireDb(
       await db.from("orders").select("zone_snapshot").eq("id", input.id).single(),
     );
     const isPickup = order.zone_snapshot?.fulfillment_method === "pickup";
     const pickupReady = isPickup && status === "pickup_ready";
     if (status === "pickup_ready" && !isPickup)
-      throw new AppError("PICKUP_ONLY", "Ready for pickup is only available for pickup orders.", 400);
+      throw new AppError(
+        "PICKUP_ONLY",
+        "Ready for pickup is only available for pickup orders.",
+        400,
+      );
     if (status === "delivered" && isPickup)
-      throw new AppError("PICKUP_CODE_REQUIRED", "Verify the customer's pickup code at handover to mark this order collected.", 400);
+      throw new AppError(
+        "PICKUP_CODE_REQUIRED",
+        "Verify the customer's pickup code at handover to mark this order collected.",
+        400,
+      );
     const deliveryCode =
       status === "dispatched" || pickupReady
         ? randomInt(0, 1_000_000).toString().padStart(6, "0")
@@ -861,7 +985,10 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
   } else if (action === "confirm-pickup") {
     const actor = await requireStaff(ctx, ["owner", "admin", "fulfillment"]);
     await rate(ctx, "staff-pickup-confirm", 20, 60, actor.id);
-    const code = z.string().regex(/^\d{6}$/).parse(input.code);
+    const code = z
+      .string()
+      .regex(/^\d{6}$/)
+      .parse(input.code);
     const result = checkDb(
       await db.rpc("confirm_pickup_collection", {
         p_order: input.id,

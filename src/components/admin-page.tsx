@@ -55,6 +55,7 @@ const sections: { key: string; label: string; roles: StaffRole[] }[] = [
   { key: "prescriptions", label: "Prescriptions", roles: ["owner", "admin", "pharmacist"] },
   { key: "shipping_zones", label: "Delivery zones", roles: ["owner", "admin", "fulfillment"] },
   { key: "blog_posts", label: "Health Tips", roles: ["owner", "admin", "editor", "pharmacist"] },
+  { key: "store_reviews", label: "Customer reviews", roles: ["owner", "admin"] },
   { key: "contact_messages", label: "Enquiries", roles: ["owner", "admin", "support"] },
   { key: "profiles", label: "Customers", roles: ["owner", "admin", "support"] },
   { key: "pending_orders", label: "Pending payments", roles: ["owner", "admin", "support"] },
@@ -80,7 +81,12 @@ const workspaceGroups = [
     resources: ["profiles", "contact_messages"],
   },
   { key: "delivery", label: "Delivery", icon: Truck, resources: ["shipping_zones"] },
-  { key: "content", label: "Health Tips", icon: BookOpen, resources: ["blog_posts"] },
+  {
+    key: "content",
+    label: "Health Tips",
+    icon: BookOpen,
+    resources: ["blog_posts", "store_reviews"],
+  },
   {
     key: "settings",
     label: "Settings",
@@ -111,6 +117,7 @@ const recordNames: Record<string, string> = {
   inventory_batches: "product stock",
   shipping_zones: "delivery zone",
   blog_posts: "tips",
+  store_reviews: "customer review",
   staff_roles: "staff",
   profiles: "customer",
   orders: "order",
@@ -248,6 +255,11 @@ export function AdminPage({
     setPage(0);
   }, [debouncedSearch]);
   const [editing, setEditing] = useState<any>(null);
+  const [prescriptionPreview, setPrescriptionPreview] = useState<{
+    row: any;
+    url?: string;
+    loading: boolean;
+  } | null>(null);
   const [listFilter, setListFilter] = useState("period=all");
   const [salesFilter, setSalesFilter] = useState(
     () => `period=month&month=${nigeriaDate().slice(0, 7)}`,
@@ -338,6 +350,7 @@ export function AdminPage({
       "inventory_batches",
       "shipping_zones",
       "blog_posts",
+      "store_reviews",
       "staff_roles",
     ].includes(active);
   if (loading || !user || !user.roles.length || !hasMfaAccess(user)) {
@@ -621,7 +634,9 @@ export function AdminPage({
                 ) : (
                   <div
                     className={
-                      ["products", "shipping_zones"].includes(active)
+                      ["products", "shipping_zones", "prescriptions", "store_reviews"].includes(
+                        active,
+                      )
                         ? "grid gap-4 md:grid-cols-2"
                         : "space-y-3"
                     }
@@ -629,7 +644,7 @@ export function AdminPage({
                     {data.data?.rows.map((row, index) => (
                       <article
                         key={row.id ?? `${row.user_id}-${row.role}-${index}`}
-                        className="rounded-xl border border-slate-100 bg-white p-4 transition hover:border-slate-200"
+                        className={`rounded-2xl border bg-white p-5 shadow-sm transition hover:border-slate-300 hover:shadow-md ${active === "prescriptions" ? "border-slate-200" : "border-slate-100"}`}
                       >
                         <div className="flex flex-wrap justify-between gap-3">
                           <div className="min-w-0 flex items-center gap-4">
@@ -641,24 +656,26 @@ export function AdminPage({
                               />
                             )}
                             <strong className="break-words">
-                              {active === "staff_roles"
-                                ? row.name || row.email || "Staff member"
-                                : (row.title ??
-                                  row.name ??
-                                  row.public_reference ??
-                                  row.reference ??
-                                  row.subject ??
-                                  row.email ??
-                                  row.lot ??
-                                  row.action ??
-                                  row.role ??
-                                  (active === "shipping_zones"
-                                    ? [row.state, row.lga, row.area].filter(Boolean).join(" · ")
-                                    : active === "prescriptions"
-                                      ? "Prescription"
-                                      : active === "refunds"
-                                        ? "Refund request"
-                                        : "Activity"))}
+                              {active === "store_reviews"
+                                ? `${row.customer_name} · ${row.rating}/5`
+                                : active === "staff_roles"
+                                  ? row.name || row.email || "Staff member"
+                                  : (row.title ??
+                                    row.name ??
+                                    row.public_reference ??
+                                    row.reference ??
+                                    row.subject ??
+                                    row.email ??
+                                    row.lot ??
+                                    row.action ??
+                                    row.role ??
+                                    (active === "shipping_zones"
+                                      ? [row.state, row.lga, row.area].filter(Boolean).join(" · ")
+                                      : active === "prescriptions"
+                                        ? "Prescription"
+                                        : active === "refunds"
+                                          ? "Refund request"
+                                          : "Activity"))}
                             </strong>
                           </div>
                           <div className="flex gap-3 text-sm">
@@ -670,7 +687,9 @@ export function AdminPage({
                                 Manage products
                               </button>
                             )}
-                            {["products", "shipping_zones", "blog_posts"].includes(active) &&
+                            {["products", "shipping_zones", "blog_posts", "store_reviews"].includes(
+                              active,
+                            ) &&
                               (active !== "blog_posts" || canWriteBlog) && (
                                 <button
                                   className="inline-flex min-h-10 items-center rounded-lg border border-brand/20 bg-blue-50 px-4 py-2 text-sm font-semibold text-brand hover:bg-blue-100"
@@ -713,6 +732,11 @@ export function AdminPage({
                             )}
                           </div>
                         </div>
+                        {active === "store_reviews" && (
+                          <p className="mt-3 whitespace-pre-wrap text-sm text-slate-600">
+                            {row.review_text}
+                          </p>
+                        )}
                         {active === "staff_roles" && row.email && row.name && (
                           <p className="mt-1 break-all text-sm text-slate-500">{row.email}</p>
                         )}
@@ -801,6 +825,43 @@ export function AdminPage({
                         {row.message && (
                           <p className="mt-3 whitespace-pre-wrap text-sm">{row.message}</p>
                         )}
+                        {active === "prescriptions" && row.standalone_request && (
+                          <div className="mt-4 space-y-3 rounded-xl border border-slate-100 bg-slate-50/80 p-4 text-sm">
+                            <p className="font-semibold text-slate-800">
+                              Website prescription request
+                            </p>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              <p className="break-all">
+                                <span className="font-semibold text-slate-600">Email</span>
+                                <br />
+                                {row.email}
+                              </p>
+                              <p>
+                                <span className="font-semibold text-slate-600">Phone</span>
+                                <br />
+                                {row.phone}
+                              </p>
+                              {row.product_name && (
+                                <p className="sm:col-span-2">
+                                  <span className="font-semibold text-slate-600">Product</span>
+                                  <br />
+                                  {row.product_name}
+                                </p>
+                              )}
+                            </div>
+                            <div className="rounded-lg bg-white p-3">
+                              <p className="mb-1 font-semibold text-slate-600">What they need</p>
+                              <p className="whitespace-pre-wrap break-words">
+                                {row.request_description}
+                              </p>
+                            </div>
+                            {row.staff_note && (
+                              <p className="text-slate-600">
+                                <span className="font-semibold">Staff note:</span> {row.staff_note}
+                              </p>
+                            )}
+                          </div>
+                        )}
                         {active === "blog_posts" && (
                           <Link
                             to="/health-tips/preview/$id"
@@ -840,18 +901,34 @@ export function AdminPage({
                             </button>
                           )}
                         {active === "prescriptions" && (
-                          <button
-                            className="mt-3 underline"
-                            onClick={() =>
-                              void send<{ url: string }>("admin/actions/prescription-view", {
-                                id: row.id,
-                              })
-                                .then((r) => window.open(r.url, "_blank", "noopener,noreferrer"))
-                                .catch(notifyError)
-                            }
-                          >
-                            View prescription securely
-                          </button>
+                          <div className="mt-4 flex flex-wrap gap-2">
+                            <button
+                              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                              onClick={() => {
+                                setPrescriptionPreview({ row, loading: false });
+                              }}
+                            >
+                              View attachment
+                            </button>
+                            {row.standalone_request && row.status !== "closed" && (
+                              <button
+                                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50"
+                                onClick={() =>
+                                  void send("admin/actions/prescription-request-status", {
+                                    id: row.id,
+                                    value: row.status === "contacted" ? "closed" : "contacted",
+                                  })
+                                    .then(() => {
+                                      refresh();
+                                      toast.success("Prescription request updated.");
+                                    })
+                                    .catch(notifyError)
+                                }
+                              >
+                                {row.status === "contacted" ? "Close request" : "Mark as contacted"}
+                              </button>
+                            )}
+                          </div>
                         )}
                         {active === "contact_messages" && (
                           <button
@@ -1014,6 +1091,45 @@ export function AdminPage({
                         }}
                       />
                     )
+                  )}
+                </WorkspaceModal>
+                <WorkspaceModal
+                  open={!!prescriptionPreview}
+                  onClose={() => setPrescriptionPreview(null)}
+                  title="Prescription attachment"
+                  description={
+                    prescriptionPreview?.row?.name
+                      ? `Submitted by ${prescriptionPreview.row.name}`
+                      : "Customer prescription attachment"
+                  }
+                  size="wide"
+                >
+                  {prescriptionPreview && (
+                    <div className="space-y-4">
+                      <div className="max-h-[65dvh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
+                        {prescriptionPreview.row.mime?.startsWith("image/") ? (
+                          <img
+                            src={`/api/admin/prescriptions/${prescriptionPreview.row.id}/file`}
+                            alt="Customer prescription"
+                            className="mx-auto max-h-[60dvh] max-w-full object-contain"
+                          />
+                        ) : (
+                          <iframe
+                            title="Customer prescription PDF"
+                            src={`/api/admin/prescriptions/${prescriptionPreview.row.id}/file`}
+                            className="h-[60dvh] w-full rounded-lg bg-white"
+                          />
+                        )}
+                      </div>
+                      <a
+                        href={`/api/admin/prescriptions/${prescriptionPreview.row.id}/file`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-10 items-center justify-center rounded-lg border border-brand/25 bg-white px-4 py-2 text-sm font-bold text-brand hover:bg-blue-50"
+                      >
+                        Open in new tab
+                      </a>
+                    </div>
                   )}
                 </WorkspaceModal>
                 <WorkspaceModal
@@ -1250,6 +1366,8 @@ function AdminEditor({
         blocks: blocks.map(({ editorKey: _key, ...block }) => block),
         reviewer_id: row.reviewer_id ?? null,
       };
+    if (resource === "store_reviews")
+      input = { ...input, rating: Number(d["rating"]), status: d["status"] };
     if (resource === "inventory_batches") input.quantity = Number(d["quantity"]);
     if (resource === "shipping_zones")
       input = {
@@ -1520,6 +1638,50 @@ function AdminEditor({
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
                 <option value="archived">Archived</option>
+              </select>
+            </label>
+          </>
+        )}
+        {resource === "store_reviews" && (
+          <>
+            <Field
+              label="Customer name"
+              name="customer_name"
+              defaultValue={row.customer_name ?? ""}
+              required
+              minLength={2}
+              maxLength={100}
+            />
+            <label className="block text-sm font-semibold">
+              Rating
+              <select name="rating" className="commerce-input mt-2" defaultValue={row.rating ?? 5}>
+                {[5, 4, 3, 2, 1].map((rating) => (
+                  <option key={rating} value={rating}>
+                    {rating} out of 5
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold md:col-span-2">
+              Review
+              <textarea
+                name="review_text"
+                className="commerce-input mt-2 min-h-32"
+                defaultValue={row.review_text ?? ""}
+                required
+                minLength={10}
+                maxLength={1200}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Website display
+              <select
+                name="status"
+                className="commerce-input mt-2"
+                defaultValue={row.status ?? "hidden"}
+              >
+                <option value="hidden">Hidden</option>
+                <option value="published">Show on website</option>
               </select>
             </label>
           </>
@@ -1828,7 +1990,7 @@ function StaffInvite({ onSaved, canGrantOwner }: { onSaved: () => void; canGrant
 }
 
 function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
-  const [logo, setLogo] = useState(value.public_data?.pcn_logo ?? "");
+  const [logo, setLogo] = useState(value.public_data?.pcn_logo ?? "/pcn-logo.webp");
   const [busy, setBusy] = useState(false);
   const readiness = useQuery({
     queryKey: ["private", "admin-checkout-readiness"],

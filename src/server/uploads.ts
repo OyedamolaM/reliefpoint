@@ -15,10 +15,24 @@ export function detectFile(bytes: Uint8Array) {
 export async function uploadTicket(ctx: Context, body: unknown) {
   const input = z
     .object({
-      kind: z.enum(["media", "prescription", "payment"]),
+      kind: z.enum(["media", "prescription", "payment", "prescription_request"]),
       size: z.number().int().positive().max(10485760),
       mime: z.enum(["application/pdf", "image/jpeg", "image/png"]),
       order_id: z.string().uuid().optional(),
+      request_metadata: z
+        .object({
+          name: z.string().trim().min(2).max(100),
+          email: z
+            .string()
+            .trim()
+            .email()
+            .max(180)
+            .transform((value) => value.toLowerCase()),
+          phone: z.string().trim().min(7).max(30),
+          product_name: z.string().trim().max(150).default(""),
+          request_description: z.string().trim().min(5).max(1500),
+        })
+        .optional(),
     })
     .parse(body);
   const staff =
@@ -33,11 +47,15 @@ export async function uploadTicket(ctx: Context, body: unknown) {
   await rate(ctx, "upload-ticket", staff ? 60 : 5, 600, staff?.id ?? ctx.guestHash);
   await rate(ctx, "upload-ip", staff ? 120 : 30, 600);
   if (
-    (input.kind !== "prescription" && input.mime === "application/pdf") ||
-    (input.kind === "prescription" && input.size > 5242880)
+    (!input.kind.startsWith("prescription") && input.mime === "application/pdf") ||
+    (input.kind.startsWith("prescription") && input.size > 5242880)
   )
     throw new AppError("FILE_INVALID", "Choose a supported file within the upload limit.");
   if (input.kind === "prescription") await ownedOrder(ctx, input.order_id ?? "");
+  if (input.kind === "prescription_request" && !input.request_metadata)
+    throw new AppError("REQUEST_INVALID", "Enter your contact details and what you need.");
+  if (input.kind !== "prescription_request" && input.request_metadata)
+    throw new AppError("REQUEST_INVALID", "This prescription request is invalid.");
   if (input.kind === "payment") {
     const order = requireDb(
       await ctx.db
@@ -56,7 +74,12 @@ export async function uploadTicket(ctx: Context, body: unknown) {
   const ticket = requireDb(
     await ctx.db
       .from("upload_tickets")
-      .insert({ path, owner_key: staff?.id ?? ctx.guestHash, ...input })
+      .insert({
+        path,
+        owner_key: staff?.id ?? ctx.guestHash,
+        ...input,
+        request_metadata: input.request_metadata ?? null,
+      })
       .select("id")
       .single(),
   );
@@ -112,6 +135,8 @@ export async function finalizeUpload(ctx: Context, body: unknown) {
   const form = new FormData();
   form.set("file", new File([blob], "upload", { type: ticket.mime }));
   if (ticket.order_id) form.set("order_id", ticket.order_id);
+  if (ticket.request_metadata)
+    form.set("request_metadata", JSON.stringify(ticket.request_metadata));
   try {
     return await upload(
       {
@@ -146,10 +171,13 @@ async function upload(ctx: Context, kind: string) {
     !file.size ||
     file.size > (kind === "prescription" ? 5 : 10) * 1024 * 1024
   )
-    throw new AppError("FILE_SIZE", `Choose a file up to ${kind === "prescription" ? 5 : 10} MB.`);
+    throw new AppError(
+      "FILE_SIZE",
+      `Choose a file up to ${kind.startsWith("prescription") ? 5 : 10} MB.`,
+    );
   const bytes = Buffer.from(await file.arrayBuffer());
   const mime = detectFile(bytes);
-  if (!mime || (kind !== "prescription" && mime === "application/pdf"))
+  if (!mime || (!kind.startsWith("prescription") && mime === "application/pdf"))
     throw new AppError(
       "FILE_TYPE",
       kind !== "prescription"
@@ -206,6 +234,73 @@ async function upload(ctx: Context, kind: string) {
       checkDb(record);
     }
     return { id: record.data, message: "Your prescription was uploaded securely." };
+  }
+  if (kind === "prescription_request") {
+    const metadata = z
+      .object({
+        name: z.string().trim().min(2).max(100),
+        email: z.string().trim().email().max(180),
+        phone: z.string().trim().min(7).max(30),
+        product_name: z.string().trim().max(150).default(""),
+        request_description: z.string().trim().min(5).max(1500),
+      })
+      .parse(JSON.parse(String(form.get("request_metadata") ?? "{}")));
+    let content: Buffer;
+    let storedMime = mime;
+    let extension = mime === "application/pdf" ? "pdf" : mime === "image/jpeg" ? "jpg" : "png";
+    if (mime === "application/pdf") content = bytes;
+    else {
+      try {
+        content = await sharp(bytes, { limitInputPixels: 24000000 })
+          .rotate()
+          .resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true })
+          .jpeg({ quality: 78, mozjpeg: true })
+          .toBuffer();
+        storedMime = "image/jpeg";
+        extension = "jpg";
+      } catch {
+        throw new AppError("PHOTO_INVALID", "We couldn’t read that photo. Please choose another.");
+      }
+    }
+    const path = `requests/${randomUUID()}.${extension}`;
+    checkDb(
+      await db.storage.from("prescriptions").upload(path, content, {
+        contentType: storedMime,
+        upsert: false,
+      }),
+    );
+    const { data: authData } = await ctx.auth.auth.getUser();
+    const result = await db
+      .from("prescription_requests")
+      .insert({
+        ...metadata,
+        path,
+        mime: storedMime,
+        customer_id: authData.user?.id ?? null,
+      })
+      .select("id")
+      .single();
+    if (result.error) {
+      await db.storage.from("prescriptions").remove([path]);
+      checkDb(result);
+    }
+    const requestId = requireDb(result).id;
+    const notice = await db.from("notification_outbox").insert([
+      {
+        dedupe: `prescription-request:${requestId}`,
+        email: process.env["SUPPORT_EMAIL"] || "support@reliefpointpharmacy.com",
+        subject: "New prescription request — ReliefPoint Pharmacy",
+        body: `A customer submitted a prescription request. Review it in Administration > Prescriptions. Customer: ${metadata.name} (${metadata.email}, ${metadata.phone}). ${metadata.product_name ? `Requested item: ${metadata.product_name}.` : "The customer has not named a specific product."}`,
+      },
+      {
+        dedupe: `prescription-request-received:${requestId}`,
+        email: metadata.email,
+        subject: "We received your prescription — ReliefPoint Pharmacy",
+        body: `Hello ${metadata.name}, we received your prescription request. A pharmacist will review it and contact you about your request. You do not need to place an order yet.`,
+      },
+    ]);
+    if (notice.error) console.error("Prescription request notification could not be queued.");
+    return { id: requestId, message: "Your prescription request was sent securely." };
   }
   const key = `${staff!.id}/${randomUUID()}`;
   const images: Record<string, string> = {};
@@ -272,6 +367,7 @@ export async function paymentEvidenceLink(ctx: Context, id: string) {
   return { url: file.signedUrl };
 }
 export function assertMedia(url: string) {
+  if (url === "/pcn-logo.webp") return;
   const parsed = new URL(url);
   const base = new URL(process.env["SUPABASE_URL"]!);
   if (

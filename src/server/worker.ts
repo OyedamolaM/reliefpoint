@@ -263,6 +263,22 @@ export async function runWorker(ctx: Context) {
       checkDb(await db.storage.from("prescriptions").remove([file.path]));
       checkDb(await db.from("prescriptions").delete().eq("id", file.id));
     }
+    const requests = requireDb(
+      await db
+        .from("prescription_requests")
+        .select("id,path")
+        .eq("status", "closed")
+        .lt(
+          "created_at",
+          new Date(Date.now() - settings.prescription_retention_days * 86400000).toISOString(),
+        )
+        .limit(20),
+    );
+    for (const request of requests) {
+      if (Date.now() > deadline) break;
+      checkDb(await db.storage.from("prescriptions").remove([request.path]));
+      checkDb(await db.from("prescription_requests").delete().eq("id", request.id));
+    }
   }
   checkDb(
     await db
