@@ -13,6 +13,7 @@ export const loadStorefront = createServerFn({ method: "GET" }).handler(async ()
     ...catalog,
     settings: business.settings ?? {},
     categories: departments.categories ?? [],
+    navigationCategories: departments.navigation_categories ?? [],
   };
 });
 export const loadContent = createServerFn({ method: "GET" })

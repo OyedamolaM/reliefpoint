@@ -40,11 +40,13 @@ import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { api, notifyError } from "@/lib/api";
 import { HealthTipsSection } from "./blog";
+import { NewsletterSignup, newsletterPreferenceKey } from "./newsletter-signup";
+import { StoreReviews } from "./store-reviews";
 import { useAccount } from "./auth-provider";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useCommerce } from "@/components/commerce-provider";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { openCookieSettings } from "@/lib/cookie-preferences";
+import { openCookieSettings, useCookiePreferences } from "@/lib/cookie-preferences";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ProductVisual } from "@/components/product-visual";
 import {
@@ -104,7 +106,7 @@ const departmentGroups = [
       { label: "Skincare", category: "Skincare" },
       { label: "Body & personal care", category: "Personal Care" },
       { label: "Mother & child", category: "Mother & Child" },
-      { label: "Oral care", category: "Oral Care" },
+      { label: "Oral Care", category: "Oral Care" },
     ],
   },
 ];
@@ -123,6 +125,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
   const account = useAccount();
   const shop = useCommerce();
   const isMobile = useIsMobile();
+  const cookieChoice = useCookiePreferences();
   const [query, setQuery] = useState("");
   const searchQuery = useDebouncedSearch(query);
   const [category, setCategory] = useState("All");
@@ -135,8 +138,82 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [newsletterOpen, setNewsletterOpen] = useState(false);
+  const [newsletterDone, setNewsletterDone] = useState(false);
+  const [newsletterDismissed, setNewsletterDismissed] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || cookieChoice === null || cookieChoice === undefined)
+      return;
+    let preference: { state?: string; at?: number } = {};
+    try {
+      const saved = localStorage.getItem(newsletterPreferenceKey);
+      if (saved === "subscribed") preference.state = "subscribed";
+      else if (saved) preference = JSON.parse(saved);
+    } catch {
+      /* Continue without saved preferences. */
+    }
+    const fresh = preference.at && Date.now() - preference.at < 7 * 24 * 60 * 60 * 1000;
+    if (
+      ["subscribed", "unsubscribed"].includes(preference.state ?? "") ||
+      (fresh && ["pending", "dismissed"].includes(preference.state ?? ""))
+    )
+      return;
+    let opened = false;
+    const onScroll = () => {
+      if (
+        !opened &&
+        !shop.hasModalOpen &&
+        window.scrollY > Math.max(500, document.documentElement.scrollHeight * 0.35)
+      ) {
+        opened = true;
+        setNewsletterOpen(true);
+        window.removeEventListener("scroll", onScroll);
+      }
+    };
+    const timer = setTimeout(() => {
+      if (!opened && !shop.hasModalOpen) {
+        opened = true;
+        setNewsletterOpen(true);
+      }
+    }, 35000);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [shop.hasModalOpen, cookieChoice]);
+  const dismissNewsletter = () => {
+    setNewsletterOpen(false);
+    setNewsletterDismissed(true);
+    try {
+      localStorage.setItem(
+        newsletterPreferenceKey,
+        JSON.stringify({ state: "dismissed", at: Date.now() }),
+      );
+    } catch {
+      /* Optional preference. */
+    }
+  };
   const [slide, setSlide] = useState(design === "studio" ? 2 : 0);
   const activeSlide = slides[slide] ?? slides[0]!;
+  const navigationGroups = shop.navigationCategories.length
+    ? [...new Set(shop.navigationCategories.map((item) => item.group))].map((title) => ({
+        title,
+        items: shop.navigationCategories
+          .filter((item) => item.group === title)
+          .map((item) => ({ label: item.label, category: item.name })),
+      }))
+    : departmentGroups;
+  const topNavigation = shop.navigationCategories.length
+    ? shop.navigationCategories
+        .filter((item) => item.top)
+        .slice(0, 3)
+        .map((item) => ({ name: item.name, label: item.topLabel }))
+    : [
+        { name: "Prescriptions", label: "Medicines" },
+        { name: "Vitamins", label: "Vitamins & supplements" },
+        { name: "Skincare", label: "Beauty & skincare" },
+      ];
   const filtering =
     showAll ||
     !!searchQuery.trim() ||
@@ -497,7 +574,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                     onClick={() => setMegaOpen(false)}
                   />
                   <div className="mega-menu">
-                    {departmentGroups.map((group) => (
+                    {navigationGroups.map((group) => (
                       <div key={group.title}>
                         <h3>{group.title}</h3>
                         {group.items.map((item) => (
@@ -524,9 +601,11 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                 <Sparkles size={16} />
                 Hot deals
               </button>
-              <button onClick={() => choose("Prescriptions")}>Medicines</button>
-              <button onClick={() => choose("Vitamins")}>Vitamins & supplements</button>
-              <button onClick={() => choose("Skincare")}>Beauty & skincare</button>
+              {topNavigation.map((item) => (
+                <button key={item.name} onClick={() => choose(item.name)}>
+                  {item.label}
+                </button>
+              ))}
               <button onClick={() => shop.openPanel("prescription")}>
                 <Upload size={16} />
                 Upload prescription
@@ -611,83 +690,50 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
               </div>
             )}
           </div>
-          <nav aria-label="Mobile store navigation" className="flex-1 px-4 pb-5">
-            <div className="mb-5 grid grid-cols-2 gap-2">
+          <nav
+            aria-label="Mobile store navigation"
+            className="flex-1 border-t border-slate-100 px-4 py-3"
+          >
+            <div className="divide-y divide-slate-100">
               <button
-                className="flex items-center justify-center gap-2 rounded-xl bg-[#B9FF00] px-3 py-3 text-xs font-bold text-[#173FC5]"
+                className="flex min-h-12 w-full items-center justify-between px-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 onClick={() => {
                   setMobileOpen(false);
-                  hotDeals();
+                  shop.openPanel("service");
                 }}
               >
-                <Sparkles size={16} />
-                Hot deals
+                Health services <ChevronRight size={16} className="text-slate-400" />
               </button>
               <Link
                 to="/health-tips"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-3 text-xs font-semibold text-brand"
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
-                <HeartPulse size={16} />
-                Health Tips
-              </Link>
-            </div>
-            <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Shop by category
-            </p>
-            <div className="space-y-0.5">
-              {shop.categories.map((c) => (
-                <button
-                  key={c}
-                  className="flex min-h-10 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-brand"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    choose(c);
-                  }}
-                >
-                  {c}
-                  <ChevronRight size={14} className="text-slate-400" />
-                </button>
-              ))}
-            </div>
-            <p className="mb-2 mt-5 border-t border-slate-100 px-2 pt-4 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Pharmacy care
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { label: "Prescription", panel: "prescription", icon: Upload },
-                { label: "Health services", panel: "service", icon: Stethoscope },
-                { label: "Track purchase", panel: "tracking", icon: PackageSearch },
-                { label: "Find us", panel: "stores", icon: MapPin },
-              ].map(({ label, panel, icon: Icon }) => (
-                <button
-                  key={panel}
-                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-3 text-left text-xs font-semibold text-slate-600 hover:border-brand/30 hover:bg-blue-50"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    shop.openPanel(panel as "service");
-                  }}
-                >
-                  <Icon size={16} className="shrink-0 text-brand" />
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="mt-4 flex justify-between gap-2 text-xs font-semibold text-slate-500">
-              <Link
-                to="/about"
-                className="rounded-lg px-3 py-2 hover:bg-slate-50"
-                onClick={() => setMobileOpen(false)}
-              >
-                About us
+                Health tips <ChevronRight size={16} className="text-slate-400" />
               </Link>
               <Link
                 to="/contact"
-                className="rounded-lg px-3 py-2 hover:bg-slate-50"
                 onClick={() => setMobileOpen(false)}
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
-                Contact
+                Contact <ChevronRight size={16} className="text-slate-400" />
               </Link>
+              <Link
+                to="/about"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                About us <ChevronRight size={16} className="text-slate-400" />
+              </Link>
+              <a
+                href={whatsapp()}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Chat on WhatsApp <ChevronRight size={16} className="text-slate-400" />
+              </a>
             </div>
           </nav>
         </SheetContent>
@@ -950,7 +996,28 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             <div className="empty-catalog">
               <Search className="mx-auto size-10 text-brand/30" />
               <h3>No products found</h3>
-              <p>Try another search or clear your filters.</p>
+              <p>
+                {query.trim()
+                  ? `We couldn't find “${query.trim()}”. Ask our pharmacist or send us the prescription and we'll help you find it.`
+                  : "Try another search or clear your filters."}
+              </p>
+              {query.trim() && (
+                <div className="mt-4 flex flex-wrap justify-center gap-3">
+                  <Button onClick={() => shop.openPanel("prescription")}>
+                    Upload prescription
+                  </Button>
+                  <a
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand/20 px-4 py-2 text-sm font-bold text-brand hover:bg-blue-50"
+                    href={whatsapp(
+                      `Hello ReliefPoint, I couldn't find ${query.trim()} on your website. Can a pharmacist help me?`,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Chat with a pharmacist
+                  </a>
+                </div>
+              )}
               <Button onClick={reset} variant="outline">
                 Clear filters
               </Button>
@@ -1121,6 +1188,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
         </section>
       </main>
       <HealthTipsSection />
+      <StoreReviews />
       <footer className="retail-footer">
         <div className="retail-container footer-grid">
           <div>
@@ -1214,6 +1282,11 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
               Returns & support
             </a>
           </div>
+          <div className="footer-newsletter">
+            <h3>Health news by email</h3>
+            <p className="mb-3 text-sm">Get occasional pharmacy news and useful health updates.</p>
+            <NewsletterSignup compact />
+          </div>
         </div>
         <div className="retail-container footer-bottom">
           <span>© {new Date().getFullYear()} ReliefPoint Pharmacy. All rights reserved.</span>
@@ -1224,6 +1297,31 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           </span>
         </div>
       </footer>
+      <Dialog
+        open={newsletterOpen && !newsletterDone && !newsletterDismissed}
+        onOpenChange={(open) => {
+          if (!open) dismissNewsletter();
+        }}
+      >
+        <DialogContent className="max-w-md rounded-2xl p-6 sm:p-7">
+          <DialogTitle className="text-xl font-bold text-brand">
+            Useful health updates, occasionally
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-sm leading-6">
+            Sign up for pharmacy news and practical health tips. Unsubscribe whenever you like.
+          </DialogDescription>
+          <div className="mt-5">
+            <NewsletterSignup compact onSubscribed={() => setNewsletterDone(true)} />
+          </div>
+          <button
+            type="button"
+            className="mt-4 w-full py-2 text-sm font-semibold text-slate-600 underline"
+            onClick={dismissNewsletter}
+          >
+            No thanks
+          </button>
+        </DialogContent>
+      </Dialog>
       <a
         className="whatsapp-float"
         href={whatsapp()}

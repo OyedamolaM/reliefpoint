@@ -43,7 +43,13 @@ describe("retail storefront", () => {
     );
     fireEvent.click(screen.getByLabelText("Open navigation"));
     const menu = screen.getByRole("dialog", { name: "Store navigation" });
-    fireEvent.click(within(menu).getByText("Oral Care"));
+    expect(menu).toHaveTextContent("Health services");
+    expect(menu).toHaveTextContent("Health tips");
+    fireEvent.click(within(menu).getByLabelText("Close menu"));
+    fireEvent.click(document.querySelector(".department-toggle") as HTMLElement);
+    fireEvent.click(
+      within(document.querySelector(".mega-menu") as HTMLElement).getByText("Oral Care"),
+    );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText("Sensodyne Daily Care")).toBeInTheDocument();
     expect(screen.queryByText("Omron M2 BP Monitor")).not.toBeInTheDocument();

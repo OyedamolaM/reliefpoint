@@ -127,22 +127,43 @@ async function readContent(kind: string, slug?: string, category = "") {
           ? { categories: [] }
           : kind === "zones"
             ? { zones: [] }
-            : {
-                item:
-                  kind === "product"
-                    ? (previewProducts
-                        .map((p) => ({ ...p, slug: slugify(p.name) }))
-                        .find((p) => p.slug === slug) ?? null)
-                    : null,
-                redirect: null,
-              };
+            : kind === "reviews"
+              ? { reviews: [] }
+              : {
+                  item:
+                    kind === "product"
+                      ? (previewProducts
+                          .map((p) => ({ ...p, slug: slugify(p.name) }))
+                          .find((p) => p.slug === slug) ?? null)
+                      : null,
+                  redirect: null,
+                };
   const db = database();
-  if (kind === "categories")
+  if (kind === "categories") {
+    const rows = requireDb(
+      await db
+        .from("categories")
+        .select(
+          "name,navigation_group,navigation_order,navigation_label,top_navigation_label,show_in_navigation,show_in_top_nav",
+        )
+        .order("navigation_order")
+        .order("name")
+        .limit(100),
+    );
     return {
-      categories: requireDb(
-        await db.from("categories").select("name").order("name").limit(100),
-      ).map((c) => c.name as string),
+      categories: rows.map((c) => c.name as string),
+      navigation_categories: rows
+        .filter((c) => c.show_in_navigation)
+        .map((c) => ({
+          name: c.name,
+          label: c.navigation_label || c.name,
+          topLabel: c.top_navigation_label || c.navigation_label || c.name,
+          group: c.navigation_group,
+          order: c.navigation_order,
+          top: c.show_in_top_nav,
+        })),
     };
+  }
   if (kind === "settings")
     return {
       settings: requireDb(await db.from("settings").select("public_data").eq("id", true).single())
@@ -159,6 +180,18 @@ async function readContent(kind: string, slug?: string, category = "") {
           .limit(500),
       ),
     };
+  if (kind === "reviews") {
+    return {
+      reviews: requireDb(
+        await db
+          .from("store_reviews")
+          .select("id,customer_name,rating,review_text,created_at")
+          .eq("status", "published")
+          .order("created_at", { ascending: false })
+          .limit(6),
+      ),
+    };
+  }
   if (kind === "posts") {
     const page = z.coerce
       .number()

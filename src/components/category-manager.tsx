@@ -10,7 +10,17 @@ import { api, send, notifyError } from "@/lib/api";
 import { Button } from "./ui/button";
 import { Field, Pagination, Retry } from "./account-page";
 
-type Category = { id?: string; name?: string; pickProducts?: boolean };
+type Category = {
+  id?: string;
+  name?: string;
+  pickProducts?: boolean;
+  navigation_group?: string;
+  navigation_order?: number;
+  navigation_label?: string;
+  top_navigation_label?: string;
+  show_in_navigation?: boolean;
+  show_in_top_nav?: boolean;
+};
 type ProductRow = { id: string; name: string; category: string; image?: string };
 export function CategoryManager({
   row,
@@ -21,6 +31,12 @@ export function CategoryManager({
 }) {
   const client = useQueryClient();
   const [name, setName] = useState(row.name ?? "");
+  const [navigationGroup, setNavigationGroup] = useState(row.navigation_group ?? "Other");
+  const [navigationOrder, setNavigationOrder] = useState(row.navigation_order ?? 100);
+  const [navigationLabel, setNavigationLabel] = useState(row.navigation_label ?? "");
+  const [topNavigationLabel, setTopNavigationLabel] = useState(row.top_navigation_label ?? "");
+  const [showInNavigation, setShowInNavigation] = useState(row.show_in_navigation ?? false);
+  const [showInTopNav, setShowInTopNav] = useState(row.show_in_top_nav ?? false);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
   const [search, setSearch] = useState("");
@@ -63,6 +79,12 @@ export function CategoryManager({
               ...(row.id ? { id: row.id } : {}),
               name: name.trim(),
               product_ids: [...selected.keys()],
+              navigation_group: navigationGroup,
+              navigation_order: navigationOrder,
+              navigation_label: navigationLabel,
+              top_navigation_label: topNavigationLabel,
+              show_in_navigation: showInNavigation,
+              show_in_top_nav: showInTopNav,
             });
             toast.success(row.id ? "Category updated." : "Category created.");
             setSelected(new Map());
@@ -90,6 +112,64 @@ export function CategoryManager({
             minLength={2}
             maxLength={80}
           />
+          <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+            <h3 className="font-semibold">Store navigation</h3>
+            <label className="block text-sm font-semibold">
+              Group in All products
+              <select
+                className="commerce-input mt-2"
+                value={navigationGroup}
+                onChange={(e) => setNavigationGroup(e.target.value)}
+              >
+                <option>Medicines &amp; health</option>
+                <option>Beauty &amp; everyday care</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <Field
+              label="Name shown in All products"
+              value={navigationLabel}
+              maxLength={80}
+              onChange={(e) => setNavigationLabel(e.target.value)}
+              placeholder={name || "Category name"}
+            />
+            <Field
+              label="Display order"
+              type="number"
+              min={0}
+              max={999}
+              value={String(navigationOrder)}
+              onChange={(e) => setNavigationOrder(Number(e.target.value))}
+            />
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={showInNavigation}
+                onChange={(e) => setShowInNavigation(e.target.checked)}
+              />{" "}
+              Show in All products menu
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={showInTopNav}
+                onChange={(e) => {
+                  setShowInTopNav(e.target.checked);
+                  if (e.target.checked) setShowInNavigation(true);
+                }}
+              />{" "}
+              Also show in main navigation
+            </label>
+            {showInTopNav && (
+              <Field
+                label="Name shown in main navigation"
+                value={topNavigationLabel}
+                maxLength={50}
+                onChange={(e) => setTopNavigationLabel(e.target.value)}
+                placeholder={navigationLabel || name || "Category name"}
+              />
+            )}
+          </section>
           {row.id && (
             <section className="space-y-3">
               <h3 className="font-semibold">Products in this category</h3>
@@ -102,7 +182,10 @@ export function CategoryManager({
               )}
               <ul className="divide-y">
                 {members.data?.rows.map((product) => (
-                  <li className="flex items-center justify-between gap-3 py-2 text-sm" key={product.id}>
+                  <li
+                    className="flex items-center justify-between gap-3 py-2 text-sm"
+                    key={product.id}
+                  >
                     <span className="min-w-0 break-words">{product.name}</span>
                     <Button
                       type="button"

@@ -17,6 +17,7 @@ type Email = {
   details?: [string, string][];
   trackingUrl?: string;
   receiptUrl?: string;
+  actions?: [string, string][];
   origin: string;
 };
 export function emailTemplate(email: Email) {
@@ -32,7 +33,7 @@ export function emailTemplate(email: Email) {
 ${email.greeting ? `<p>Hello ${esc(email.greeting)},</p>` : ""}
 ${email.paragraphs.map((text) => `<p style="font-size:15px;line-height:1.7;white-space:pre-line">${esc(text)}</p>`).join("")}
 ${email.details?.length ? `<table width="100%" cellpadding="10" cellspacing="0" style="border-collapse:collapse;background:#F3F6FA;font-size:14px">${email.details.map(([label, value]) => `<tr><th align="left" style="vertical-align:top;border-bottom:1px solid #e1e7f0;font-weight:normal">${esc(label)}</th><td align="right" style="border-bottom:1px solid #e1e7f0;word-break:break-word;font-weight:bold">${esc(value)}</td></tr>`).join("")}</table>` : ""}
-<div style="padding:14px 0">${email.trackingUrl ? button("Track order", email.trackingUrl) : ""}${email.receiptUrl ? button("View receipt", email.receiptUrl) : ""}</div>
+<div style="padding:14px 0">${email.trackingUrl ? button("Track order", email.trackingUrl) : ""}${email.receiptUrl ? button("View receipt", email.receiptUrl) : ""}${email.actions?.map(([label, href]) => button(label, href)).join("") ?? ""}</div>
 ${email.trackingUrl ? '<p style="font-size:12px;line-height:1.6;color:#526584">These private links expire after 30 minutes. If a link expires, sign in or request a fresh link using your order reference and checkout email.</p>' : ""}
 <p style="font-size:14px;line-height:1.7">Need help? <a style="color:#173FC5" href="mailto:support@reliefpointpharmacy.com">support@reliefpointpharmacy.com</a><br>+234 706 784 1607</p></td></tr>
 <tr><td style="padding:20px 28px;background:#F3F6FA;font-size:12px;line-height:1.7;color:#526584">Relief Point Pharmacy<br>This is a service email about your account or purchase.<br><a href="${esc(email.origin)}/privacy-policy" style="color:#173FC5">Privacy policy</a></td></tr>
@@ -46,6 +47,7 @@ ${email.trackingUrl ? '<p style="font-size:12px;line-height:1.6;color:#526584">T
       ? `Track order (private link, valid for 30 minutes): ${email.trackingUrl}`
       : "",
     email.receiptUrl ? `View receipt: ${email.receiptUrl}` : "",
+    ...(email.actions ?? []).map(([label, href]) => `${label}: ${href}`),
     "Relief Point Pharmacy",
     "support@reliefpointpharmacy.com | +234 706 784 1607",
   ]
@@ -72,6 +74,21 @@ export async function prepareNotification(ctx: Context, message: OutboxMessage) 
   };
   let subject = message.subject;
   let attachment: { name: string; content: string }[] | undefined;
+  if (message.kind === "newsletter") {
+    const confirmation = message.body.match(/https?:\/\/\S+/)?.[0]?.replace(/[.)]+$/, "");
+    const unsubscribe = message.body
+      .match(/unsubscribe at any time:\s*(https?:\/\/\S+)/i)?.[1]
+      ?.replace(/[.)]+$/, "");
+    email.title = "Confirm your newsletter subscription";
+    email.paragraphs = [
+      "Please confirm that you want to receive occasional pharmacy news and offers from ReliefPoint Pharmacy.",
+      "If you did not request this, you can ignore this email. You can unsubscribe whenever you like.",
+    ];
+    email.actions = [
+      ...(confirmation ? [["Confirm subscription", confirmation] as [string, string]] : []),
+      ...(unsubscribe ? [["Unsubscribe", unsubscribe] as [string, string]] : []),
+    ];
+  }
   if (message.order_id) {
     const order = requireDb(
       await ctx.db

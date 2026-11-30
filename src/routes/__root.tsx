@@ -154,6 +154,7 @@ function RootComponent() {
           backendEnabled={data.configured}
           businessSettings={data.settings}
           categoryNames={data.categories}
+          navigationCategories={data.navigationCategories}
         >
           <Outlet />
         </CommerceProvider>

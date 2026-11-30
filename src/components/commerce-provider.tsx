@@ -60,6 +60,15 @@ import {
 
 type Commerce = {
   categories: string[];
+  navigationCategories: {
+    name: string;
+    label: string;
+    topLabel: string;
+    group: string;
+    order: number;
+    top: boolean;
+  }[];
+  hasModalOpen: boolean;
   settings: PublicSettings;
   catalog: Product[];
   backendEnabled: boolean;
@@ -87,12 +96,21 @@ export function CommerceProvider({
   backendEnabled = false,
   businessSettings = {},
   categoryNames = [],
+  navigationCategories = [],
 }: {
   children: ReactNode;
   initialCatalog?: Product[];
   backendEnabled?: boolean;
   businessSettings?: PublicSettings;
   categoryNames?: string[];
+  navigationCategories?: {
+    name: string;
+    label: string;
+    topLabel: string;
+    group: string;
+    order: number;
+    top: boolean;
+  }[];
 }) {
   const account = useAccount();
   const rememberBasket = useCookiePreferences();
@@ -394,6 +412,8 @@ export function CommerceProvider({
         categories: backendEnabled
           ? [...new Set([...categoryNames, ...catalog.map((p) => p.category)])]
           : [...categories],
+        navigationCategories,
+        hasModalOpen: cartOpen || wishlistOpen || !!panel || !!product,
         settings: businessSettings,
         catalog,
         backendEnabled,
