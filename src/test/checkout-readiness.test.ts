@@ -23,6 +23,7 @@ const settings = (): CheckoutSettings => ({
     opening_hours: "Approved opening hours",
     pcn_logo: "https://example.com/pcn.webp",
     privacy_text: "Approved privacy policy",
+    terms_text: "Approved terms and conditions",
     shipping_text: "Approved shipping policy",
     refund_text: "Approved refund policy",
   },
@@ -52,17 +53,22 @@ describe("checkout readiness", () => {
       mode: "unconfigured",
     });
   });
-  it.each(["address", "opening_hours", "pcn_logo", "privacy_text", "shipping_text", "refund_text"])(
-    "reports the missing business field: %s",
-    (field) => {
-      const value = settings();
-      value.public_data[field] = "   ";
-      expect(
-        checkoutReadiness(value, liveEnv, now).checks.find((c) => c.key === field)?.ready,
-      ).toBe(false);
-      expect(checkoutReadiness(value, liveEnv, now).available).toBe(false);
-    },
-  );
+  it.each([
+    "address",
+    "opening_hours",
+    "pcn_logo",
+    "privacy_text",
+    "terms_text",
+    "shipping_text",
+    "refund_text",
+  ])("reports the missing business field: %s", (field) => {
+    const value = settings();
+    value.public_data[field] = "   ";
+    expect(checkoutReadiness(value, liveEnv, now).checks.find((c) => c.key === field)?.ready).toBe(
+      false,
+    );
+    expect(checkoutReadiness(value, liveEnv, now).available).toBe(false);
+  });
   it("reports failed worker, provider configuration and launch approval separately", () => {
     const value = settings();
     value.worker_last_success = new Date(now - 600001).toISOString();

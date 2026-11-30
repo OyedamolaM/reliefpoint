@@ -79,6 +79,11 @@ export function checkoutReadiness(
         ready: present("privacy_text"),
       },
       {
+        key: "terms_text",
+        label: "Save the approved terms and conditions",
+        ready: present("terms_text"),
+      },
+      {
         key: "shipping_text",
         label: "Save the approved shipping policy",
         ready: present("shipping_text"),

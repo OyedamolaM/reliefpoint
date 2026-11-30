@@ -78,6 +78,7 @@ export async function beginCheckout(ctx: Context, input: unknown) {
   const data = checkoutSchema.parse(input);
   await rate(ctx, "checkout", 5, 60, ctx.guestHash);
   await rate(ctx, "checkout-ip", 20, 60);
+  await assertCheckoutReady(ctx.db);
   const user = await identity(ctx, true);
   const key = config().PAYSTACK_SECRET_KEY;
   if (
