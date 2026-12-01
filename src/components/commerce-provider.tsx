@@ -83,7 +83,7 @@ type Commerce = {
   inspect: (product: Product) => void;
   toggleWishlist: (id: string) => void;
   openWishlist: () => void;
-  openPanel: (panel: CustomerPanel) => void;
+  openPanel: (panel: CustomerPanel, service?: string) => void;
 };
 const Context = createContext<Commerce | null>(null);
 export function useCommerce() {
@@ -128,6 +128,7 @@ export function CommerceProvider({
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [panel, setPanel] = useState<CustomerPanel | null>(null);
+  const [serviceRequest, setServiceRequest] = useState<string | undefined>();
   const [profile, setProfile] = useState<ShoppingProfile | null>(null);
   const [product, setProduct] = useState<Product | null>(null);
   const [step, setStep] = useState(0);
@@ -440,7 +441,10 @@ export function CommerceProvider({
         },
         toggleWishlist,
         openWishlist: () => setWishlistOpen(true),
-        openPanel: setPanel,
+        openPanel: (nextPanel, service) => {
+          setServiceRequest(nextPanel === "service" ? service : undefined);
+          setPanel(nextPanel);
+        },
       }}
     >
       {children}
@@ -449,6 +453,7 @@ export function CommerceProvider({
         onClose={() => setPanel(null)}
         profile={profile}
         onProfile={setProfile}
+        initialService={serviceRequest}
       />
       <Dialog
         open={!!product}

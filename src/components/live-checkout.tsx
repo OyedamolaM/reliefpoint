@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { api, send, notifyError, ClientError } from "@/lib/api";
+import { api, send, notifyError } from "@/lib/api";
 import type { Quote, ShippingZone, CheckoutInput } from "@/lib/contracts";
 import { formatNaira, whatsapp, type CartItem } from "@/lib/commerce";
 import { nigerianStates, deliveryState } from "@/lib/nigeria";
@@ -58,6 +58,7 @@ export function LiveCheckout({
   const [promoCode, setPromoCode] = useState("");
   const [pointsToRedeem, setPointsToRedeem] = useState(0);
   const [quote, setQuote] = useState<Quote | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const [order, setOrder] = useState<{
     id: string;
     reference: string;
@@ -74,12 +75,16 @@ export function LiveCheckout({
   const deliveryStep: 1 | 2 = needsRx ? 2 : 1;
   const paymentStep: 2 | 3 = needsRx ? 3 : 2;
   const active = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    active.current = true;
+    return () => {
       active.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
+  useEffect(() => {
+    if (error && typeof errorRef.current?.scrollIntoView === "function")
+      errorRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [error]);
   useEffect(() => {
     if (!needsRx) return;
     let current = true;
@@ -203,7 +208,7 @@ export function LiveCheckout({
           e.target.value = "";
         }}
       />
-      <div className="rounded-2xl border-2 border-dashed border-brand/25 bg-secondary/40 p-4 sm:p-5">
+      <div className="w-full min-w-0 rounded-2xl border-2 border-dashed border-brand/25 bg-secondary/40 p-4 sm:p-5">
         {file ? (
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-brand shadow-sm">
@@ -233,14 +238,16 @@ export function LiveCheckout({
             </button>
           </div>
         ) : (
-          <div className="flex flex-col items-center text-center">
-            <span className="mb-3 grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-sm">
+          <div className="flex min-w-0 items-start gap-3 text-left">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-brand shadow-sm">
               <ImagePlus className="size-6" />
             </span>
-            <p className="font-semibold">Add your prescription</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Choose a file or take a clear photo of it.
-            </p>
+            <div className="min-w-0 pt-0.5">
+              <p className="font-semibold">Add your prescription</p>
+              <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                Choose a file or take a clear photo of it.
+              </p>
+            </div>
           </div>
         )}
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -272,6 +279,7 @@ export function LiveCheckout({
     setBusy(true);
     setError("");
     let current = order;
+    let paymentRequestStarted = false;
     try {
       if (!current) {
         const result = await send<{ order: NonNullable<typeof order>; quote: Quote }>(
@@ -291,7 +299,11 @@ export function LiveCheckout({
       }
       if (current.needs_prescription && !uploaded) {
         if (!file) {
-          toast.error("Select your prescription to continue.");
+          const message = "Select your prescription to continue.";
+          setPaymentStarted(false);
+          onLockedChange?.(false);
+          setError(message);
+          toast.error(message);
           return;
         }
         await uploadFile("prescription", file, current.id);
@@ -299,6 +311,7 @@ export function LiveCheckout({
         setUploaded(true);
         void clearPrescriptionDraft(prescriptionOwner).catch(() => undefined);
       }
+      paymentRequestStarted = true;
       const result = await send<{ url: string }>("payments/initialize", {
         id: current.id,
         channel,
@@ -307,21 +320,18 @@ export function LiveCheckout({
       window.location.assign(result.url);
     } catch (issue) {
       if (!active.current) return;
-      if (
-        !current &&
-        issue instanceof ClientError &&
-        issue.status >= 400 &&
-        issue.status < 500 &&
-        ![408, 429].includes(issue.status)
-      )
+      // These steps use the same request/order on retry, so failures can be retried safely.
+      if (!paymentRequestStarted) {
         setPaymentStarted(false);
+        onLockedChange?.(false);
+      }
       fail(issue);
     } finally {
       setBusy(false);
     }
   };
   return (
-    <div className="space-y-5 py-4">
+    <div className="w-full min-w-0 space-y-5 py-4">
       <h2 className="text-xl font-bold">
         {needsRx && step === 1
           ? "Add your prescription"
@@ -330,7 +340,12 @@ export function LiveCheckout({
             : "Contact & delivery"}
       </h2>
       {error && (
-        <p role="alert" className="rounded-xl border border-red-200 p-3 text-sm">
+        <p
+          ref={errorRef}
+          role="alert"
+          aria-live="assertive"
+          className="w-full rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900"
+        >
           {error}
         </p>
       )}

@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
+import { StrictMode } from "react";
 import { cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
 import { render } from "./render";
 import { LiveCheckout } from "@/components/live-checkout";
@@ -36,6 +37,61 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("server-backed checkout", () => {
+  it("continues to payment when effects are replayed in strict mode", async () => {
+    const orderId = "00000000-0000-4000-8000-000000000004";
+    const request = vi.fn(async (path: string) => {
+      if (path.includes("zones")) return Response.json({ zones: [deliveryZone] });
+      if (path.includes("checkout/quote"))
+        return Response.json({
+          quote: {
+            subtotal: 100000,
+            delivery: 200000,
+            processing: 14721,
+            total: 314721,
+            prescription: false,
+            eta: "Next working day",
+          },
+        });
+      if (path.includes("checkout/start"))
+        return Response.json({
+          order: { id: orderId, reference: "RP-test", needs_prescription: false },
+          quote: {
+            subtotal: 100000,
+            delivery: 200000,
+            processing: 14721,
+            total: 314721,
+            prescription: false,
+            eta: "Next working day",
+          },
+        });
+      if (path.includes("payments/initialize"))
+        return Response.json({ url: "https://checkout.paystack.com/test" });
+      return Response.json({});
+    });
+    vi.stubGlobal("fetch", request);
+    render(
+      <StrictMode>
+        <LiveCheckout cart={basket} onBack={() => {}} />
+      </StrictMode>,
+    );
+    for (const [label, value] of [
+      ["Full name", "Amina Test"],
+      ["Email", "amina@example.com"],
+      ["Phone number", "08012345678"],
+      ["Street address", "12 Oregun Road"],
+    ])
+      fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    await screen.findByRole("option", { name: /Ikeja/ });
+    fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
+    await screen.findByRole("option", { name: /Ikeja/ });
+    fireEvent.change(screen.getByLabelText("Delivery area"), { target: { value: deliveryZone.id } });
+    fireEvent.submit(screen.getByText("Continue to payment").closest("form")!);
+    await screen.findByRole("button", { name: /^Pay / });
+    fireEvent.click(screen.getByRole("button", { name: /^Pay / }));
+    await waitFor(() =>
+      expect(request.mock.calls.some(([path]) => path.includes("payments/initialize"))).toBe(true),
+    );
+  });
   it("requires a prescription before opening delivery details", async () => {
     const prescriptionBasket = [
       {

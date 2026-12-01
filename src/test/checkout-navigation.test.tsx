@@ -113,8 +113,10 @@ describe("completed checkout navigation", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("We're checking your payment"),
     );
-    expect(screen.getByRole("button", { name: "1. Cart" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "2. Delivery" })).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "1. Cart" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "2. Delivery" })).toBeDisabled();
+    });
     const draft = JSON.parse(localStorage.getItem(DELIVERY_STORAGE_KEY)!);
     expect(draft.contact.email).toBe("amina@example.com");
     expect(JSON.stringify(draft)).not.toContain("RP-existing-checkout");
