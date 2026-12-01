@@ -1508,8 +1508,9 @@ describe("ranked partial catalog search", () => {
     expect(names).toEqual([
       "Paracetamol Search",
       "Emzor Paracetamol 500 mg",
+      "Calpol Infant Suspension",
       "Generic Search",
-      "Panadol Advance 500 mg",
+      "Panadol Advance 500 mg Tablets (pack of 30)",
     ]);
     expect((await db.query("select id from search_catalog('pain')")).rows).toHaveLength(2);
     const first = (
