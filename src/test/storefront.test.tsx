@@ -64,9 +64,22 @@ describe("retail storefront", () => {
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Everyday health.");
     fireEvent.click(screen.getByLabelText("Next feature"));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Good skin days");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Cosmetics for your");
     fireEvent.click(screen.getByLabelText("Previous feature"));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Everyday health.");
+  });
+  it("opens the device and health drinks categories from their new sections", () => {
+    render(
+      <CommerceProvider>
+        <PharmacyStorefront design="flagship" />
+      </CommerceProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Shop medical devices" }));
+    expect(screen.getByRole("heading", { name: "Medical Devices" })).toBeInTheDocument();
+    expect(screen.getByText("Omron M2 BP Monitor")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to featured" }));
+    fireEvent.click(screen.getByRole("button", { name: "Shop health drinks" }));
+    expect(screen.getByRole("heading", { name: "Health Drinks" })).toBeInTheDocument();
   });
   it("opens filters in a modal on mobile and keeps selections after applying", () => {
     const originalWidth = window.innerWidth;

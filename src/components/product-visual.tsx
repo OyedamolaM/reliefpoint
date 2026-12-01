@@ -27,7 +27,7 @@ export function ProductVisual({
       />
     );
   const device = product.category === "Medical Devices";
-  const bottle = ["Vitamins", "Skincare", "Personal Care", "Mother & Child"].includes(
+  const bottle = ["Vitamins", "Cosmetics", "Skincare", "Personal Care", "Mother & Child"].includes(
     product.category,
   );
   const blue = product.name.includes("CeraVe");
@@ -57,7 +57,7 @@ export function ProductVisual({
             <span className="pack-category">
               {product.category === "Vitamins"
                 ? "DAILY WELLNESS"
-                : product.category === "Skincare"
+                : product.category === "Cosmetics" || product.category === "Skincare"
                   ? "SKIN ESSENTIALS"
                   : "EVERYDAY CARE"}
             </span>

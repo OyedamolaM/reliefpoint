@@ -998,6 +998,61 @@
   margin-bottom: 22px;
   max-width: 470px;
 }
+.device-feature {
+  margin-top: 10px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--section-bg);
+}
+.device-feature .care-editorial-image {
+  height: 300px;
+}
+.health-drinks-feature {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 44px;
+  padding: 28px 32px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: linear-gradient(115deg, #f5f8fc, #f4f9ec);
+}
+.health-drinks-icon {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border-radius: 20px;
+  background: white;
+  color: var(--brand);
+}
+.health-drinks-icon svg {
+  width: 38px;
+  height: 38px;
+}
+.health-drinks-feature h2 {
+  margin-block: 7px;
+  color: var(--brand);
+  font-size: 1.7rem;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+.health-drinks-feature p {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.care-editorial-help-icon {
+  display: grid;
+  place-items: center;
+  background: var(--section-bg);
+  color: var(--brand);
+}
+.care-editorial-help-icon svg {
+  width: 82px;
+  height: 82px;
+  stroke-width: 1.5;
+}
 .faq-section {
   display: block;
   padding-block: 30px 50px;
@@ -2225,8 +2280,35 @@
   .care-editorial-image {
     height: 220px;
   }
+  .device-feature {
+    padding: 16px;
+  }
+  .device-feature .care-editorial-image {
+    height: 220px;
+  }
   .care-editorial h2 {
     font-size: 1.8rem;
+  }
+  .health-drinks-feature {
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding: 20px;
+  }
+  .health-drinks-icon {
+    width: 58px;
+    height: 58px;
+  }
+  .health-drinks-icon svg {
+    width: 30px;
+    height: 30px;
+  }
+  .health-drinks-feature h2 {
+    font-size: 1.35rem;
+  }
+  .health-drinks-feature > button {
+    grid-column: 1 / -1;
+    width: 100%;
   }
   .faq-section {
     padding-block: 28px 30px;

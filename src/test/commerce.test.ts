@@ -11,7 +11,7 @@ import {
 
 describe("catalog filtering", () => {
   it("combines case-insensitive search, category, price and availability", () => {
-    expect(filterProducts("CERAVE", "Skincare", 17000, true).map((p) => p.id)).toEqual([
+    expect(filterProducts("CERAVE", "Cosmetics", 17000, true).map((p) => p.id)).toEqual([
       "cleanser",
     ]);
     expect(filterProducts("amartem", "Prescriptions", 5000, true)).toHaveLength(0);

@@ -5,7 +5,6 @@ import { ProductPurchase } from "./product-purchase";
 import { useState } from "react";
 import {
   Activity,
-  BadgeCheck,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
@@ -13,6 +12,7 @@ import {
   CircleHelp,
   ClipboardPlus,
   CreditCard,
+  CupSoda,
   FlaskConical,
   Globe2,
   Heart,
@@ -74,12 +74,12 @@ const slides = [
     button: "Shop health essentials",
   },
   {
-    label: "A LITTLE CARE GOES A LONG WAY.",
-    title: "Good skin days\nstart right here.",
-    text: "Cleansers, moisturisers and everyday protection. Discover a routine that feels like you.",
+    label: "COSMETICS & EVERYDAY CARE",
+    title: "Cosmetics for your\neveryday routine.",
+    text: "Explore beauty and skincare favourites selected for your everyday care.",
     image: skincare,
-    category: "Skincare",
-    button: "Explore skincare",
+    category: "Cosmetics",
+    button: "Shop cosmetics",
   },
   {
     label: "SMALL HABITS. BETTER DAYS.",
@@ -98,13 +98,14 @@ const departmentGroups = [
       { label: "Pain relief & OTC", category: "OTC" },
       { label: "Vitamins & supplements", category: "Vitamins" },
       { label: "Medical devices", category: "Medical Devices" },
+      { label: "Health drinks", category: "Health Drinks" },
       { label: "First aid essentials", category: "First Aid" },
     ],
   },
   {
     title: "Beauty & everyday care",
     items: [
-      { label: "Skincare", category: "Skincare" },
+      { label: "Cosmetics", category: "Cosmetics" },
       { label: "Body & personal care", category: "Personal Care" },
       { label: "Mother & child", category: "Mother & Child" },
       { label: "Oral Care", category: "Oral Care" },
@@ -202,7 +203,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
     : [
         { name: "Prescriptions", label: "Medicines" },
         { name: "Vitamins", label: "Vitamins & supplements" },
-        { name: "Skincare", label: "Beauty & skincare" },
+        { name: "Cosmetics", label: "Cosmetics" },
       ];
   const filtering =
     showAll ||
@@ -808,7 +809,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           />
           <div className="catalog-toolbar">
             <div className="catalog-pills">
-              {["All", "Vitamins", "Skincare", "OTC", "Mother & Child", "Medical Devices"].map(
+              {["All", "Vitamins", "Cosmetics", "OTC", "Mother & Child", "Medical Devices", "Health Drinks"].map(
                 (c) => (
                   <button
                     key={c}
@@ -922,6 +923,30 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           )}
         </section>
         {!filtering && (
+          <>
+            <section className="retail-container care-editorial device-feature" aria-labelledby="device-feature-title">
+              <div className="care-editorial-image">
+                <img src={devices} alt="Blood pressure monitor, thermometer and other home health devices" loading="lazy" />
+              </div>
+              <div>
+                <span className="eyebrow">CHECK IN ON YOUR HEALTH</span>
+                <h2 id="device-feature-title">Everyday health devices, all in one place.</h2>
+                <p>Shop blood pressure monitors, thermometers and other useful devices for home health checks.</p>
+                <Button className="h-12 px-5" onClick={() => choose("Medical Devices")}>Shop medical devices</Button>
+              </div>
+            </section>
+            <section className="retail-container health-drinks-feature" aria-labelledby="health-drinks-title">
+              <div className="health-drinks-icon" aria-hidden="true"><CupSoda /></div>
+              <div>
+                <span className="eyebrow">NOURISH YOUR EVERYDAY</span>
+                <h2 id="health-drinks-title">Health drinks and nutrition.</h2>
+                <p>Explore nourishing drinks and nutrition products for your daily routine.</p>
+              </div>
+              <Button className="h-12 px-5" onClick={() => choose("Health Drinks")}>Shop health drinks</Button>
+            </section>
+          </>
+        )}
+        {!filtering && (
           <section className="retail-container storefront-care-cards" aria-label="Pharmacy help">
             <button className="hero-service-card prescription-card" onClick={() => shop.openPanel("prescription")}>
               <span className="service-card-icon"><ClipboardPlus /></span>
@@ -982,61 +1007,27 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
         </section>
         {!filtering && (
           <>
-            <section className="retail-container prescription-promo">
-              <div>
-                <span className="eyebrow">LESS HASSLE. MORE CARE.</span>
-                <h2>
-                  Your next refill,
-                  <br />a little easier.
-                </h2>
-                <p>Have your prescription ready? Our team can guide you through the next step.</p>
-                <Button
-                  className="mt-5 bg-brand text-white hover:bg-brand/90"
-                  onClick={() => shop.openPanel("prescription")}
-                >
-                  <Upload size={17} />
-                  Upload prescription
-                </Button>
-              </div>
-              <div className="prescription-promo-art">
-                <ClipboardPlus size={130} strokeWidth={1} />
-                <span>
-                  <BadgeCheck size={24} />
-                  Pharmacist review
-                </span>
-              </div>
-              <div className="family-promo">
-                <Globe2 size={32} />
-                <h3>
-                  Near or far,
-                  <br />
-                  care connects us.
-                </h3>
-                <p>Explore health essentials for your loved ones in Nigeria.</p>
-                <button onClick={() => choose("All")}>Shop for your family</button>
-              </div>
-            </section>
             <section className="deal-banner">
               <div className="retail-container">
                 <div>
                   <span className="text-xs font-bold tracking-widest">
-                    GOOD THINGS. EVERYDAY VALUE.
+                    COSMETICS & EVERYDAY CARE
                   </span>
                   <h2>
-                    A little self-care.
-                    <br />A lot to love.
+                    Everyday beauty.
+                    <br />A little more care.
                   </h2>
-                  <p>Discover your next health and wellness favourite.</p>
-                  <Button className="mt-5 bg-brand text-white hover:bg-brand/90" onClick={hotDeals}>
-                    Explore health deals
+                  <p>Find skincare and beauty products for your everyday routine.</p>
+                  <Button className="mt-5 bg-brand text-white hover:bg-brand/90" onClick={() => choose("Cosmetics")}>
+                    Shop cosmetics
                   </Button>
                 </div>
-                <img src={skincare} alt="Skincare and personal care essentials" loading="lazy" />
+                <img src={skincare} alt="Cosmetics, skincare and beauty products" loading="lazy" />
               </div>
             </section>
             <section className="retail-container care-editorial">
-              <div className="care-editorial-image">
-                <img src={devices} alt="Home health monitoring essentials" loading="lazy" />
+              <div className="care-editorial-image care-editorial-help-icon">
+                <MessageCircle aria-hidden="true" />
               </div>
               <div>
                 <span className="eyebrow">FEEL BETTER INFORMED</span>
@@ -1159,7 +1150,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           </div>
           <div>
             <h3>Shop ReliefPoint</h3>
-            {["OTC", "Vitamins", "Skincare", "Mother & Child", "Medical Devices"].map((c) => (
+            {["OTC", "Vitamins", "Cosmetics", "Mother & Child", "Medical Devices", "Health Drinks"].map((c) => (
               <button key={c} onClick={() => choose(c)}>
                 {c === "OTC" ? "Medicines & everyday health" : c}
               </button>
