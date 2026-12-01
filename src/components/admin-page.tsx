@@ -1142,12 +1142,12 @@ export function AdminPage({
                         <SectionLoading label="Opening prescription" />
                       ) : prescriptionPreview.url ? (
                         <>
-                          <div className="max-h-[65dvh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
+                          <div className="flex max-h-[65dvh] items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
                             {prescriptionPreview.row.mime?.startsWith("image/") ? (
                               <img
                                 src={prescriptionPreview.url}
                                 alt="Customer prescription"
-                                className="mx-auto max-h-[60dvh] max-w-full object-contain"
+                                className="block h-auto max-h-[60dvh] w-full object-contain"
                                 onError={() =>
                                   notifyError(
                                     new Error("The prescription image could not be displayed."),
