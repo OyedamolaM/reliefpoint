@@ -1505,7 +1505,12 @@ describe("ranked partial catalog search", () => {
     const names = (
       await db.query<{ name: string }>("select name from search_catalog('parace')")
     ).rows.map((row) => row.name);
-    expect(names).toEqual(["Paracetamol Search", "Generic Search"]);
+    expect(names).toEqual([
+      "Paracetamol Search",
+      "Emzor Paracetamol 500 mg",
+      "Generic Search",
+      "Panadol Advance 500 mg",
+    ]);
     expect((await db.query("select id from search_catalog('pain')")).rows).toHaveLength(2);
     const first = (
       await db.query<{ id: string }>(

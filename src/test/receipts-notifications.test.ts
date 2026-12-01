@@ -259,6 +259,8 @@ it("formats newsletter campaigns with their message and unsubscribe link", async
     subject: "December health updates",
     body: "Here are practical tips for staying well this month.\n\nUnsubscribe: https://pharmacy.example/api/newsletter/unsubscribe?token=secret",
     kind: "newsletter_campaign",
+    cta_label: "Shop health drinks",
+    cta_url: "/shop?category=Health%20Drinks",
   });
   expect(mail.subject).toBe("December health updates");
   expect(mail.textContent).toContain("Here are practical tips for staying well this month.");
@@ -271,5 +273,9 @@ it("formats newsletter campaigns with their message and unsubscribe link", async
   expect(mail.htmlContent).toContain(
     "https://pharmacy.example/api/newsletter/unsubscribe?token=secret",
   );
+  expect(mail.htmlContent).toContain(
+    'href="https://pharmacy.example/shop?category=Health%20Drinks"',
+  );
+  expect(mail.htmlContent).toContain(">Shop health drinks</a>");
   expect(mail.htmlContent).not.toContain("Unsubscribe: https://");
 });

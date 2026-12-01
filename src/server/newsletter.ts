@@ -190,6 +190,27 @@ export async function queueNewsletterCampaign(ctx: Context, body: unknown) {
         .max(160)
         .refine((value) => !/[\r\n]/.test(value)),
       body: z.string().trim().min(10).max(5000),
+      ctaLabel: z.string().trim().min(1).max(40).optional(),
+      ctaUrl: z.string().trim().min(1).max(1000).optional(),
+    })
+    .superRefine((value, refinement) => {
+      const hasLabel = Boolean(value.ctaLabel);
+      const hasUrl = Boolean(value.ctaUrl);
+      if (hasLabel !== hasUrl) {
+        refinement.addIssue({ code: "custom", message: "CTA label and URL must be provided together." });
+        return;
+      }
+      if (!hasUrl) return;
+      const localPath = value.ctaUrl!.startsWith("/") && !value.ctaUrl!.startsWith("//");
+      let secureUrl = false;
+      try {
+        const parsed = new URL(value.ctaUrl!);
+        secureUrl = parsed.protocol === "https:" && !parsed.username && !parsed.password;
+      } catch {
+        /* Site-relative links are supported too. */
+      }
+      if (!localPath && !secureUrl)
+        refinement.addIssue({ code: "custom", message: "CTA link must be a site path or HTTPS URL." });
     })
     .parse(body);
   await rate(ctx, "newsletter-campaign", 2, 3600, actor.id);
@@ -219,12 +240,14 @@ export async function queueNewsletterCampaign(ctx: Context, body: unknown) {
   }
 
   const result = checkDb(
-    await ctx.db.rpc("queue_newsletter_campaign", {
+    await ctx.db.rpc("queue_newsletter_campaign_with_cta", {
       p_actor: actor.id,
       p_campaign: input.id,
       p_subject: input.subject,
       p_body: input.body,
       p_recipients: recipients,
+      p_cta_label: input.ctaLabel ?? null,
+      p_cta_url: input.ctaUrl ?? null,
     }),
   ) as { queued: number; already_queued: boolean };
   return { ...result, message: `Newsletter queued for ${result.queued} confirmed subscribers.` };

@@ -26,7 +26,7 @@ type Email = {
 export function emailTemplate(email: Email) {
   const esc = escapeHtml;
   const button = (text: string, href: string) =>
-    `<a href="${esc(href)}" style="display:inline-block;margin:8px 8px 8px 0;padding:14px 20px;background:#B9FF00;color:#10235f;text-decoration:none;border-radius:8px;font-weight:bold">${text}</a>`;
+    `<a href="${esc(href)}" style="display:inline-block;margin:8px 8px 8px 0;padding:14px 20px;background:#B9FF00;color:#10235f;text-decoration:none;border-radius:8px;font-weight:bold">${esc(text)}</a>`;
   const htmlContent = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#F3F6FA;color:#10235f;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
@@ -65,6 +65,8 @@ export type OutboxMessage = {
   subject: string;
   body: string;
   kind?: string;
+  cta_label?: string | null;
+  cta_url?: string | null;
   order_id?: string | null;
   event_id?: string | null;
   link_expires_at?: string | null;
@@ -97,7 +99,13 @@ export async function prepareNotification(ctx: Context, message: OutboxMessage) 
     email.title = message.subject;
     email.newsletter = true;
     email.paragraphs = [message.body.replace(/\n\nUnsubscribe:\s*https?:\/\/\S+\s*$/i, "")];
-    email.actions = unsubscribe ? [["Unsubscribe", unsubscribe]] : [];
+    const ctaUrl = message.cta_url?.startsWith("/")
+      ? `${ctx.origin}${message.cta_url}`
+      : message.cta_url;
+    email.actions = [
+      ...(message.cta_label && ctaUrl ? [[message.cta_label, ctaUrl] as [string, string]] : []),
+      ...(unsubscribe ? [["Unsubscribe", unsubscribe] as [string, string]] : []),
+    ];
   }
   if (message.kind === "resource" && isFreeResourceId(message.body)) {
     const resource = freeResources[message.body];

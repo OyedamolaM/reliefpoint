@@ -83,7 +83,7 @@ const workspaceGroups = [
     key: "customers",
     label: "Customers",
     icon: Users,
-    resources: ["profiles", "contact_messages"],
+    resources: ["profiles", "contact_messages", "store_reviews"],
   },
   {
     key: "growth",
@@ -96,7 +96,7 @@ const workspaceGroups = [
     key: "content",
     label: "Health Tips",
     icon: BookOpen,
-    resources: ["blog_posts", "store_reviews"],
+    resources: ["blog_posts"],
   },
   {
     key: "settings",
