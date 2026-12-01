@@ -8,19 +8,19 @@ export const socialProfiles = [
   {
     key: "instagram_url",
     label: "Instagram",
-    url: "https://www.instagram.com/reliefpoint/",
+    url: "https://www.instagram.com/reliefpointpharmacyng",
     host: "instagram.com",
   },
   {
     key: "facebook_url",
     label: "Facebook",
-    url: "https://www.facebook.com/reliefpoint/",
+    url: "https://www.facebook.com/share/1C1u8MWnF6/",
     host: "facebook.com",
   },
   {
     key: "tiktok_url",
     label: "TikTok",
-    url: "https://www.tiktok.com/@reliefpoint",
+    url: "https://www.tiktok.com/@reliefpointpharmacyng",
     host: "tiktok.com",
   },
 ] as const;

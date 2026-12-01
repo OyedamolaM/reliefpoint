@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { customerWhatsApp, validSocialUrl } from "@/lib/contact-links";
+import { customerWhatsApp, socialProfiles, validSocialUrl } from "@/lib/contact-links";
 import { SocialLinks } from "@/components/social-links";
 afterEach(cleanup);
 it("links Nigerian customer phone numbers without accepting malformed destinations", () => {
@@ -28,4 +28,12 @@ it("renders editable social profiles and rejects external or unsafe replacements
   );
   expect(screen.queryByRole("link", { name: "Facebook" })).not.toBeInTheDocument();
   expect(validSocialUrl("https://instagram.com.evil.example/", "instagram.com")).toBe(false);
+});
+
+it("uses the pharmacy's clean social profile links by default", () => {
+  expect(socialProfiles.map(({ url }) => url)).toEqual([
+    "https://www.instagram.com/reliefpointpharmacyng",
+    "https://www.facebook.com/share/1C1u8MWnF6/",
+    "https://www.tiktok.com/@reliefpointpharmacyng",
+  ]);
 });

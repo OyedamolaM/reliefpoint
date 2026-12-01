@@ -240,6 +240,7 @@
   flex: 1;
 }
 .retail-nav nav button,
+.retail-nav nav a,
 .track-link {
   display: flex;
   align-items: center;
@@ -248,6 +249,10 @@
   font-weight: 700;
   white-space: nowrap;
   padding-block: 10px;
+}
+.retail-nav nav a {
+  color: inherit;
+  text-decoration: none;
 }
 .retail-nav .hot-deals {
   color: var(--brand);
@@ -578,6 +583,23 @@
 .shop-category-item > span:last-child {
   max-width: 145px;
 }
+.shop-category-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 18px auto 0;
+  padding: 8px 14px;
+  border: 1px solid #dce4f1;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.shop-category-more:hover {
+  border-color: var(--brand);
+}
 .shop-category-icon {
   display: flex;
   width: 68px;
@@ -722,7 +744,10 @@
   color: var(--brand);
   font-size: 0.875rem;
   font-weight: 650;
-  transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    opacity 0.2s;
 }
 .catalog-pagination button:not(:disabled):hover {
   border-color: var(--brand);
@@ -1570,8 +1595,7 @@
   gap: 16px;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: #b8c6df transparent;
+  scrollbar-width: none;
   overscroll-behavior-inline: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -1584,10 +1608,13 @@
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 2px;
   scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: #b8c6df transparent;
+  scrollbar-width: none;
   overscroll-behavior-inline: contain;
   -webkit-overflow-scrolling: touch;
+}
+.store-reviews-grid::-webkit-scrollbar,
+.store-reviews-track::-webkit-scrollbar {
+  display: none;
 }
 .store-reviews-track:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--brand) 35%, transparent);
@@ -1696,6 +1723,12 @@
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
+}
+.store-reviews-carousel {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 10px;
 }
 .store-reviews-count {
   margin-right: 5px;
@@ -2005,6 +2038,19 @@
   font-weight: 700;
   margin-bottom: 19px;
 }
+.footer-pharmacy-info > img {
+  max-height: 64px;
+  margin-bottom: 12px;
+}
+.footer-pharmacy-info > p {
+  max-width: 320px;
+  margin-bottom: 7px;
+  line-height: 1.6;
+}
+.footer-grid h3.footer-services-title {
+  margin-top: 24px;
+  margin-bottom: 12px;
+}
 .footer-grid > div:not(:first-child) > button,
 .footer-grid > div:not(:first-child) > a {
   display: block;
@@ -2028,6 +2074,20 @@
   padding-block: 23px;
   color: #e2e9ff;
   font-size: 0.75rem;
+}
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+.footer-legal a,
+.footer-legal button {
+  color: inherit;
+}
+.footer-legal a:hover,
+.footer-legal button:hover {
+  color: var(--lime);
 }
 @media (max-width: 1200px) {
   .footer-grid {
@@ -2383,7 +2443,8 @@
   .retail-nav nav {
     gap: 15px;
   }
-  .retail-nav nav button {
+  .retail-nav nav button,
+  .retail-nav nav a {
     font-size: 0.75rem;
   }
   .track-link {
@@ -2418,6 +2479,9 @@
   }
   .footer-grid {
     gap: 30px;
+  }
+  .footer-pharmacy-info {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 900px) {

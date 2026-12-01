@@ -35,11 +35,13 @@ export function CustomerPanels({
   onClose,
   profile,
   onProfile,
+  initialService,
 }: {
   panel: CustomerPanel | null;
   onClose: () => void;
   profile: ShoppingProfile | null;
   onProfile: (profile: ShoppingProfile | null) => void;
+  initialService?: string | undefined;
 }) {
   return (
     <Dialog
@@ -64,7 +66,7 @@ export function CustomerPanels({
         ) : panel === "stores" ? (
           <StorePanel />
         ) : panel === "service" ? (
-          <ServicePanel />
+          <ServicePanel key={initialService ?? "default"} initialService={initialService} />
         ) : panel === "loyalty" ? (
           <LoyaltyPanel />
           /*
@@ -464,8 +466,8 @@ function StorePanel() {
     </>
   );
 }
-function ServicePanel() {
-  const [service, setService] = useState("Pharmacist consultation");
+function ServicePanel({ initialService }: { initialService?: string | undefined }) {
+  const [service, setService] = useState(initialService ?? "Pharmacist consultation");
   const [date, setDate] = useState("");
   const [state, setState] = useState("Lagos");
   const [ready, setReady] = useState(false);

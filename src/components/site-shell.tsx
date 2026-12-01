@@ -1,55 +1,77 @@
-import { SocialLinks } from "./social-links";
-import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { useCommerce } from "./commerce-provider";
+﻿import { Link } from "@tanstack/react-router";
+import { type ReactNode } from "react";
 import { openCookieSettings } from "@/lib/cookie-preferences";
+import { SocialLinks } from "./social-links";
+import { useCommerce } from "./commerce-provider";
+import { StoreHeader } from "./pharmacy-storefront";
+
 export function SiteShell({ children }: { children: ReactNode }) {
   const shop = useCommerce();
+
   return (
     <div className="min-h-screen bg-white text-brand-ink">
-      <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-5">
-          <Link to="/" className="flex items-center gap-3 text-xl font-bold">
-            <img src="/reliefpoint-icon-blue.svg" alt="" width="36" height="36" />
-            ReliefPoint Pharmacy
-          </Link>
-          <nav className="flex flex-wrap gap-5 text-sm font-semibold">
-            <Link to="/">Shop</Link>
-            <Link to="/health-tips">Health Tips</Link>
-            <Link to="/about">About</Link>
-            <Link to="/contact">Contact</Link>
-            <Link to="/account">My account</Link>
-            <button onClick={shop.openWishlist}>Wishlist ({shop.wishlist.length})</button>
-            <button onClick={shop.openCart}>Cart ({shop.count})</button>
-          </nav>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-5 py-10">{children}</main>
-      <footer className="mt-12 bg-brand px-5 py-10 text-white">
-        <div className="mx-auto max-w-6xl space-y-5">
-          <p className="font-bold">Relief Point Pharmacy</p>
-          <SocialLinks settings={shop.settings} />
-          <div className="flex flex-wrap gap-5 text-sm">
-            <Link to="/about">About us</Link>
-            <Link to="/contact">Contact us</Link>
-            <Link to="/privacy-policy">Privacy policy</Link>
-            <Link to="/terms-and-conditions">Terms and Conditions</Link>
-            <button type="button" onClick={openCookieSettings}>
-              Cookie settings
-            </button>
-            <Link to="/refund-policy">Refund policy</Link>
-            <Link to="/shipping-policy">Shipping policy</Link>
+      <StoreHeader />
+
+      <main className="mx-auto min-h-[55vh] max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        {children}
+      </main>
+      <footer className="mt-12 bg-brand px-4 py-10 text-white sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-8 border-b border-white/20 pb-8 md:grid-cols-[1.2fr_1fr_1fr]">
+            <div>
+              <Link to="/" className="text-lg font-extrabold">
+                ReliefPoint Pharmacy
+              </Link>
+              <p className="mt-3 max-w-sm text-sm leading-6 text-blue-100">
+                Everyday health products and pharmacy support, with convenient delivery across
+                Nigeria.
+              </p>
+              <div className="mt-4">
+                <SocialLinks settings={shop.settings} />
+              </div>
+            </div>
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-blue-100">Explore</h2>
+              <nav className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                <Link to="/">Shop products</Link>
+                <Link to="/health-tips">Health tips</Link>
+                <Link to="/about">About us</Link>
+                <Link to="/contact">Contact us</Link>
+                <Link to="/account">My account</Link>
+                <button type="button" className="text-left" onClick={shop.openCart}>
+                  Your cart ({shop.count})
+                </button>
+              </nav>
+            </div>
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-blue-100">
+                Help & policies
+              </h2>
+              <nav className="mt-3 grid gap-2 text-sm">
+                <Link to="/shipping-policy">Shipping policy</Link>
+                <Link to="/refund-policy">Refund policy</Link>
+                <Link to="/privacy-policy">Privacy policy</Link>
+                <Link to="/terms-and-conditions">Terms and conditions</Link>
+                <button type="button" className="text-left" onClick={openCookieSettings}>
+                  Cookie settings
+                </button>
+              </nav>
+            </div>
           </div>
-          {shop.settings.pcn_logo && (
-            <img
-              src={shop.settings.pcn_logo}
-              alt="Pharmacy Council of Nigeria"
-              className="h-20 w-auto object-contain"
-            />
-          )}
-          {shop.settings.address && <p>{shop.settings.address}</p>}
-          <p className="text-sm">Pharm Chisom Onyejegbu · Pharmacist registration (PCN) 020327</p>
-          <a href="mailto:support@reliefpointpharmacy.com">support@reliefpointpharmacy.com</a>
+          <div className="flex flex-col gap-4 pt-6 text-sm text-blue-100 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {shop.settings.address && <span>{shop.settings.address}</span>}
+              <a href="mailto:support@reliefpointpharmacy.com">support@reliefpointpharmacy.com</a>
+              <a href="tel:+2347065899908">+234 706 589 9908</a>
+            </div>
+            {shop.settings.pcn_logo && (
+              <img
+                src={shop.settings.pcn_logo}
+                alt="Pharmacy Council of Nigeria"
+                className="h-14 w-auto rounded-lg bg-white p-1 object-contain"
+              />
+            )}
+          </div>
         </div>
       </footer>
     </div>

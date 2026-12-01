@@ -1,8 +1,8 @@
-﻿import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { SectionLoading } from "./section-loading";
 import { SocialLinks } from "./social-links";
 import { ProductPurchase } from "./product-purchase";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Activity,
   CalendarDays,
@@ -62,6 +62,206 @@ import skincare from "@/assets/pharmacy-skincare.webp";
 import reliefPointLogo from "@/assets/reliefpoint-logo.png";
 
 export type StoreDesign = "flagship" | "marketplace" | "studio";
+export type CatalogRequest = {
+  category?: string;
+  query?: string;
+  dealsOnly?: boolean;
+};
+
+/** The storefront navigation shared by the home, shop, and informational pages. */
+export function StoreHeader() {
+  const account = useAccount();
+  const shop = useCommerce();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const closeMenu = () => setMobileOpen(false);
+
+  return (
+    <>
+      <div className="bg-brand py-2 text-center text-sm font-medium text-white">
+        <span className="inline-flex items-center gap-2">
+          <Truck size={16} />
+          Delivery across Nigeria
+        </span>
+      </div>
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <button
+            type="button"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-brand hover:bg-blue-50 md:hidden"
+            aria-label="Open navigation"
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu size={24} />
+          </button>
+          <Link to="/" className="retail-logo min-w-0" aria-label="ReliefPoint Pharmacy home">
+            <span className="logo-symbol">
+              <img src={reliefPointLogo} alt="" />
+            </span>
+            <span>
+              ReliefPoint<small>PHARMACY &amp; WELLNESS</small>
+            </span>
+          </Link>
+          <nav
+            aria-label="Main navigation"
+            className="hidden items-center gap-6 text-sm font-semibold text-slate-700 md:flex"
+          >
+            <Link to="/">Home</Link>
+            <Link to="/" hash="shop">
+              Shop
+            </Link>
+            <Link to="/health-tips">Health Tips</Link>
+            <button type="button" onClick={() => shop.openPanel("service")}>
+              Health services
+            </button>
+            <Link to="/about">About us</Link>
+            <Link to="/contact">Contact</Link>
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => shop.openPanel("account")}
+              className="inline-flex size-10 items-center justify-center rounded-lg text-brand hover:bg-blue-50"
+              aria-label={account.user ? "Open account" : "Sign in"}
+            >
+              <UserRound size={21} />
+            </button>
+            <button
+              type="button"
+              onClick={shop.openCart}
+              className="relative inline-flex size-10 items-center justify-center rounded-lg text-brand hover:bg-blue-50"
+              aria-label={`Open cart, ${shop.count} items`}
+            >
+              <ShoppingBag size={21} />
+              <span
+                className="absolute right-0 top-0 min-w-4 rounded-full bg-lime-400 px-1 text-center text-[10px] font-bold leading-4 text-brand"
+                aria-live="polite"
+              >
+                {shop.count}
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent
+          side="left"
+          className="flex w-[min(460px,92vw)] flex-col gap-0 overflow-y-auto bg-white p-0 [&>button.absolute]:hidden"
+        >
+          <SheetTitle className="sr-only">Store navigation</SheetTitle>
+          <SheetDescription className="sr-only">
+            Browse ReliefPoint pages and pharmacy services.
+          </SheetDescription>
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <Link to="/" onClick={closeMenu} className="retail-logo">
+              <span className="logo-symbol">
+                <img src={reliefPointLogo} alt="" />
+              </span>
+              <span>
+                ReliefPoint<small>PHARMACY &amp; WELLNESS</small>
+              </span>
+            </Link>
+            <button
+              type="button"
+              className="rounded-lg border border-slate-200 p-2 text-slate-500"
+              aria-label="Close menu"
+              onClick={closeMenu}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <div className="border-b border-slate-100 p-4">
+            <button
+              type="button"
+              className="flex w-full items-center gap-3 rounded-xl bg-brand px-4 py-3 text-left text-white"
+              onClick={() => {
+                closeMenu();
+                shop.openPanel("account");
+              }}
+            >
+              <span className="rounded-lg bg-white/15 p-2">
+                <UserRound size={18} />
+              </span>
+              <span className="flex-1 text-sm font-bold">
+                My account
+                <span className="mt-0.5 block text-[11px] font-normal text-blue-100">
+                  Orders, profile &amp; saved details
+                </span>
+              </span>
+              <ChevronRight size={16} />
+            </button>
+          </div>
+          <nav aria-label="Mobile store navigation" className="flex-1 px-4 py-3">
+            <div className="divide-y divide-slate-100">
+              <Link
+                to="/"
+                onClick={closeMenu}
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700"
+              >
+                Home
+                <ChevronRight size={16} />
+              </Link>
+              <Link
+                to="/"
+                hash="shop"
+                onClick={closeMenu}
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700"
+              >
+                Shop
+                <ChevronRight size={16} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  shop.openPanel("service");
+                }}
+                className="flex min-h-12 w-full items-center justify-between px-3 text-left text-sm font-semibold text-slate-700"
+              >
+                Health services
+                <ChevronRight size={16} />
+              </button>
+              <Link
+                to="/health-tips"
+                onClick={closeMenu}
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700"
+              >
+                Health tips
+                <ChevronRight size={16} />
+              </Link>
+              <Link
+                to="/contact"
+                onClick={closeMenu}
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700"
+              >
+                Contact
+                <ChevronRight size={16} />
+              </Link>
+              <Link
+                to="/about"
+                onClick={closeMenu}
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700"
+              >
+                About us
+                <ChevronRight size={16} />
+              </Link>
+              <a
+                href={whatsapp()}
+                target="_blank"
+                rel="noreferrer"
+                onClick={closeMenu}
+                className="flex min-h-12 items-center justify-between px-3 text-sm font-semibold text-slate-700"
+              >
+                Chat on WhatsApp
+                <ChevronRight size={16} />
+              </a>
+            </div>
+          </nav>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
 const categoryIcons: [string, LucideIcon][] = [
   ["prescription", ClipboardPlus],
   ["otc", Pill],
@@ -130,19 +330,35 @@ const departmentGroups = [
     ],
   },
 ];
-export function PharmacyStorefront({ design }: { design: StoreDesign }) {
+export function PharmacyStorefront({
+  design,
+  catalogOnly = false,
+  initialCategory = "All",
+  initialQuery = "",
+  initialDealsOnly = false,
+  onOpenCatalog,
+}: {
+  design: StoreDesign;
+  catalogOnly?: boolean;
+  initialCategory?: string;
+  initialQuery?: string;
+  initialDealsOnly?: boolean;
+  onOpenCatalog?: (request: CatalogRequest) => void;
+}) {
   const account = useAccount();
   const shop = useCommerce();
   const isMobile = useIsMobile();
   const cookieChoice = useCookiePreferences();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const searchQuery = useDebouncedSearch(query);
-  const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState(initialCategory);
   const [sort, setSort] = useState("featured");
   const [maxPrice, setMaxPrice] = useState(100000);
   const [stockOnly, setStockOnly] = useState(false);
-  const [dealsOnly, setDealsOnly] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  const [dealsOnly, setDealsOnly] = useState(initialDealsOnly);
+  const [showAll, setShowAll] = useState(catalogOnly);
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
+  const categoriesOpenScrollY = useRef<number | null>(null);
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
@@ -151,7 +367,12 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
   const [newsletterDone, setNewsletterDone] = useState(false);
   const [newsletterDismissed, setNewsletterDismissed] = useState(false);
   useEffect(() => {
-    if (typeof window === "undefined" || cookieChoice === null || cookieChoice === undefined)
+    if (
+      catalogOnly ||
+      typeof window === "undefined" ||
+      cookieChoice === null ||
+      cookieChoice === undefined
+    )
       return;
     let preference: { state?: string; at?: number } = {};
     try {
@@ -190,7 +411,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
       clearTimeout(timer);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [shop.hasModalOpen, cookieChoice]);
+  }, [shop.hasModalOpen, cookieChoice, catalogOnly]);
   const dismissNewsletter = () => {
     setNewsletterOpen(false);
     setNewsletterDismissed(true);
@@ -310,10 +531,15 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
   const hasMore = shop.backendEnabled ? more : matches.length > (page + 1) * 20;
   const goShop = () => document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
   const choose = (value: string) => {
+    if (!catalogOnly && onOpenCatalog) {
+      onOpenCatalog({ category: value });
+      return;
+    }
     setCategory(value);
     setQuery("");
     setDealsOnly(false);
     setShowAll(true);
+    onOpenCatalog?.({ category: value });
     setMegaOpen(false);
     setMobileOpen(false);
     setSuggestionsOpen(false);
@@ -326,14 +552,37 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
     setMaxPrice(100000);
     setStockOnly(false);
     setSort("featured");
-    setShowAll(false);
+    setShowAll(catalogOnly);
+    onOpenCatalog?.({ category: "All" });
   };
   const hotDeals = () => {
-    reset();
+    if (!catalogOnly && onOpenCatalog) {
+      onOpenCatalog({ category: "All", dealsOnly: true });
+      return;
+    }
+    setQuery("");
+    setCategory("All");
+    setMaxPrice(100000);
+    setStockOnly(false);
+    setSort("featured");
     setDealsOnly(true);
     setShowAll(true);
     setMobileOpen(false);
-    goShop();
+    onOpenCatalog?.({ category: "All", dealsOnly: true });
+    if (!catalogOnly) goShop();
+  };
+  const toggleCategories = () => {
+    if (categoriesExpanded) {
+      const scrollY = categoriesOpenScrollY.current;
+      setCategoriesExpanded(false);
+      categoriesOpenScrollY.current = null;
+      if (scrollY !== null) {
+        requestAnimationFrame(() => window.scrollTo({ top: scrollY, behavior: "auto" }));
+      }
+      return;
+    }
+    categoriesOpenScrollY.current = window.scrollY;
+    setCategoriesExpanded(true);
   };
   const filterControls = (
     <div className="filter-panel">
@@ -342,8 +591,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
         <select
           value={category}
           onChange={(e) => {
-            setCategory(e.target.value);
-            setShowAll(true);
+            choose(e.target.value);
           }}
         >
           <option value="All">All categories</option>
@@ -396,6 +644,11 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
+        if (!catalogOnly && onOpenCatalog) {
+          onOpenCatalog({ category, query: query.trim() });
+          setSuggestionsOpen(false);
+          return;
+        }
         setShowAll(true);
         setSuggestionsOpen(false);
         goShop();
@@ -770,62 +1023,104 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
         </SheetContent>
       </Sheet>
       <main id="top">
-        <section className="retail-container hero-layout" aria-label="Featured collections">
-          <div className="hero-banner">
-            <img
-              key={activeSlide.image}
-              src={activeSlide.image}
-              alt="Pharmacy and wellness essentials"
-              fetchPriority="high"
-            />
-            <div className="hero-shade" />
-            <div className="hero-copy">
-              <span className="hero-kicker">
-                <span />
-                {activeSlide.label}
-              </span>
-              <h1>
-                {activeSlide.title.split("\n").map((line, i) => (
-                  <span key={line} className={i === 1 ? "text-lime" : ""}>
-                    {line}
-                  </span>
-                ))}
-              </h1>
-              <p>{activeSlide.text}</p>
-              <Button
-                className="h-12 rounded-lg px-6 font-bold"
-                onClick={() => choose(activeSlide.category)}
+        {catalogOnly ? (
+          <section className="retail-container py-6 sm:py-8" aria-label="Shop navigation">
+            <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+              <Link to="/" className="font-semibold text-brand hover:underline">
+                Home
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="text-slate-700">Shop products</span>
+            </div>
+            <h1 className="text-2xl font-bold text-brand-ink sm:text-3xl">
+              {category === "All" ? "Shop all products" : category}
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 sm:text-base">
+              Browse products by category, or use filters to find what you need.
+            </p>
+            <nav
+              className="mt-5 flex w-full flex-nowrap gap-2 overflow-x-auto pb-2"
+              aria-label="Product categories"
+            >
+              <button
+                type="button"
+                aria-pressed={category === "All"}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold ${category === "All" ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand hover:text-brand"}`}
+                onClick={() => choose("All")}
               >
-                {activeSlide.button}
-              </Button>
-              <div className="hero-dots" aria-label="Featured collection">
-                {slides.map((s, i) => (
-                  <button
-                    aria-label={`Show ${s.button}`}
-                    aria-current={slide === i ? "true" : undefined}
-                    className={slide === i ? "active" : ""}
-                    key={s.button}
-                    onClick={() => setSlide(i)}
-                  />
-                ))}
+                All products
+              </button>
+              {shop.categories.map((item) => (
+                <button
+                  type="button"
+                  aria-pressed={category === item}
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold ${category === item ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand hover:text-brand"}`}
+                  key={item}
+                  onClick={() => choose(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </nav>
+          </section>
+        ) : (
+          <section className="retail-container hero-layout" aria-label="Featured collections">
+            <div className="hero-banner">
+              <img
+                key={activeSlide.image}
+                src={activeSlide.image}
+                alt="Pharmacy and wellness essentials"
+                fetchPriority="high"
+              />
+              <div className="hero-shade" />
+              <div className="hero-copy">
+                <span className="hero-kicker">
+                  <span />
+                  {activeSlide.label}
+                </span>
+                <h1>
+                  {activeSlide.title.split("\n").map((line, i) => (
+                    <span key={line} className={i === 1 ? "text-lime" : ""}>
+                      {line}
+                    </span>
+                  ))}
+                </h1>
+                <p>{activeSlide.text}</p>
+                <Button
+                  className="h-12 rounded-lg px-6 font-bold"
+                  onClick={() => choose(activeSlide.category)}
+                >
+                  {activeSlide.button}
+                </Button>
+                <div className="hero-dots" aria-label="Featured collection">
+                  {slides.map((s, i) => (
+                    <button
+                      aria-label={`Show ${s.button}`}
+                      aria-current={slide === i ? "true" : undefined}
+                      className={slide === i ? "active" : ""}
+                      key={s.button}
+                      onClick={() => setSlide(i)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="hero-controls">
+                <button
+                  aria-label="Previous feature"
+                  onClick={() => setSlide((slide + slides.length - 1) % slides.length)}
+                >
+                  <ChevronLeft size={19} />
+                </button>
+                <button
+                  aria-label="Next feature"
+                  onClick={() => setSlide((slide + 1) % slides.length)}
+                >
+                  <ChevronRight size={19} />
+                </button>
               </div>
             </div>
-            <div className="hero-controls">
-              <button
-                aria-label="Previous feature"
-                onClick={() => setSlide((slide + slides.length - 1) % slides.length)}
-              >
-                <ChevronLeft size={19} />
-              </button>
-              <button
-                aria-label="Next feature"
-                onClick={() => setSlide((slide + 1) % slides.length)}
-              >
-                <ChevronRight size={19} />
-              </button>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
         {!filtering && (
           <section className="shop-category-section" aria-labelledby="shop-category-title">
             <div className="retail-container">
@@ -834,7 +1129,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                 <p>Find what you need from our health and wellness categories.</p>
               </div>
               <div className="shop-category-grid">
-                {shop.categories.map((item, index) => (
+                {shop.categories.slice(0, categoriesExpanded ? undefined : 6).map((item, index) => (
                   <button
                     type="button"
                     className="shop-category-item"
@@ -851,6 +1146,21 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                   </button>
                 ))}
               </div>
+              {shop.categories.length > 6 && (
+                <button
+                  type="button"
+                  className="shop-category-more"
+                  aria-expanded={categoriesExpanded}
+                  onClick={toggleCategories}
+                >
+                  {categoriesExpanded ? "Show less" : "More categories"}
+                  <ChevronDown
+                    size={16}
+                    className={categoriesExpanded ? "rotate-180" : undefined}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
             </div>
           </section>
         )}
@@ -866,9 +1176,12 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                     : category
                 : "Shop products"
             }
-            action={filtering ? "Back to featured" : "View all products"}
+            {...(!catalogOnly
+              ? { action: filtering ? "Back to featured" : "View all products" }
+              : {})}
             onAction={() => {
               if (filtering) reset();
+              else if (onOpenCatalog) onOpenCatalog({ category: "All" });
               else setShowAll(true);
             }}
           />
@@ -897,13 +1210,13 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           {filtering && (
             <p role="status" className="my-4 text-sm text-muted-foreground">
               {filtered.length} {filtered.length === 1 ? "product" : "products"}
-              {query.trim() ? ` matching “${query.trim()}”` : ""}
+              {query.trim() ? ` matching "${query.trim()}"` : ""}
             </p>
           )}
           {searching && <SectionLoading label="Finding products" compact />}
           {catalogUnavailable && (
             <div className="empty-catalog" role="alert">
-              <h3>Products couldn’t load</h3>
+              <h3>Products couldn't load</h3>
               <p>Please try again. You can keep browsing the rest of the page.</p>
               <Button className="mt-4" onClick={() => setCatalogRetry((value) => value + 1)}>
                 Try again
@@ -922,7 +1235,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
               <h3>No products found</h3>
               <p>
                 {query.trim()
-                  ? `We couldn't find “${query.trim()}”. Ask our pharmacist or send us the prescription and we'll help you find it.`
+                  ? `We couldn't find "${query.trim()}". Ask our pharmacist or send us the prescription and we'll help you find it.`
                   : "Try another search or clear your filters."}
               </p>
               {query.trim() && (
@@ -1078,7 +1391,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </button>
             <button
               className="hero-service-card consultation-card"
-              onClick={() => shop.openPanel("service")}
+              onClick={() => shop.openPanel("service", "Pharmacist consultation")}
             >
               <span className="service-card-icon">
                 <Stethoscope />
@@ -1092,49 +1405,54 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </button>
           </section>
         )}
-        <section className="retail-container services-section" id="services">
-          <SectionHeading
-            eyebrow="OUR SERVICES"
-            title="Services at ReliefPoint Pharmacy"
-            action="Explore our services"
-            onAction={() => shop.openPanel("service")}
-          />
-          <div className="service-shortcuts">
-            {[
-              {
-                Icon: Stethoscope,
-                title: "Talk to a pharmacist",
-                action: () =>
-                  window.open(
-                    whatsapp("Hello ReliefPoint, I would like to speak to a pharmacist."),
-                    "_blank",
-                    "noopener,noreferrer",
-                  ),
-              },
-              { Icon: Globe2, title: "Shop for family", action: () => choose("All") },
-              { Icon: Activity, title: "Health checks", action: () => shop.openPanel("service") },
-              { Icon: HeartPulse, title: "ReliefPoints", action: () => shop.openPanel("loyalty") },
-              {
-                Icon: Syringe,
-                title: "Vaccination enquiries",
-                action: () => shop.openPanel("service"),
-              },
-              {
-                Icon: Upload,
-                title: "Prescription refill",
-                action: () => shop.openPanel("prescription"),
-              },
-            ].map(({ Icon, title, action }) => (
-              <button key={title} onClick={action}>
-                <span>
-                  <Icon size={24} />
-                </span>
-                <strong>{title}</strong>
-                <small>Find out more</small>
-              </button>
-            ))}
-          </div>
-        </section>
+        {!catalogOnly && (
+          <section className="retail-container services-section" id="services">
+            <SectionHeading
+              eyebrow="OUR SERVICES"
+              title="Services at ReliefPoint Pharmacy"
+              action="Explore our services"
+              onAction={() => shop.openPanel("service")}
+            />
+            <div className="service-shortcuts">
+              {[
+                {
+                  Icon: Stethoscope,
+                  title: "Talk to a pharmacist",
+                  action: () => shop.openPanel("service", "Pharmacist consultation"),
+                },
+                { Icon: Globe2, title: "Shop for family", action: () => choose("All") },
+                {
+                  Icon: Activity,
+                  title: "Health checks",
+                  action: () => shop.openPanel("service", "Health screening"),
+                },
+                {
+                  Icon: HeartPulse,
+                  title: "Loyalty Points",
+                  action: () => shop.openPanel("loyalty"),
+                },
+                {
+                  Icon: Syringe,
+                  title: "Vaccination enquiries",
+                  action: () => shop.openPanel("service", "Vaccination enquiry"),
+                },
+                {
+                  Icon: Upload,
+                  title: "Prescription refill",
+                  action: () => shop.openPanel("prescription"),
+                },
+              ].map(({ Icon, title, action }) => (
+                <button key={title} onClick={action}>
+                  <span>
+                    <Icon size={24} />
+                  </span>
+                  <strong>{title}</strong>
+                  <small>Find out more</small>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         {!filtering && (
           <>
             <section className="retail-container care-editorial">
@@ -1147,7 +1465,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
               </div>
               <div>
                 <h2>Talk to a pharmacist</h2>
-                <p>Questions about medicine? We’re here to help.</p>
+                <p>Questions about medicine? We're here to help.</p>
                 <a
                   className="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3.5 text-sm font-bold text-white"
                   href={whatsapp(
@@ -1163,73 +1481,111 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </section>
           </>
         )}
-        <section className="retail-container faq-section" id="help">
-          <div className="faq-heading">
-            <h2>Frequently asked questions</h2>
-            <p>Answers to common questions about orders, prescriptions and delivery.</p>
-          </div>
-          <div className="faq-list">
-            {[
-              {
-                question: "How is my delivery fee calculated?",
-                answer:
-                  "Select your delivery area at checkout to see the applicable charge, any free-delivery offer and the estimated delivery time. Contact our team if your area is not listed.",
-              },
-              {
-                question: "Can I order prescription medicines?",
-                answer:
-                  "Select the prescribed items and attach your prescription during checkout. A pharmacist must review your prescription and confirm availability before medicines can be dispensed.",
-              },
-              {
-                question: "Can I shop for family in Nigeria?",
-                answer:
-                  "Yes. Build a basket for your loved one and enter the recipient’s delivery details at checkout. Our team can help confirm the items and delivery arrangements.",
-              },
-              {
-                question: "How do I speak with the pharmacy team?",
-                answer:
-                  "Use the WhatsApp chat button or call +234 706 589 9908. For a health service enquiry, select your preferred service, location and date and send your request to our team.",
-              },
-            ].map((faq) => (
-              <details key={faq.question}>
-                <summary>
-                  {faq.question}
-                  <ChevronDown size={17} />
-                </summary>
-                <p>{faq.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-        <section className="retail-container contact-strip">
-          <HeartHandshake />
-          <div>
-            <h2>A little more care is just a conversation away.</h2>
-            <p>Products, prescriptions, delivery or a question on your mind. We’re here to help.</p>
-          </div>
-          <a href={whatsapp()} target="_blank" rel="noreferrer">
-            Say hello on WhatsApp
-          </a>
-        </section>
-      </main>
-      <LatestHealthTip />
-      <StoreReviews />
-      <FreeResources />
-      <section className="retail-container newsletter-section" aria-labelledby="newsletter-title">
-        <div className="newsletter-section-card">
-          <div className="newsletter-section-copy">
-            <div className="newsletter-section-title">
-              <span className="newsletter-section-icon" aria-hidden="true">
-                <Mail size={23} />
-              </span>
-              <h2 id="newsletter-title">ReliefPoint Health & Wellness Newsletter</h2>
+        {!catalogOnly && (
+          <section className="retail-container faq-section" id="help">
+            <div className="faq-heading">
+              <h2>Frequently asked questions</h2>
+              <p>Answers to common questions about orders, prescriptions and delivery.</p>
             </div>
-          </div>
-          <div className="newsletter-section-form">
-            <NewsletterSignup />
-          </div>
-        </div>
-      </section>
+            <div className="faq-list">
+              {[
+                {
+                  question: "How is my delivery fee calculated?",
+                  answer:
+                    "Select your delivery area at checkout to see the applicable charge, any free-delivery offer and the estimated delivery time. Contact our team if your area is not listed.",
+                },
+                {
+                  question: "Can I order prescription medicines?",
+                  answer:
+                    "Select the prescribed items and attach your prescription during checkout. A pharmacist must review your prescription and confirm availability before medicines can be dispensed.",
+                },
+                {
+                  question: "Can I shop for family in Nigeria?",
+                  answer:
+                    "Yes. Build a basket for your loved one and enter the recipient's delivery details at checkout. Our team can help confirm the items and delivery arrangements.",
+                },
+                {
+                  question: "How do I request a prescription refill?",
+                  answer:
+                    "Choose Upload prescription and share a clear image of your prescription and contact details. A pharmacist will review your request and get in touch about the next step.",
+                },
+                {
+                  question: "How can I check my order status?",
+                  answer:
+                    "Use the secure order-tracking link sent after checkout. You can also contact our team with your order reference if you need help.",
+                },
+                {
+                  question: "Which payment options can I use?",
+                  answer:
+                    "Available payment options are shown during checkout. Follow the checkout instructions and contact us if a payment status does not update.",
+                },
+                {
+                  question: "Can I return or exchange an item?",
+                  answer:
+                    "Please contact our team before returning an item. We will review your order and explain the options for that product.",
+                },
+                {
+                  question: "Can a pharmacist help me choose a product?",
+                  answer:
+                    "Yes. Contact our pharmacy team for help choosing everyday health products. For urgent or severe symptoms, seek immediate medical care.",
+                },
+                {
+                  question: "How do I speak with the pharmacy team?",
+                  answer:
+                    "Use the WhatsApp chat button or call +234 706 589 9908. For a health service enquiry, select your preferred service, location and date and send your request to our team.",
+                },
+              ].map((faq) => (
+                <details key={faq.question}>
+                  <summary>
+                    {faq.question}
+                    <ChevronDown size={17} />
+                  </summary>
+                  <p>{faq.answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+        {!catalogOnly && (
+          <section className="retail-container contact-strip">
+            <HeartHandshake />
+            <div>
+              <h2>A little more care is just a conversation away.</h2>
+              <p>
+                Products, prescriptions, delivery or a question on your mind. We're here to help.
+              </p>
+            </div>
+            <a href={whatsapp()} target="_blank" rel="noreferrer">
+              Say hello on WhatsApp
+            </a>
+          </section>
+        )}
+      </main>
+      {!catalogOnly && (
+        <>
+          <LatestHealthTip />
+          <StoreReviews />
+          <FreeResources />
+          <section
+            className="retail-container newsletter-section"
+            aria-labelledby="newsletter-title"
+          >
+            <div className="newsletter-section-card">
+              <div className="newsletter-section-copy">
+                <div className="newsletter-section-title">
+                  <span className="newsletter-section-icon" aria-hidden="true">
+                    <Mail size={23} />
+                  </span>
+                  <h2 id="newsletter-title">ReliefPoint Health & Wellness Newsletter</h2>
+                </div>
+              </div>
+              <div className="newsletter-section-form">
+                <NewsletterSignup />
+              </div>
+            </div>
+          </section>
+        </>
+      )}
       <footer className="retail-footer">
         <div className="retail-container footer-grid">
           <div>
@@ -1241,9 +1597,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                 ReliefPoint<small>PHARMACY & WELLNESS</small>
               </span>
             </a>
-            <p>
-              Your everyday health, beauty and wellness essentials. Thoughtfully brought closer.
-            </p>
+            <br />
             <a href="tel:+2347065899908" className="font-semibold">
               +234 706 589 9908
             </a>
@@ -1274,7 +1628,15 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             ))}
           </div>
           <div>
-            <h3>Care & services</h3>
+            <h3>Customer care</h3>
+            <a href="#help">Delivery & FAQs</a>
+            <Link to="/health-tips">Health Tips</Link>
+            <Link to="/contact">Contact us</Link>
+            <button onClick={() => shop.openPanel("tracking")}>Track an order</button>
+            <button onClick={() => shop.openPanel("account")}>My account</button>
+          </div>
+          <div className="footer-pharmacy-info">
+            <h3>Pharmacy information</h3>
             <img
               src={shop.settings.pcn_logo || "/pcn-logo.webp"}
               alt="Pharmacists Council of Nigeria logo"
@@ -1290,52 +1652,27 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             {shop.settings.opening_hours && (
               <p className="text-sm">{shop.settings.opening_hours}</p>
             )}
+            <h3 className="footer-services-title">Pharmacy services</h3>
             <button onClick={() => shop.openPanel("prescription")}>Prescription refill</button>
             <button onClick={() => shop.openPanel("service")}>Health services</button>
             <button onClick={() => shop.openPanel("stores")}>Find a location</button>
-            <button onClick={() => shop.openPanel("loyalty")}>ReliefPoints</button>
-            <a
-              href={whatsapp(
-                "Hello ReliefPoint, I would like to report a concern about a medicine.",
-              )}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Report a product concern
-            </a>
-          </div>
-          <div>
-            <h3>We’re here to help</h3>
-            <Link to="/health-tips">Health Tips</Link>
-            <Link to="/about">About us</Link>
-            <Link to="/contact">Contact us</Link>
-            <Link to="/privacy-policy">Privacy policy</Link>
-            <Link to="/terms-and-conditions">Terms and Conditions</Link>
-            <button type="button" onClick={openCookieSettings}>
-              Cookie settings
-            </button>
-            <Link to="/refund-policy">Refund policy</Link>
-            <Link to="/shipping-policy">Shipping policy</Link>
-            <button onClick={() => shop.openPanel("account")}>My account</button>
-            <button onClick={shop.openWishlist}>My wishlist</button>
-            <button onClick={() => shop.openPanel("tracking")}>Track an order</button>
-            <a href="#help">Delivery & FAQs</a>
-            <a
-              href={whatsapp("Hello ReliefPoint, I have a question about returns and refunds.")}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Returns & support
-            </a>
           </div>
         </div>
         <div className="retail-container footer-bottom">
-          <span>© {new Date().getFullYear()} ReliefPoint Pharmacy. All rights reserved.</span>
-          <span>Pharm Chisom Onyejegbu · Pharmacist registration (PCN) 020327</span>
+          <span>(c) {new Date().getFullYear()} ReliefPoint Pharmacy. All rights reserved.</span>
           <span className="inline-flex items-center gap-2">
             <CreditCard size={17} />
-            Card · Bank transfer · USSD
+            Card | Bank transfer | USSD
           </span>
+          <nav className="footer-legal" aria-label="Legal and store policies">
+            <Link to="/privacy-policy">Privacy</Link>
+            <Link to="/terms-and-conditions">Terms</Link>
+            <Link to="/refund-policy">Refunds</Link>
+            <Link to="/shipping-policy">Shipping</Link>
+            <button type="button" onClick={openCookieSettings}>
+              Cookie settings
+            </button>
+          </nav>
         </div>
       </footer>
       <Dialog
@@ -1374,10 +1711,17 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
         <span>How can we help?</span>
       </a>
       <nav className="retail-mobile-bottom" aria-label="Mobile quick navigation">
-        <a href="#top">
-          <HeartPulse size={19} />
-          Home
-        </a>
+        {catalogOnly ? (
+          <Link to="/">
+            <HeartPulse size={19} />
+            Home
+          </Link>
+        ) : (
+          <a href="#top">
+            <HeartPulse size={19} />
+            Home
+          </a>
+        )}
         <button onClick={() => choose("All")}>
           <Search size={19} />
           Shop
@@ -1619,7 +1963,7 @@ function RetailProductCard({ product: p }: { product: Product }) {
         <h3>
           <button onClick={() => shop.inspect(p)}>{p.name}</button>
         </h3>
-        <span className="product-detail">{p.detail.split("·")[0]}</span>
+        <span className="product-detail">{p.detail.split(" · ")[0]}</span>
         <strong className="product-price">{formatNaira(p.price)}</strong>
         {p.originalPrice && (
           <del className="text-sm text-slate-500">{formatNaira(p.originalPrice)}</del>

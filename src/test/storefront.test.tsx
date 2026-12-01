@@ -12,6 +12,28 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 describe("retail storefront", () => {
+  it("renders a dedicated catalog with home and category navigation", () => {
+    render(
+      <CommerceProvider>
+        <PharmacyStorefront design="flagship" catalogOnly />
+      </CommerceProvider>,
+    );
+    expect(screen.getAllByRole("heading", { name: "Shop all products" })).toHaveLength(2);
+    expect(
+      screen
+        .getAllByRole("link", { name: "Home" })
+        .every((link) => link.getAttribute("href") === "/"),
+    ).toBe(true);
+    expect(screen.getByRole("navigation", { name: "Product categories" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Featured collections" })).not.toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Product categories" })).getByRole("button", {
+        name: "Medical Devices",
+      }),
+    );
+    expect(screen.getAllByRole("heading", { name: "Medical Devices" }).length).toBeGreaterThan(0);
+    expect(screen.getByText("Omron M2 BP Monitor")).toBeInTheDocument();
+  });
   it("shows the pharmacy logo and one category section before products", () => {
     const { container } = render(
       <CommerceProvider>
@@ -114,11 +136,13 @@ describe("retail storefront", () => {
         <PharmacyStorefront design="flagship" />
       </CommerceProvider>,
     );
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Everyday health.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Better Care.");
     fireEvent.click(screen.getByLabelText("Next feature"));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Cosmetics for your");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Shop Quality Cosmetics here.",
+    );
     fireEvent.click(screen.getByLabelText("Previous feature"));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Everyday health.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Better Care.");
   });
   it("opens the device and health drinks categories from their new sections", () => {
     render(

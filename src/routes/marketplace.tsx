@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PharmacyStorefront } from "@/components/pharmacy-storefront";
+import { PharmacyStorefront, type CatalogRequest } from "@/components/pharmacy-storefront";
+import { useNavigate } from "@tanstack/react-router";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/marketplace")({
@@ -13,5 +14,15 @@ export const Route = createFileRoute("/marketplace")({
   component: MarketplacePage,
 });
 function MarketplacePage() {
-  return <PharmacyStorefront design="marketplace" />;
+  const navigate = useNavigate({ from: "/marketplace" });
+  const openCatalog = (request: CatalogRequest) =>
+    navigate({
+      to: "/shop",
+      search: {
+        category: request.category ?? "All",
+        q: request.query ?? "",
+        deals: request.dealsOnly ?? false,
+      },
+    });
+  return <PharmacyStorefront design="marketplace" onOpenCatalog={openCatalog} />;
 }
