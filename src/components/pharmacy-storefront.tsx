@@ -2,7 +2,7 @@ import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { SectionLoading } from "./section-loading";
 import { SocialLinks } from "./social-links";
 import { ProductPurchase } from "./product-purchase";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   Activity,
   BadgeCheck,
@@ -19,6 +19,7 @@ import {
   HeartHandshake,
   HeartPulse,
   MapPin,
+  Mail,
   Menu,
   MessageCircle,
   PackageSearch,
@@ -39,7 +40,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { api, notifyError } from "@/lib/api";
-import { HealthTipsSection } from "./blog";
+import { LatestHealthTip } from "./latest-health-tip";
 import { NewsletterSignup, newsletterPreferenceKey } from "./newsletter-signup";
 import { StoreReviews } from "./store-reviews";
 import { useAccount } from "./auth-provider";
@@ -109,17 +110,6 @@ const departmentGroups = [
       { label: "Oral Care", category: "Oral Care" },
     ],
   },
-];
-const categoryIcons = [
-  Pill,
-  ClipboardPlus,
-  Sparkles,
-  Heart,
-  HeartHandshake,
-  Activity,
-  UserRound,
-  ShieldCheck,
-  ClipboardPlus,
 ];
 export function PharmacyStorefront({ design }: { design: StoreDesign }) {
   const account = useAccount();
@@ -225,6 +215,8 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
   const [page, setPage] = useState(0);
   const [more, setMore] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [catalogUnavailable, setCatalogUnavailable] = useState(shop.catalogUnavailable);
+  const [catalogRetry, setCatalogRetry] = useState(0);
   useEffect(() => {
     setPage(0);
   }, [searchQuery, category, maxPrice, stockOnly, dealsOnly, sort]);
@@ -247,11 +239,12 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           if (!controller.signal.aborted) {
             setRemote(result.products);
             setMore(result.more);
+            setCatalogUnavailable(false);
             shop.mergeCatalog(result.products);
           }
         })
         .catch((error) => {
-          if (!controller.signal.aborted) notifyError(error);
+          if (!controller.signal.aborted) setCatalogUnavailable(true);
         })
         .finally(() => {
           if (!controller.signal.aborted) setSearching(false);
@@ -261,7 +254,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery, category, maxPrice, stockOnly, dealsOnly, sort, page, shop.backendEnabled]);
+  }, [searchQuery, category, maxPrice, stockOnly, dealsOnly, sort, page, shop.backendEnabled, catalogRetry]);
   const matches = (
     shop.backendEnabled ? remote : filterProducts(searchQuery, category, maxPrice, stockOnly)
   )
@@ -834,93 +827,6 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </button>
           </div>
         </section>
-        <section className="retail-container shopping-promises" aria-label="Shopping benefits">
-          {[
-            { Icon: Truck, title: "Care, delivered", text: "Delivery across Nigeria" },
-            {
-              Icon: HeartHandshake,
-              title: "People you can talk to",
-              text: "Pharmacy support on WhatsApp",
-            },
-            {
-              Icon: ShoppingBag,
-              title: "Everything in one place",
-              text: "Health, beauty & daily essentials",
-            },
-            {
-              Icon: CreditCard,
-              title: "Your preferred way to pay",
-              text: "Card, bank transfer & USSD",
-            },
-          ].map(({ Icon, title, text }) => (
-            <div key={title}>
-              <Icon />
-              <span>
-                <strong>{title}</strong>
-                <small>{text}</small>
-              </span>
-            </div>
-          ))}
-        </section>
-        <section className="retail-container category-section">
-          <SectionHeading eyebrow="FIND YOUR EVERYDAY ESSENTIALS" title="Shop by category" />
-          <div className="category-circles">
-            {shop.categories.map((c, i) => {
-              const Icon = categoryIcons[i] ?? Pill;
-              return (
-                <button key={c} onClick={() => choose(c)}>
-                  <span className={`category-circle category-tone-${i % 4}`}>
-                    <Icon size={32} strokeWidth={1.4} />
-                  </span>
-                  <strong>{c === "OTC" ? "Everyday medicines" : c}</strong>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-        <section className="retail-container services-section" id="services">
-          <SectionHeading
-            eyebrow="MORE THAN A PHARMACY"
-            title="A little more care, every day."
-            action="Explore our services"
-            onAction={() => shop.openPanel("service")}
-          />
-          <div className="service-shortcuts">
-            {[
-              {
-                Icon: Stethoscope,
-                title: "Talk to a pharmacist",
-                action: () =>
-                  window.open(
-                    whatsapp("Hello ReliefPoint, I would like to speak to a pharmacist."),
-                    "_blank",
-                    "noopener,noreferrer",
-                  ),
-              },
-              { Icon: Globe2, title: "Shop for family", action: () => choose("All") },
-              { Icon: Activity, title: "Health checks", action: () => shop.openPanel("service") },
-              { Icon: HeartPulse, title: "ReliefPoints", action: () => shop.openPanel("loyalty") },
-              {
-                Icon: Syringe,
-                title: "Vaccination enquiries",
-                action: () => shop.openPanel("service"),
-              },
-              {
-                Icon: Upload,
-                title: "Prescription refill",
-                action: () => shop.openPanel("prescription"),
-              },
-            ].map(({ Icon, title, action }) => (
-              <button key={title} onClick={action}>
-                <span>
-                  <Icon size={24} />
-                </span>
-                <strong>{title}</strong>
-                <small>Find out more</small>
-              </button>
-            ))}
-          </div>
-        </section>
         <section className="retail-container catalog-section" id="shop">
           <SectionHeading
             eyebrow="YOUR HEALTH, WELL STOCKED"
@@ -960,7 +866,8 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </div>
             <button
               className="filter-toggle"
-              aria-haspopup={isMobile ? "dialog" : undefined}
+              type="button"
+              aria-haspopup="dialog"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen(!filtersOpen)}
             >
@@ -968,9 +875,8 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
               Filters
             </button>
           </div>
-          {!isMobile && (filtersOpen || filtering) && filterControls}
-          <Dialog open={isMobile && filtersOpen} onOpenChange={setFiltersOpen}>
-            <DialogContent className="mobile-filter-modal max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl">
+          <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <DialogContent className="catalog-filter-dialog max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl p-6 sm:p-7">
               <DialogTitle className="pr-6 text-xl font-bold">Filter products</DialogTitle>
               <DialogDescription>Choose a category, price and sort order.</DialogDescription>
               {filterControls}
@@ -986,13 +892,22 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </p>
           )}
           {searching && <SectionLoading label="Finding products" compact />}
-          {filtered.length ? (
+          {catalogUnavailable && (
+            <div className="empty-catalog" role="alert">
+              <h3>Products couldn’t load</h3>
+              <p>Please try again. You can keep browsing the rest of the page.</p>
+              <Button className="mt-4" onClick={() => setCatalogRetry((value) => value + 1)}>
+                Try again
+              </Button>
+            </div>
+          )}
+          {!catalogUnavailable && filtered.length ? (
             <div className="retail-product-grid">
               {filtered.map((p) => (
                 <RetailProductCard key={p.id} product={p} />
               ))}
             </div>
-          ) : (
+          ) : !catalogUnavailable ? (
             <div className="empty-catalog">
               <Search className="mx-auto size-10 text-brand/30" />
               <h3>No products found</h3>
@@ -1002,12 +917,16 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                   : "Try another search or clear your filters."}
               </p>
               {query.trim() && (
-                <div className="mt-4 flex flex-wrap justify-center gap-3">
-                  <Button onClick={() => shop.openPanel("prescription")}>
+                <div className="mt-5 flex flex-wrap justify-center gap-3">
+                  <Button
+                    className="h-12 min-h-12 px-5"
+                    onClick={() => shop.openPanel("prescription")}
+                  >
+                    <Upload size={16} />
                     Upload prescription
                   </Button>
                   <a
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand/20 px-4 py-2 text-sm font-bold text-brand hover:bg-blue-50"
+                    className="inline-flex h-12 min-h-12 items-center justify-center gap-2 rounded-md border border-brand/20 bg-white px-5 text-sm font-bold text-brand transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                     href={whatsapp(
                       `Hello ReliefPoint, I couldn't find ${query.trim()} on your website. Can a pharmacist help me?`,
                     )}
@@ -1018,11 +937,17 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                   </a>
                 </div>
               )}
-              <Button onClick={reset} variant="outline">
-                Clear filters
-              </Button>
+              <div className="mt-3 flex justify-center border-t border-slate-100 pt-3">
+                <Button
+                  onClick={reset}
+                  variant="ghost"
+                  className="h-9 px-4 text-sm text-slate-600 underline underline-offset-4 hover:text-brand"
+                >
+                  Clear filters
+                </Button>
+              </div>
             </div>
-          )}
+          ) : null}
           {(page > 0 || hasMore) && (
             <div className="mt-6 flex justify-center gap-6">
               <button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
@@ -1071,16 +996,6 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                 <button onClick={() => choose("All")}>Shop for your family</button>
               </div>
             </section>
-            <ProductRail
-              title="New in your care routine"
-              eyebrow="A FRESH FIND FOR EVERY DAY"
-              items={[...shop.catalog].reverse().slice(0, 9)}
-              onViewAll={() => {
-                reset();
-                setShowAll(true);
-                goShop();
-              }}
-            />
             <section className="deal-banner">
               <div className="retail-container">
                 <div>
@@ -1099,12 +1014,6 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                 <img src={skincare} alt="Skincare and personal care essentials" loading="lazy" />
               </div>
             </section>
-            <ProductRail
-              title="Health & wellness picks"
-              eyebrow="LITTLE ESSENTIALS, BIG ON CARE"
-              items={shop.catalog.filter((p) => p.deal)}
-              onViewAll={hotDeals}
-            />
             <section className="retail-container care-editorial">
               <div className="care-editorial-image">
                 <img src={devices} alt="Home health monitoring essentials" loading="lazy" />
@@ -1134,16 +1043,55 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </section>
           </>
         )}
-        <section className="retail-container faq-section" id="help">
-          <div>
-            <span className="eyebrow">A LITTLE CLARITY</span>
-            <h2>How can we help?</h2>
-            <p>Good care starts with good answers.</p>
-            <a href={whatsapp()} target="_blank" rel="noreferrer">
-              Talk to our team
-            </a>
+        <section className="retail-container services-section" id="services">
+          <SectionHeading
+            eyebrow="MORE THAN A PHARMACY"
+            title="A little more care, every day."
+            action="Explore our services"
+            onAction={() => shop.openPanel("service")}
+          />
+          <div className="service-shortcuts">
+            {[
+              {
+                Icon: Stethoscope,
+                title: "Talk to a pharmacist",
+                action: () =>
+                  window.open(
+                    whatsapp("Hello ReliefPoint, I would like to speak to a pharmacist."),
+                    "_blank",
+                    "noopener,noreferrer",
+                  ),
+              },
+              { Icon: Globe2, title: "Shop for family", action: () => choose("All") },
+              { Icon: Activity, title: "Health checks", action: () => shop.openPanel("service") },
+              { Icon: HeartPulse, title: "ReliefPoints", action: () => shop.openPanel("loyalty") },
+              {
+                Icon: Syringe,
+                title: "Vaccination enquiries",
+                action: () => shop.openPanel("service"),
+              },
+              {
+                Icon: Upload,
+                title: "Prescription refill",
+                action: () => shop.openPanel("prescription"),
+              },
+            ].map(({ Icon, title, action }) => (
+              <button key={title} onClick={action}>
+                <span>
+                  <Icon size={24} />
+                </span>
+                <strong>{title}</strong>
+                <small>Find out more</small>
+              </button>
+            ))}
           </div>
-          <div>
+        </section>
+        <section className="retail-container faq-section" id="help">
+          <div className="faq-heading">
+            <h2>Frequently asked questions</h2>
+            <p>Answers to common questions about orders, prescriptions and delivery.</p>
+          </div>
+          <div className="faq-list">
             {[
               {
                 question: "How is my delivery fee calculated?",
@@ -1187,8 +1135,23 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           </a>
         </section>
       </main>
-      <HealthTipsSection />
+      <LatestHealthTip />
       <StoreReviews />
+      <section className="retail-container newsletter-section" aria-labelledby="newsletter-title">
+        <div className="newsletter-section-card">
+          <div className="newsletter-section-copy">
+            <span className="newsletter-section-icon" aria-hidden="true">
+              <Mail size={23} />
+            </span>
+            <span className="eyebrow">A NOTE FROM YOUR PHARMACY</span>
+            <h2 id="newsletter-title">ReliefPoint Health & Wellness Newsletter</h2>
+            <p>Sign up for our news and practical health tips.</p>
+          </div>
+          <div className="newsletter-section-form">
+            <NewsletterSignup />
+          </div>
+        </div>
+      </section>
       <footer className="retail-footer">
         <div className="retail-container footer-grid">
           <div>
@@ -1227,14 +1190,12 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           </div>
           <div>
             <h3>Care & services</h3>
-            {shop.settings.pcn_logo && (
-              <img
-                src={shop.settings.pcn_logo}
-                alt="Pharmacy Council of Nigeria"
-                className="mb-3 h-20 w-auto object-contain"
-                loading="lazy"
-              />
-            )}
+            <img
+              src={shop.settings.pcn_logo || "/pcn-logo.webp"}
+              alt="Pharmacists Council of Nigeria logo"
+              className="mb-3 h-20 w-auto rounded bg-white p-1 object-contain"
+              loading="lazy"
+            />
             <p className="text-sm">
               Pharm Chisom Onyejegbu
               <br />
@@ -1282,11 +1243,6 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
               Returns & support
             </a>
           </div>
-          <div className="footer-newsletter">
-            <h3>Health news by email</h3>
-            <p className="mb-3 text-sm">Get occasional pharmacy news and useful health updates.</p>
-            <NewsletterSignup compact />
-          </div>
         </div>
         <div className="retail-container footer-bottom">
           <span>© {new Date().getFullYear()} ReliefPoint Pharmacy. All rights reserved.</span>
@@ -1304,11 +1260,11 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
         }}
       >
         <DialogContent className="max-w-md rounded-2xl p-6 sm:p-7">
-          <DialogTitle className="text-xl font-bold text-brand">
-            Useful health updates, occasionally
+          <DialogTitle className="text-sm font-bold text-brand">
+            ReliefPoint Health & Wellness Newsletter
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-6">
-            Sign up for pharmacy news and practical health tips. Unsubscribe whenever you like.
+            Sign up for our news and practical health tips.
           </DialogDescription>
           <div className="mt-5">
             <NewsletterSignup compact onSubscribed={() => setNewsletterDone(true)} />
@@ -1443,53 +1399,5 @@ function RetailProductCard({ product: p }: { product: Product }) {
         )}
       </div>
     </article>
-  );
-}
-function ProductRail({
-  title,
-  eyebrow,
-  items,
-  onViewAll,
-}: {
-  title: string;
-  eyebrow: string;
-  items: Product[];
-  onViewAll: () => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  return (
-    <section className="retail-container rail-section">
-      <SectionHeading
-        title={title}
-        eyebrow={eyebrow}
-        action="View all products"
-        onAction={onViewAll}
-      />
-      <div className="rail-wrapper">
-        <div className="retail-product-rail" ref={ref}>
-          {items.map((p) => (
-            <RetailProductCard key={p.id} product={p} />
-          ))}
-        </div>
-        <div className="rail-controls">
-          <button
-            aria-label={`Previous ${title}`}
-            onClick={() =>
-              ref.current?.scrollBy({ left: -(ref.current.clientWidth * 0.8), behavior: "smooth" })
-            }
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <button
-            aria-label={`Next ${title}`}
-            onClick={() =>
-              ref.current?.scrollBy({ left: ref.current.clientWidth * 0.8, behavior: "smooth" })
-            }
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
-    </section>
   );
 }

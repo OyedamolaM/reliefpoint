@@ -72,6 +72,7 @@ type Commerce = {
   settings: PublicSettings;
   catalog: Product[];
   backendEnabled: boolean;
+  catalogUnavailable: boolean;
   mergeCatalog: (products: Product[]) => void;
   cart: CartItem[];
   count: number;
@@ -94,6 +95,7 @@ export function CommerceProvider({
   children,
   initialCatalog = products,
   backendEnabled = false,
+  catalogUnavailable = false,
   businessSettings = {},
   categoryNames = [],
   navigationCategories = [],
@@ -101,6 +103,7 @@ export function CommerceProvider({
   children: ReactNode;
   initialCatalog?: Product[];
   backendEnabled?: boolean;
+  catalogUnavailable?: boolean;
   businessSettings?: PublicSettings;
   categoryNames?: string[];
   navigationCategories?: {
@@ -417,6 +420,7 @@ export function CommerceProvider({
         settings: businessSettings,
         catalog,
         backendEnabled,
+        catalogUnavailable,
         mergeCatalog,
         cart,
         count,

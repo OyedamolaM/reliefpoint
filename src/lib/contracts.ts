@@ -119,6 +119,8 @@ export const checkoutSchema = z.object({
   zone_id: z.string().uuid(),
   channel: z.enum(["card", "bank_transfer", "ussd"]).default("card"),
   request_id: z.string().uuid(),
+  promo_code: z.string().trim().max(32).default(""),
+  points_to_redeem: z.number().int().min(0).max(1000000).default(0),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export type Quote = {
@@ -128,6 +130,11 @@ export type Quote = {
   total: number;
   prescription: boolean;
   eta: string;
+  promo_code?: string;
+  promo_discount?: number;
+  points_redeemed?: number;
+  points_balance?: number;
+  loyalty_discount?: number;
 };
 export type PublicSettings = {
   instagram_url?: string;

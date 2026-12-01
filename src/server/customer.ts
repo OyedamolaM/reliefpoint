@@ -228,6 +228,16 @@ export async function customerAction(ctx: Context, action: string, body: unknown
 export async function customerData(ctx: Context, kind: string, params: URLSearchParams) {
   const user = (await identity(ctx))!;
   const db = ctx.db;
+  if (kind === "loyalty") {
+    const [entries, program, total] = await Promise.all([
+      db.from("loyalty_ledger").select("id,points,reason,order_id,expires_at,created_at").eq("customer_id", user.id).order("created_at", { ascending: false }).limit(50),
+      db.from("loyalty_program").select("enabled").eq("id", true).single(),
+      db.rpc("customer_loyalty_balance", { p_customer: user.id }),
+    ]);
+    const ledger = requireDb(entries) as { points: number; expires_at: string | null }[];
+    const settings = requireDb(program) as { enabled: boolean };
+    return { enabled: settings.enabled, balance: Number(requireDb(total)), rows: ledger };
+  }
   if (kind === "orders") {
     const page = z.coerce
       .number()

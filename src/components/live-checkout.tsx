@@ -55,6 +55,8 @@ export function LiveCheckout({
   const prescriptionFileInput = useRef<HTMLInputElement>(null);
   const prescriptionCameraInput = useRef<HTMLInputElement>(null);
   const [channel, setChannel] = useState<CheckoutInput["channel"]>("card");
+  const [promoCode, setPromoCode] = useState("");
+  const [pointsToRedeem, setPointsToRedeem] = useState(0);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [order, setOrder] = useState<{
     id: string;
@@ -144,6 +146,16 @@ export function LiveCheckout({
     onReadyChange?.(false);
   }, [basketKey, contact, state, zone, file, selectedZone?.id]);
   useEffect(() => {
+    if (!quote || order) return;
+    let current = true;
+    const timer = window.setTimeout(() => {
+      void send<{ quote: Quote }>("checkout/quote", input())
+        .then((result) => { if (current) { setQuote(result.quote); setError(""); } })
+        .catch((issue: unknown) => { if (current) setError(notifyError(issue)); });
+    }, 300);
+    return () => { current = false; window.clearTimeout(timer); };
+  }, [promoCode, pointsToRedeem]);
+  useEffect(() => {
     onLockedChange?.(paymentStarted);
   }, [paymentStarted, onLockedChange]);
   const input = (): CheckoutInput => ({
@@ -152,6 +164,8 @@ export function LiveCheckout({
     zone_id: zone,
     channel,
     request_id: requestId.current,
+    promo_code: promoCode.trim(),
+    points_to_redeem: pointsToRedeem,
   });
   const fail = (issue: unknown) => setError(notifyError(issue));
   const clearFieldError = (field: string) =>
@@ -270,6 +284,8 @@ export function LiveCheckout({
         setQuote(result.quote);
         if (quote && result.quote.total !== quote.total) {
           toast.info("Your checkout total has changed. Please review it before paying.");
+          setPaymentStarted(false);
+          onLockedChange?.(false);
           return;
         }
       }
@@ -699,10 +715,25 @@ export function LiveCheckout({
               </label>
             ))}
           </fieldset>
+          <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+            <label className="block text-sm font-semibold">
+              Promotion code
+              <input className="commerce-input mt-2" disabled={paymentStarted} value={promoCode} onChange={(event) => setPromoCode(event.target.value.toUpperCase())} placeholder="Enter code" maxLength={32} />
+            </label>
+            {account.user ? (
+              <label className="block text-sm font-semibold">
+                Loyalty points to use
+                <input className="commerce-input mt-2" disabled={paymentStarted} type="number" min={0} max={1000000} step={1} value={pointsToRedeem || ""} onChange={(event) => setPointsToRedeem(Math.max(0, Math.min(1000000, Number(event.target.value) || 0)))} placeholder="0" />
+                <span className="mt-1 block text-xs font-normal text-slate-500">{quote?.points_balance ?? "Your"} points available. You can use either a promotion code or points for this order.</span>
+              </label>
+            ) : <p className="text-xs text-slate-500">Sign in to use loyalty points.</p>}
+          </div>
           {quote && (
             <dl className="space-y-3 rounded-xl bg-secondary p-4">
               {[
                 ["Subtotal", quote.subtotal],
+                ...(quote.promo_discount ? [[`Promotion${quote.promo_code ? ` (${quote.promo_code})` : ""}`, -quote.promo_discount] as [string, number]] : []),
+                ...(quote.loyalty_discount ? [[`Points used (${quote.points_redeemed ?? 0})`, -quote.loyalty_discount] as [string, number]] : []),
                 [pickup ? "Pickup" : "Delivery", quote.delivery],
                 ["Processing fee", quote.processing],
                 ["Total", quote.total],

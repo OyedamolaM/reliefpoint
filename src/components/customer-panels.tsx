@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Eye,
   EyeOff,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AuthForm } from "./account-page";
-import { send, notifyError } from "@/lib/api";
+import { api, send, notifyError } from "@/lib/api";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { useAccount } from "./auth-provider";
@@ -65,6 +66,8 @@ export function CustomerPanels({
         ) : panel === "service" ? (
           <ServicePanel />
         ) : panel === "loyalty" ? (
+          <LoyaltyPanel />
+          /*
           <>
             <HeartHandshake className="size-10 text-brand" />
             <DialogTitle className="text-2xl font-bold">Care that gives back.</DialogTitle>
@@ -84,12 +87,23 @@ export function CustomerPanels({
                 Ask about ReliefPoints
               </a>
             </Button>
-          </>
+          </> */
         ) : null}
       </DialogContent>
     </Dialog>
   );
 }
+function LoyaltyPanel() {
+  const account = useAccount();
+  const loyalty = useQuery({
+    queryKey: ["private", "loyalty", account.user?.id],
+    queryFn: () => api<{ enabled: boolean; balance: number; rows: { id: string; points: number; reason: string; created_at: string }[] }>("customer/loyalty"),
+    enabled: !!account.user,
+    retry: false,
+  });
+  return <div className="space-y-4"><HeartHandshake className="size-10 text-brand" /><DialogTitle className="text-2xl font-bold">Loyalty points</DialogTitle><DialogDescription>Earn points on eligible paid orders and use them for a discount.</DialogDescription>{!account.user ? <p className="rounded-xl bg-slate-50 p-4 text-sm">Sign in to see and use your points.</p> : loyalty.isLoading ? <p>Loading points…</p> : loyalty.error ? <p className="text-sm text-red-700">Your points could not be loaded. Please try again.</p> : <><div className="rounded-2xl bg-blue-50 p-5"><p className="text-sm text-slate-600">Available points</p><p className="text-3xl font-bold text-brand">{loyalty.data?.balance ?? 0}</p>{!loyalty.data?.enabled && <p className="mt-2 text-sm text-slate-600">The programme is currently paused.</p>}</div><h3 className="font-bold">Points activity</h3>{loyalty.data?.rows.length ? <ul className="max-h-64 divide-y overflow-y-auto rounded-xl border">{loyalty.data.rows.map((row) => <li key={row.id} className="flex justify-between gap-3 p-3 text-sm"><span>{row.reason}<span className="block text-xs text-slate-500">{new Date(row.created_at).toLocaleDateString()}</span></span><strong className={row.points > 0 ? "text-emerald-700" : "text-slate-700"}>{row.points > 0 ? "+" : ""}{row.points}</strong></li>)}</ul> : <p className="text-sm text-slate-500">No points activity yet.</p>}</>}</div>;
+}
+
 function AccountDialog({
   onClose,
   initialMode,

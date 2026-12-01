@@ -30,6 +30,8 @@ const permissions: Record<string, StaffRole[]> = {
   audit_log: ["owner", "admin"],
   notification_outbox: ["owner", "admin"],
   webhook_events: ["owner", "admin"],
+  promotions: ["owner", "admin"],
+  loyalty: ["owner", "admin"],
 };
 export async function createAdminOrder(ctx: Context, body: unknown) {
   const actor = await requireStaff(ctx, ["owner", "admin"]);
@@ -213,6 +215,17 @@ export async function adminList(
     .trim()
     .replace(/[%_\\,()]/g, "")
     .slice(0, 100);
+  if (resource === "promotions") {
+    const result = requireAdminData(ctx, resource, await ctx.db.from("promotion_campaigns").select("*").order("created_at", { ascending: false }).range(page * 24, page * 24 + 24));
+    return { rows: result.slice(0, 24), more: result.length > 24 };
+  }
+  if (resource === "loyalty") {
+    const [program, customers] = await Promise.all([
+      ctx.db.from("loyalty_program").select("*").eq("id", true).single(),
+      ctx.db.rpc("admin_customer_directory", { p_query: term, p_from: null, p_to: null, p_offset: 0 }),
+    ]);
+    return { rows: [{ ...(requireAdminData(ctx, resource, program) as Record<string, unknown>), customers: requireAdminData(ctx, resource, customers).rows ?? [] }], more: false };
+  }
   let range = { from: null as string | null, to: null as string | null };
   if (params.has("period")) {
     try {
@@ -535,6 +548,26 @@ export async function adminWrite(ctx: Context, resource: string, body: unknown) 
     ctx,
     resource === "blog_posts" ? ["owner", "admin", "editor"] : allowed,
   );
+  if (resource === "promotions") {
+    const input = z.object({ id: z.string().uuid().optional(), code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/), description: z.string().max(200).default(""), discount_type: z.enum(["percent", "fixed"]), discount_value: z.number().int().positive(), minimum_subtotal: z.number().int().nonnegative().default(0), maximum_discount: z.number().int().positive().nullable().default(null), usage_limit: z.number().int().positive().nullable().default(null), starts_at: z.string().datetime(), ends_at: z.string().datetime().nullable().default(null), active: z.boolean().default(false) }).parse(body);
+    if (input.discount_type === "percent" && input.discount_value > 10000) throw new AppError("PROMO_INVALID", "Percentage discounts must be 100% or less.");
+    const { id, ...fields } = input;
+    const saved = requireDb(await (id ? ctx.db.from("promotion_campaigns").update(fields).eq("id", id) : ctx.db.from("promotion_campaigns").insert({ ...fields, created_by: actor.id })).select("id").single());
+    await audit(ctx, actor.id, "promotion_saved", "promotion_campaigns", saved.id);
+    return { saved: true, id: saved.id };
+  }
+  if (resource === "loyalty") {
+    const input = z.object({ action: z.enum(["settings", "adjust"]), enabled: z.boolean().optional(), earn_spend_kobo: z.number().int().nonnegative().optional(), earn_points: z.number().int().nonnegative().optional(), redeem_points: z.number().int().nonnegative().optional(), redeem_value_kobo: z.number().int().nonnegative().optional(), max_redeem_percent: z.number().int().min(0).max(100).optional(), expiry_days: z.number().int().min(1).max(3650).nullable().optional(), customer_id: z.string().uuid().optional(), points: z.number().int().min(-1000000).max(1000000).optional(), reason: z.string().trim().max(250).optional(), request_id: z.string().uuid().optional() }).parse(body);
+    if (input.action === "settings") {
+      const settings = z.object({ enabled: z.boolean(), earn_spend_kobo: z.number().int().nonnegative(), earn_points: z.number().int().nonnegative(), redeem_points: z.number().int().nonnegative(), redeem_value_kobo: z.number().int().nonnegative(), max_redeem_percent: z.number().int().min(0).max(100), expiry_days: z.number().int().min(1).max(3650).nullable() }).parse(input);
+      checkDb(await ctx.db.from("loyalty_program").upsert({ id: true, ...settings, updated_at: new Date().toISOString() }));
+    } else {
+      if (!input.customer_id || !input.points || !input.reason || !input.request_id) throw new AppError("LOYALTY_ADJUSTMENT_INVALID", "Enter a customer, a non-zero points amount, and a reason.");
+      checkDb(await ctx.db.rpc("admin_adjust_loyalty", { p_actor: actor.id, p_customer: input.customer_id, p_points: input.points, p_reason: input.reason, p_request: input.request_id }));
+    }
+    await audit(ctx, actor.id, input.action === "settings" ? "loyalty_settings_updated" : "loyalty_adjusted", "loyalty_program", input.customer_id ?? "program");
+    return { saved: true };
+  }
   return writeAdminRecord(ctx, resource, body, actor);
 }
 

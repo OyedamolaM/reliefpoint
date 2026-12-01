@@ -152,6 +152,7 @@ function RootComponent() {
         <CommerceProvider
           initialCatalog={data.products}
           backendEnabled={data.configured}
+          catalogUnavailable={data.catalogUnavailable}
           businessSettings={data.settings}
           categoryNames={data.categories}
           navigationCategories={data.navigationCategories}

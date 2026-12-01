@@ -735,7 +735,7 @@ describe("pharmacy workspaces", () => {
   it("groups administration and keeps stock history and payments out of the main menu", async () => {
     render(<AdminPage />);
     const nav = screen.getByRole("navigation", { name: "Administration" });
-    expect(within(nav).getAllByRole("button")).toHaveLength(7);
+    expect(within(nav).getAllByRole("button")).toHaveLength(8);
     expect(within(nav).queryByText(/stock history|expiry|payments/i)).not.toBeInTheDocument();
     fireEvent.click(within(nav).getByRole("button", { name: "Orders" }));
     fireEvent.click(screen.getByRole("button", { name: "Pending payments" }));

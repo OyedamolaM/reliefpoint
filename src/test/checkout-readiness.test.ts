@@ -146,9 +146,12 @@ describe("checkout quote preflight", () => {
   it("uses server-calculated totals when test checkout is enabled", async () => {
     const { ctx, rpc } = setup(true);
     expect(await quoteCheckout(ctx, input)).toMatchObject({ quote: { total: 365533 } });
-    expect(rpc).toHaveBeenCalledWith("calculate_quote", {
+    expect(rpc).toHaveBeenCalledWith("quote_with_rewards", {
       p_items: input.items,
       p_zone: input.zone_id,
+      p_promo: "",
+      p_points: 0,
+      p_user: null,
     });
   });
 });

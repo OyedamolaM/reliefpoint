@@ -26,6 +26,7 @@ import { SiteShell } from "./site-shell";
 import { formatNaira } from "@/lib/commerce";
 import { OrderView } from "./order-page";
 import { AdminOrderForm } from "./admin-order-form";
+import { AdminRewards } from "./admin-rewards";
 import { policyDefaults } from "@/lib/business";
 import {
   LayoutDashboard,
@@ -63,6 +64,8 @@ const sections: { key: string; label: string; roles: StaffRole[] }[] = [
   { key: "webhook_events", label: "Payment events", roles: ["owner", "admin"] },
   { key: "staff_roles", label: "Staff access", roles: ["owner", "admin"] },
   { key: "settings", label: "Business & checkout", roles: ["owner", "admin"] },
+  { key: "promotions", label: "Promotions", roles: ["owner", "admin"] },
+  { key: "loyalty", label: "Loyalty points", roles: ["owner", "admin"] },
   { key: "audit_log", label: "Audit log", roles: ["owner", "admin"] },
 ];
 const workspaceGroups = [
@@ -80,6 +83,7 @@ const workspaceGroups = [
     icon: Users,
     resources: ["profiles", "contact_messages"],
   },
+  { key: "growth", label: "Promotions & rewards", icon: ShoppingBag, resources: ["promotions", "loyalty"] },
   { key: "delivery", label: "Delivery", icon: Truck, resources: ["shipping_zones"] },
   {
     key: "content",
@@ -302,6 +306,7 @@ export function AdminPage({
     "prescriptions",
     "refunds",
     "blog_posts",
+    "loyalty",
   ].includes(active);
   const enabled = !!user && hasMfaAccess(user) && accessible.some((s) => s.key === active);
   const activeDateFilter = dateFilteredSections.includes(active) ? listFilter : "period=all";
@@ -627,6 +632,8 @@ export function AdminPage({
                 )}
                 {data.isLoading ? (
                   <SectionLoading label="Loading records" />
+                ) : active === "promotions" || active === "loyalty" ? (
+                  <AdminRewards mode={active} rows={data.data?.rows ?? []} onSaved={refresh} />
                 ) : active === "settings" && data.data?.rows[0] ? (
                   <SettingsForm value={data.data.rows[0]} onSaved={refresh} />
                 ) : active === "profiles" ? (

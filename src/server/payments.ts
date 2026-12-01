@@ -70,7 +70,13 @@ export async function quoteCheckout(ctx: Context, input: unknown) {
   await assertCheckoutReady(ctx.db);
   return {
     quote: requireDb(
-      await ctx.db.rpc("calculate_quote", { p_items: data.items, p_zone: data.zone_id }),
+      await ctx.db.rpc("quote_with_rewards", {
+        p_items: data.items,
+        p_zone: data.zone_id,
+        p_promo: data.promo_code,
+        p_points: data.points_to_redeem,
+        p_user: (await identity(ctx, true))?.id ?? null,
+      }),
     ),
   };
 }
@@ -125,6 +131,11 @@ export async function beginCheckout(ctx: Context, input: unknown) {
       total: order.total,
       prescription: order.needs_prescription,
       eta: order.zone_snapshot.estimate,
+      promo_code: order.promo_code,
+      promo_discount: order.promo_discount,
+      points_redeemed: order.loyalty_points_redeemed,
+      loyalty_discount: order.loyalty_discount,
+      loyalty_eligible_kobo: order.loyalty_eligible_kobo,
     },
   };
 }

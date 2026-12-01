@@ -26,7 +26,9 @@ describe("retail storefront", () => {
       { timeout: 3500 },
     );
     expect(container.querySelectorAll(".retail-product-grid article")).toHaveLength(2);
-    fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "price-low" } });
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    fireEvent.change(within(screen.getByRole("dialog", { name: "Filter products" })).getByLabelText("Sort by"), { target: { value: "price-low" } });
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Filter products" })).getByRole("button", { name: "Apply filters" }));
     expect(container.querySelector(".retail-product-grid article h3")).toHaveTextContent(
       "CeraVe Hydrating Cleanser",
     );

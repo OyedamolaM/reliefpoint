@@ -68,9 +68,9 @@ export function NewsletterSignup({
           required
         />
         <span>
-          I agree to receive occasional pharmacy news and offers. I can unsubscribe at any time.{" "}
+          I agree to receive pharmacy news, health tips and offers in line with our{" "}
           <Link to="/privacy-policy" className="font-semibold text-brand underline">
-            Privacy policy
+            privacy policy
           </Link>
         </span>
       </label>
