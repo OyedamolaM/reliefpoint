@@ -250,3 +250,26 @@ it("emails a pickup collection code with a clear ready-for-pickup subject", asyn
   expect(mail.textContent).toContain("Your one-time collection code is 123456.");
   expect(mail.textContent).toContain("Ready for pickup");
 });
+
+it("formats newsletter campaigns with their message and unsubscribe link", async () => {
+  const { ctx } = context();
+  const mail = await prepareNotification(ctx, {
+    id,
+    email: "amina@example.com",
+    subject: "December health updates",
+    body: "Here are practical tips for staying well this month.\n\nUnsubscribe: https://pharmacy.example/api/newsletter/unsubscribe?token=secret",
+    kind: "newsletter_campaign",
+  });
+  expect(mail.subject).toBe("December health updates");
+  expect(mail.textContent).toContain("Here are practical tips for staying well this month.");
+  expect(mail.textContent).toContain(
+    "Unsubscribe: https://pharmacy.example/api/newsletter/unsubscribe?token=secret",
+  );
+  expect(mail.htmlContent).toContain(
+    "You are receiving this because you subscribed to ReliefPoint Pharmacy news.",
+  );
+  expect(mail.htmlContent).toContain(
+    "https://pharmacy.example/api/newsletter/unsubscribe?token=secret",
+  );
+  expect(mail.htmlContent).not.toContain("Unsubscribe: https://");
+});

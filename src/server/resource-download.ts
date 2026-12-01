@@ -7,12 +7,12 @@ import { createFreeResourcePdf } from "./free-resources";
 
 const requestSchema = z.object({
   resource: z.string().max(40),
+  name: z.string().trim().min(2).max(100),
   email: z.string().trim().email().max(180),
   phone: z
     .string()
     .trim()
     .regex(/^\+?[0-9 ()-]{7,30}$/),
-  consent: z.literal(true),
 });
 
 export async function downloadFreeResource(ctx: Context, body: unknown) {
@@ -27,9 +27,9 @@ export async function downloadFreeResource(ctx: Context, body: unknown) {
     await ctx.db
       .from("contact_messages")
       .insert({
-        name: "Free guide request",
+        name: input.name,
         email,
-        message: `Requested resource: ${resource.title}\nPhone: ${input.phone}\nFollow-up consent: Customer agreed to be contacted about this resource.`,
+        message: `Requested resource: ${resource.title}\nPhone: ${input.phone}`,
       })
       .select("id")
       .single(),
@@ -41,7 +41,7 @@ export async function downloadFreeResource(ctx: Context, body: unknown) {
         dedupe: `free-resource-lead:${lead.id}`,
         email: process.env["SUPPORT_EMAIL"] || "support@reliefpointpharmacy.com",
         subject: `Free guide requested: ${resource.title}`,
-        body: `A visitor requested “${resource.title}”. Email: ${email}. Phone: ${input.phone}. They agreed to follow-up about this resource. Find the request in Administration > Enquiries.`,
+        body: `${input.name} requested “${resource.title}”. Email: ${email}. Phone: ${input.phone}. Find the request in Administration > Enquiries.`,
       },
       {
         dedupe: `free-resource-email:${lead.id}`,

@@ -301,23 +301,65 @@ describe("staff-controlled product availability", () => {
 });
 
 describe("database migrations and pharmacy transactions", () => {
+  it("saves the updated pharmacy address in public business settings", async () => {
+    const result = await db.query<{ address: string }>(
+      "select public_data->>'address' as address from settings where id=true",
+    );
+    expect(result.rows[0]?.address).toBe("50 Kudirat Abiola Way, Oregun, Ikeja, Lagos, Nigeria");
+  });
+
   it("applies promo codes, redeems signed-in loyalty points, and awards points after payment", async () => {
     await db.exec("begin");
     try {
       await db.query("update products set in_stock=true,prescription=false where id=$1", [product]);
-      await db.query("update loyalty_program set enabled=true,earn_spend_kobo=10000,earn_points=1,redeem_points=100,redeem_value_kobo=10000,max_redeem_percent=25 where id=true");
-      await db.query("insert into loyalty_ledger(customer_id,points,reason) values($1,100,'Test grant')", [customer]);
-      await db.query(`insert into promotion_campaigns(code,description,discount_type,discount_value,active) values('SAVE10','Test promo','percent',1000,true)`);
-      const promo = (await db.query<{ q: any }>("select quote_with_rewards($1::jsonb,$2,'SAVE10',0,$3) q", [JSON.stringify(input(crypto.randomUUID()).items), zone, customer])).rows[0]!.q;
+      await db.query(
+        "update loyalty_program set enabled=true,earn_spend_kobo=10000,earn_points=1,redeem_points=100,redeem_value_kobo=10000,max_redeem_percent=25 where id=true",
+      );
+      await db.query(
+        "insert into loyalty_ledger(customer_id,points,reason) values($1,100,'Test grant')",
+        [customer],
+      );
+      await db.query(
+        `insert into promotion_campaigns(code,description,discount_type,discount_value,active) values('SAVE10','Test promo','percent',1000,true)`,
+      );
+      const promo = (
+        await db.query<{ q: any }>("select quote_with_rewards($1::jsonb,$2,'SAVE10',0,$3) q", [
+          JSON.stringify(input(crypto.randomUUID()).items),
+          zone,
+          customer,
+        ])
+      ).rows[0]!.q;
       expect(promo.promo_discount).toBe(24000);
       expect(promo.total).toBeLessThan(240000);
-      const points = (await db.query<{ q: any }>("select quote_with_rewards($1::jsonb,$2,'',20,$3) q", [JSON.stringify(input(crypto.randomUUID()).items), zone, customer])).rows[0]!.q;
-      expect(points).toMatchObject({ points_redeemed: 20, loyalty_discount: 2000, points_balance: 100 });
+      const points = (
+        await db.query<{ q: any }>("select quote_with_rewards($1::jsonb,$2,'',20,$3) q", [
+          JSON.stringify(input(crypto.randomUUID()).items),
+          zone,
+          customer,
+        ])
+      ).rows[0]!.q;
+      expect(points).toMatchObject({
+        points_redeemed: 20,
+        loyalty_discount: 2000,
+        points_balance: 100,
+      });
       const checkout = input(crypto.randomUUID());
       Object.assign(checkout, { points_to_redeem: 20 });
-      const order = (await db.query<{ o: any }>("select begin_checkout($1::jsonb,$2::uuid,'guest-hash',true) o", [JSON.stringify(checkout), customer])).rows[0]!.o;
-      await db.query("select settle_payment($1,$2,'NGN','loyalty-test',0,true)", [order.reference, order.total]);
-      const entries = (await db.query<{ points: number }>("select points from loyalty_ledger where order_id=$1", [order.id])).rows;
+      const order = (
+        await db.query<{ o: any }>(
+          "select begin_checkout($1::jsonb,$2::uuid,'guest-hash',true) o",
+          [JSON.stringify(checkout), customer],
+        )
+      ).rows[0]!.o;
+      await db.query("select settle_payment($1,$2,'NGN','loyalty-test',0,true)", [
+        order.reference,
+        order.total,
+      ]);
+      const entries = (
+        await db.query<{ points: number }>("select points from loyalty_ledger where order_id=$1", [
+          order.id,
+        ])
+      ).rows;
       expect(entries.some((entry) => entry.points === -20)).toBe(true);
       expect(entries.some((entry) => entry.points > 0)).toBe(true);
     } finally {

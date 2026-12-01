@@ -27,6 +27,7 @@ import { formatNaira } from "@/lib/commerce";
 import { OrderView } from "./order-page";
 import { AdminOrderForm } from "./admin-order-form";
 import { AdminRewards } from "./admin-rewards";
+import { AdminNewsletter } from "./admin-newsletter";
 import { policyDefaults } from "@/lib/business";
 import {
   LayoutDashboard,
@@ -66,6 +67,7 @@ const sections: { key: string; label: string; roles: StaffRole[] }[] = [
   { key: "settings", label: "Business & checkout", roles: ["owner", "admin"] },
   { key: "promotions", label: "Promotions", roles: ["owner", "admin"] },
   { key: "loyalty", label: "Loyalty points", roles: ["owner", "admin"] },
+  { key: "newsletter", label: "Newsletters", roles: ["owner", "admin"] },
   { key: "audit_log", label: "Audit log", roles: ["owner", "admin"] },
 ];
 const workspaceGroups = [
@@ -83,7 +85,12 @@ const workspaceGroups = [
     icon: Users,
     resources: ["profiles", "contact_messages"],
   },
-  { key: "growth", label: "Promotions & rewards", icon: ShoppingBag, resources: ["promotions", "loyalty"] },
+  {
+    key: "growth",
+    label: "Marketing & rewards",
+    icon: ShoppingBag,
+    resources: ["newsletter", "promotions", "loyalty"],
+  },
   { key: "delivery", label: "Delivery", icon: Truck, resources: ["shipping_zones"] },
   {
     key: "content",
@@ -317,7 +324,7 @@ export function AdminPage({
         `admin/${active === "pending_orders" ? "orders" : active}?page=${page}&q=${encodeURIComponent(query)}${active === "pending_orders" ? "&view=pending" : ""}${activeDateFilter === "period=all" ? "" : `&${activeDateFilter}`}`,
         orderReadOptions,
       ),
-    enabled: enabled && !selectedOrderId,
+    enabled: enabled && !selectedOrderId && active !== "newsletter",
     refetchInterval: group === "orders" ? orderRefreshInterval : false,
     refetchIntervalInBackground: false,
     retry: false,
@@ -632,6 +639,8 @@ export function AdminPage({
                 )}
                 {data.isLoading ? (
                   <SectionLoading label="Loading records" />
+                ) : active === "newsletter" ? (
+                  <AdminNewsletter userId={user.id} />
                 ) : active === "promotions" || active === "loyalty" ? (
                   <AdminRewards mode={active} rows={data.data?.rows ?? []} onSaved={refresh} />
                 ) : active === "settings" && data.data?.rows[0] ? (
@@ -1139,7 +1148,11 @@ export function AdminPage({
                                 src={prescriptionPreview.url}
                                 alt="Customer prescription"
                                 className="mx-auto max-h-[60dvh] max-w-full object-contain"
-                                onError={() => notifyError(new Error("The prescription image could not be displayed."))}
+                                onError={() =>
+                                  notifyError(
+                                    new Error("The prescription image could not be displayed."),
+                                  )
+                                }
                               />
                             ) : (
                               <iframe

@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
 import { BookOpen, ClipboardList, Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { freeResources, type FreeResourceId } from "@/lib/free-resources";
@@ -14,28 +13,28 @@ const resourceIcons = {
 
 export function FreeResources() {
   const [selected, setSelected] = useState<FreeResourceId | null>(null);
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const close = () => {
     setSelected(null);
+    setName("");
     setEmail("");
     setPhone("");
-    setConsent(false);
   };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || !consent) return;
+    if (!selected) return;
     setBusy(true);
     try {
       const response = await fetch("/api/resources/download", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resource: selected, email, phone, consent }),
+        body: JSON.stringify({ resource: selected, name, email, phone }),
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
@@ -87,13 +86,13 @@ export function FreeResources() {
             const Icon = resourceIcons[id];
             return (
               <article className="free-resource-card" key={id}>
-                <span className="free-resource-icon" aria-hidden="true">
-                  <Icon />
-                </span>
-                <div>
+                <div className="free-resource-heading">
+                  <span className="free-resource-icon" aria-hidden="true">
+                    <Icon />
+                  </span>
                   <h3>{resource.title}</h3>
-                  <p>{resource.description}</p>
                 </div>
+                <p>{resource.description}</p>
                 <Button
                   className="free-resource-action"
                   variant="outline"
@@ -115,9 +114,23 @@ export function FreeResources() {
             {selected ? freeResources[selected].title : "Get a free guide"}
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-6">
-            Enter your email and phone number to download the guide and receive a copy by email.
+            Enter your details to download the guide and receive a copy by email.
           </DialogDescription>
           <form className="mt-5 space-y-4" onSubmit={submit}>
+            <label className="block text-sm font-semibold">
+              Full name
+              <input
+                className="commerce-input mt-2"
+                type="text"
+                autoComplete="name"
+                minLength={2}
+                maxLength={100}
+                required
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Your full name"
+              />
+            </label>
             <label className="block text-sm font-semibold">
               Email address
               <input
@@ -146,24 +159,7 @@ export function FreeResources() {
                 placeholder="080 1234 5678"
               />
             </label>
-            <label className="flex items-start gap-2 text-xs leading-5 text-slate-600">
-              <input
-                className="mt-1"
-                type="checkbox"
-                checked={consent}
-                onChange={(event) => setConsent(event.target.checked)}
-                required
-              />
-              <span>
-                Email me this guide and allow ReliefPoint to contact me about this request. This
-                does not sign you up for marketing. See our{" "}
-                <Link to="/privacy-policy" className="font-semibold text-brand underline">
-                  privacy policy
-                </Link>
-                .
-              </span>
-            </label>
-            <Button type="submit" className="h-12 w-full" disabled={busy || !consent}>
+            <Button type="submit" className="h-12 w-full" disabled={busy}>
               {busy ? "Preparing your guide…" : "Download guide"}
             </Button>
           </form>

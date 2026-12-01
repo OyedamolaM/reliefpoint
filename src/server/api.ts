@@ -37,7 +37,12 @@ import {
 import { uploadTicket, finalizeUpload, paymentEvidenceLink } from "./uploads";
 import { runWorker } from "./worker";
 import { readBody } from "./body";
-import { confirmNewsletter, subscribeNewsletter } from "./newsletter";
+import {
+  confirmNewsletter,
+  newsletterAdminData,
+  queueNewsletterCampaign,
+  subscribeNewsletter,
+} from "./newsletter";
 import { downloadFreeResource } from "./resource-download";
 
 export async function handleApi(request: Request) {
@@ -202,6 +207,10 @@ export async function handleApi(request: Request) {
         result = await quoteAdminOrder(ctx, await body());
       } else if (path === "admin/manual-payment" && method === "POST") {
         result = await recordManualPayment(ctx, await body());
+      } else if (path === "admin/newsletter" && method === "GET") {
+        result = await newsletterAdminData(ctx);
+      } else if (path === "admin/newsletter/send" && method === "POST") {
+        result = await queueNewsletterCampaign(ctx, await body());
       } else if (path.startsWith("admin/payment-evidence/") && method === "GET") {
         result = await paymentEvidenceLink(ctx, path.slice("admin/payment-evidence/".length));
       } else if (/^admin\/prescriptions\/[0-9a-f-]+\/file$/i.test(path) && method === "GET") {

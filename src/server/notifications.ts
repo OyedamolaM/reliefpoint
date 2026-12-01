@@ -20,6 +20,7 @@ type Email = {
   trackingUrl?: string;
   receiptUrl?: string;
   actions?: [string, string][];
+  newsletter?: boolean;
   origin: string;
 };
 export function emailTemplate(email: Email) {
@@ -38,7 +39,7 @@ ${email.details?.length ? `<table width="100%" cellpadding="10" cellspacing="0" 
 <div style="padding:14px 0">${email.trackingUrl ? button("Track order", email.trackingUrl) : ""}${email.receiptUrl ? button("View receipt", email.receiptUrl) : ""}${email.actions?.map(([label, href]) => button(label, href)).join("") ?? ""}</div>
 ${email.trackingUrl ? '<p style="font-size:12px;line-height:1.6;color:#526584">These private links expire after 30 minutes. If a link expires, sign in or request a fresh link using your order reference and checkout email.</p>' : ""}
 <p style="font-size:14px;line-height:1.7">Need help? <a style="color:#173FC5" href="mailto:support@reliefpointpharmacy.com">support@reliefpointpharmacy.com</a><br>+234 706 589 9908</p></td></tr>
-<tr><td style="padding:20px 28px;background:#F3F6FA;font-size:12px;line-height:1.7;color:#526584">Relief Point Pharmacy<br>This is a service email about your account or purchase.<br><a href="${esc(email.origin)}/privacy-policy" style="color:#173FC5">Privacy policy</a></td></tr>
+<tr><td style="padding:20px 28px;background:#F3F6FA;font-size:12px;line-height:1.7;color:#526584">Relief Point Pharmacy<br>${email.newsletter ? "You are receiving this because you subscribed to ReliefPoint Pharmacy news." : "This is a service email about your account or purchase."}<br><a href="${esc(email.origin)}/privacy-policy" style="color:#173FC5">Privacy policy</a></td></tr>
 </table></td></tr></table></body></html>`;
   const textContent = [
     email.title,
@@ -90,6 +91,13 @@ export async function prepareNotification(ctx: Context, message: OutboxMessage) 
       ...(confirmation ? [["Confirm subscription", confirmation] as [string, string]] : []),
       ...(unsubscribe ? [["Unsubscribe", unsubscribe] as [string, string]] : []),
     ];
+  }
+  if (message.kind === "newsletter_campaign") {
+    const unsubscribe = message.body.match(/(?:^|\n)Unsubscribe:\s*(https?:\/\/\S+)/i)?.[1];
+    email.title = message.subject;
+    email.newsletter = true;
+    email.paragraphs = [message.body.replace(/\n\nUnsubscribe:\s*https?:\/\/\S+\s*$/i, "")];
+    email.actions = unsubscribe ? [["Unsubscribe", unsubscribe]] : [];
   }
   if (message.kind === "resource" && isFreeResourceId(message.body)) {
     const resource = freeResources[message.body];

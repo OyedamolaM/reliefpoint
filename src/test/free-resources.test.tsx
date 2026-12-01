@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("free resources", () => {
-  it("collects contact details and consent before downloading a PDF", async () => {
+  it("collects a full name and contact details before downloading a PDF", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(new Blob(["pdf"], { type: "application/pdf" }), {
         headers: { "Content-Type": "application/pdf" },
@@ -33,13 +33,15 @@ describe("free resources", () => {
 
     render(<FreeResources />);
     fireEvent.click(screen.getAllByRole("button", { name: "Get the free guide" })[0]!);
+    fireEvent.change(screen.getByLabelText("Full name"), {
+      target: { value: "Amina Yusuf" },
+    });
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "person@example.com" },
     });
     fireEvent.change(screen.getByLabelText("Phone number"), {
       target: { value: "+234 706 123 4567" },
     });
-    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Download guide" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
@@ -47,9 +49,9 @@ describe("free resources", () => {
     expect(request).toMatchObject({ method: "POST" });
     expect(JSON.parse(request.body as string)).toEqual({
       resource: "medicine-list",
+      name: "Amina Yusuf",
       email: "person@example.com",
       phone: "+234 706 123 4567",
-      consent: true,
     });
     expect(click).toHaveBeenCalledOnce();
     expect(URL.createObjectURL).toHaveBeenCalledOnce();

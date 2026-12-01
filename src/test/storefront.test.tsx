@@ -12,6 +12,23 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 describe("retail storefront", () => {
+  it("shows the pharmacy logo and one category section before products", () => {
+    const { container } = render(
+      <CommerceProvider>
+        <PharmacyStorefront design="flagship" />
+      </CommerceProvider>,
+    );
+    const categorySection = container.querySelector(".shop-category-section");
+    const productSection = container.querySelector("#shop");
+    expect(container.querySelector("header .retail-logo img")).toBeInTheDocument();
+    expect(categorySection).toHaveTextContent("Shop by category");
+    expect(
+      categorySection!.compareDocumentPosition(productSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(container.querySelector(".catalog-pills")).not.toBeInTheDocument();
+    fireEvent.click(within(categorySection as HTMLElement).getByRole("button", { name: "OTC" }));
+    expect(screen.getByRole("heading", { name: "OTC" })).toBeInTheDocument();
+  });
   it("searches, sorts and saves a product without repeated demo copy", async () => {
     const { container } = render(
       <CommerceProvider>
@@ -27,8 +44,15 @@ describe("retail storefront", () => {
     );
     expect(container.querySelectorAll(".retail-product-grid article")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
-    fireEvent.change(within(screen.getByRole("dialog", { name: "Filter products" })).getByLabelText("Sort by"), { target: { value: "price-low" } });
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Filter products" })).getByRole("button", { name: "Apply filters" }));
+    fireEvent.change(
+      within(screen.getByRole("dialog", { name: "Filter products" })).getByLabelText("Sort by"),
+      { target: { value: "price-low" } },
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Filter products" })).getByRole("button", {
+        name: "Apply filters",
+      }),
+    );
     expect(container.querySelector(".retail-product-grid article h3")).toHaveTextContent(
       "CeraVe Hydrating Cleanser",
     );
@@ -36,6 +60,34 @@ describe("retail storefront", () => {
     expect(localStorage.getItem(WISHLIST_STORAGE_KEY)).toContain("cleanser");
     fireEvent.click(screen.getByLabelText("Open wishlist, 1 items"));
     expect(screen.getByRole("dialog")).toHaveTextContent("CeraVe Hydrating Cleanser");
+  });
+  it("copies a direct product page link from the share control when native sharing is unavailable", async () => {
+    const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const shareDescriptor = Object.getOwnPropertyDescriptor(navigator, "share");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+    try {
+      render(
+        <CommerceProvider>
+          <PharmacyStorefront design="flagship" />
+        </CommerceProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Share CeraVe Hydrating Cleanser" }));
+      await waitFor(() =>
+        expect(writeText).toHaveBeenCalledWith(
+          expect.stringContaining("/products/cerave-hydrating-cleanser"),
+        ),
+      );
+    } finally {
+      if (clipboardDescriptor) Object.defineProperty(navigator, "clipboard", clipboardDescriptor);
+      else Reflect.deleteProperty(navigator, "clipboard");
+      if (shareDescriptor) Object.defineProperty(navigator, "share", shareDescriptor);
+      else Reflect.deleteProperty(navigator, "share");
+    }
   });
   it("opens accessible navigation and filters by a department", () => {
     render(
@@ -74,12 +126,30 @@ describe("retail storefront", () => {
         <PharmacyStorefront design="flagship" />
       </CommerceProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Shop medical devices" }));
+    expect(screen.getByRole("group", { name: "Medical device pictures" })).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /On Call glucose monitor\. Shop medical devices/ }),
+    );
     expect(screen.getByRole("heading", { name: "Medical Devices" })).toBeInTheDocument();
     expect(screen.getByText("Omron M2 BP Monitor")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back to featured" }));
-    fireEvent.click(screen.getByRole("button", { name: "Shop health drinks" }));
+    expect(screen.getByRole("group", { name: "Health drink pictures" })).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Wellman vitamin drink\. Shop health drinks/ }),
+    );
     expect(screen.getByRole("heading", { name: "Health Drinks" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to featured" }));
+    expect(screen.getByRole("group", { name: "Cosmetics pictures" })).toBeInTheDocument();
+    expect(
+      document
+        .querySelector(".health-drinks-feature")!
+        .compareDocumentPosition(document.querySelector(".cosmetics-feature")!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /CeraVe Moisturizing Cream\. Shop cosmetics/ }),
+    );
+    expect(screen.getByRole("heading", { name: "Cosmetics" })).toBeInTheDocument();
   });
   it("opens filters in a modal on mobile and keeps selections after applying", () => {
     const originalWidth = window.innerWidth;

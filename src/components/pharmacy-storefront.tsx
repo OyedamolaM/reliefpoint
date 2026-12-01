@@ -1,4 +1,4 @@
-import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+﻿import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { SectionLoading } from "./section-loading";
 import { SocialLinks } from "./social-links";
 import { ProductPurchase } from "./product-purchase";
@@ -25,6 +25,7 @@ import {
   PackageSearch,
   Pill,
   Search,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
@@ -35,6 +36,7 @@ import {
   Upload,
   UserRound,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
@@ -51,41 +53,56 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { openCookieSettings, useCookiePreferences } from "@/lib/cookie-preferences";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ProductVisual } from "@/components/product-visual";
-import {
-  categories,
-  filterProducts,
-  formatNaira,
-  products,
-  whatsapp,
-  type Product,
-} from "@/lib/commerce";
+import { filterProducts, formatNaira, products, whatsapp, type Product } from "@/lib/commerce";
+import { slugify } from "@/lib/contracts";
+import { toast } from "sonner";
 import hero from "@/assets/pharmacy-hero.webp";
 import supplements from "@/assets/pharmacy-supplements.webp";
 import skincare from "@/assets/pharmacy-skincare.webp";
-import devices from "@/assets/pharmacy-health-devices.webp";
+import reliefPointLogo from "@/assets/reliefpoint-logo.png";
 
 export type StoreDesign = "flagship" | "marketplace" | "studio";
-const slides = [
+const categoryIcons: [string, LucideIcon][] = [
+  ["prescription", ClipboardPlus],
+  ["otc", Pill],
+  ["vitamin", HeartPulse],
+  ["cosmetic", Heart],
+  ["mother", HeartHandshake],
+  ["device", Activity],
+  ["drink", CupSoda],
+  ["personal", Sparkles],
+  ["oral", ShieldCheck],
+  ["first aid", Stethoscope],
+];
+function CategoryIcon({ category }: { category: string }) {
+  const Icon = categoryIcons.find(([key]) => category.toLowerCase().includes(key))?.[1] ?? Pill;
+  return <Icon size={26} strokeWidth={1.8} />;
+}
+const slides: {
+  title: string;
+  text: string;
+  image: string;
+  category: string;
+  button: string;
+  label?: string;
+}[] = [
   {
-    label: "YOUR HEALTH. OUR EVERYDAY PRIORITY.",
-    title: "Everyday health.\nExtraordinary care.",
-    text: "From pharmacy essentials to a little self-care. Find what you need, with a caring team by your side.",
+    title: "Better Care.\nBetter Relief.",
+    text: "Your one-stop pharmacy for health and wellness essentials.",
     image: hero,
     category: "All",
     button: "Shop health essentials",
   },
   {
-    label: "COSMETICS & EVERYDAY CARE",
-    title: "Cosmetics for your\neveryday routine.",
-    text: "Explore beauty and skincare favourites selected for your everyday care.",
+    title: "Shop Quality \nCosmetics here.",
+    text: "Explore beauty and skincare collections selected for you..",
     image: skincare,
     category: "Cosmetics",
     button: "Shop cosmetics",
   },
   {
-    label: "SMALL HABITS. BETTER DAYS.",
-    title: "Make room for\nyour wellbeing.",
-    text: "Discover vitamins, supplements and daily essentials for your wellness routine.",
+    title: "Premium Supplements\nAnd Vitamins.",
+    text: "Supplements and daily essentials for yourself and your family.",
     image: supplements,
     category: "Vitamins",
     button: "Shop vitamins & supplements",
@@ -188,6 +205,15 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
   };
   const [slide, setSlide] = useState(design === "studio" ? 2 : 0);
   const activeSlide = slides[slide] ?? slides[0]!;
+  useEffect(() => {
+    if (slides.length < 2) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        setSlide((current) => (current + 1) % slides.length);
+      }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
   const navigationGroups = shop.navigationCategories.length
     ? [...new Set(shop.navigationCategories.map((item) => item.group))].map((title) => ({
         title,
@@ -479,7 +505,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           </button>
           <a href="#top" className="retail-logo" aria-label="ReliefPoint Pharmacy home">
             <span className="logo-symbol">
-              <PlusMark />
+              <img src={reliefPointLogo} alt="" />
             </span>
             <span>
               ReliefPoint<small>PHARMACY & WELLNESS</small>
@@ -778,7 +804,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                     aria-label={`Show ${s.button}`}
                     aria-current={slide === i ? "true" : undefined}
                     className={slide === i ? "active" : ""}
-                    key={s.label}
+                    key={s.button}
                     onClick={() => setSlide(i)}
                   />
                 ))}
@@ -800,6 +826,34 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </div>
           </div>
         </section>
+        {!filtering && (
+          <section className="shop-category-section" aria-labelledby="shop-category-title">
+            <div className="retail-container">
+              <div className="shop-category-heading">
+                <h2 id="shop-category-title">Shop by category</h2>
+                <p>Find what you need from our health and wellness categories.</p>
+              </div>
+              <div className="shop-category-grid">
+                {shop.categories.map((item, index) => (
+                  <button
+                    type="button"
+                    className="shop-category-item"
+                    key={item}
+                    onClick={() => choose(item)}
+                  >
+                    <span
+                      className={`shop-category-icon shop-category-tone-${index % 3}`}
+                      aria-hidden="true"
+                    >
+                      <CategoryIcon category={item} />
+                    </span>
+                    <span>{item}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
         <section className="retail-container catalog-section" id="shop">
           <SectionHeading
             eyebrow="YOUR HEALTH, WELL STOCKED"
@@ -819,30 +873,6 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             }}
           />
           <div className="catalog-toolbar">
-            <div className="catalog-pills">
-              {[
-                "All",
-                "Vitamins",
-                "Cosmetics",
-                "OTC",
-                "Mother & Child",
-                "Medical Devices",
-                "Health Drinks",
-              ].map((c) => (
-                <button
-                  key={c}
-                  aria-pressed={category === c}
-                  className={category === c ? "selected" : ""}
-                  onClick={() => {
-                    setCategory(c);
-                    setShowAll(c !== "All");
-                    setDealsOnly(false);
-                  }}
-                >
-                  {c === "All" ? "All essentials" : c}
-                </button>
-              ))}
-            </div>
             <button
               className="filter-toggle"
               type="button"
@@ -928,58 +958,104 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </div>
           ) : null}
           {(page > 0 || hasMore) && (
-            <div className="mt-6 flex justify-center gap-6">
-              <button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+            <nav className="catalog-pagination" aria-label="Product pages">
+              <button
+                type="button"
+                aria-label="Previous product page"
+                disabled={page === 0 || searching}
+                onClick={() => setPage((current) => Math.max(0, current - 1))}
+              >
                 Previous
               </button>
-              <span>Page {page + 1}</span>
-              <button disabled={!hasMore} onClick={() => setPage((p) => p + 1)}>
+              <span aria-current="page">
+                Page {page + 1}
+                {filtered.length > 0 && (
+                  <small>
+                    {page * 20 + 1}–{page * 20 + filtered.length}
+                  </small>
+                )}
+              </span>
+              <button
+                type="button"
+                aria-label="Next product page"
+                disabled={!hasMore || searching}
+                onClick={() => setPage((current) => current + 1)}
+              >
                 Next
               </button>
-            </div>
+            </nav>
           )}
         </section>
         {!filtering && (
           <>
-            <section
-              className="retail-container care-editorial device-feature"
-              aria-labelledby="device-feature-title"
-            >
-              <div className="care-editorial-image">
-                <img
-                  src={devices}
-                  alt="Blood pressure monitor, thermometer and other home health devices"
-                  loading="lazy"
+            <div className="retail-container category-showcase-grid">
+              <div className="category-showcase-card">
+                <StorefrontPhotoCarousel
+                  id="device-photo-rail"
+                  label="Medical device pictures"
+                  category="Medical Devices"
+                  slides={devicePhotoSlides}
+                  onChoose={choose}
                 />
+                <section
+                  className="retail-container care-editorial device-feature"
+                  aria-labelledby="device-feature-title"
+                >
+                  <div>
+                    <span className="eyebrow">CHECK IN ON YOUR HEALTH</span>
+                    <h2 id="device-feature-title">Medical Devices Collections</h2>
+                    <p>Browse our collection of medical devices for your vitals</p>
+                    <Button className="h-12 px-5" onClick={() => choose("Medical Devices")}>
+                      Shop medical devices
+                    </Button>
+                  </div>
+                </section>
               </div>
-              <div>
-                <span className="eyebrow">CHECK IN ON YOUR HEALTH</span>
-                <h2 id="device-feature-title">Everyday health devices, all in one place.</h2>
-                <p>
-                  Shop blood pressure monitors, thermometers and other useful devices for home
-                  health checks.
-                </p>
-                <Button className="h-12 px-5" onClick={() => choose("Medical Devices")}>
-                  Shop medical devices
-                </Button>
+              <div className="category-showcase-card">
+                <StorefrontPhotoCarousel
+                  id="health-drinks-photo-rail"
+                  label="Health drink pictures"
+                  category="Health Drinks"
+                  slides={healthDrinkPhotoSlides}
+                  onChoose={choose}
+                />
+                <section
+                  className="retail-container health-drinks-feature"
+                  aria-labelledby="health-drinks-title"
+                >
+                  <div>
+                    <span className="eyebrow">HEALTH DRINKS</span>
+                    <h2 id="health-drinks-title">Health drinks for your daily routine.</h2>
+                    <p>Browse our collection of healthy drinks</p>
+                    <Button className="h-12 px-5" onClick={() => choose("Health Drinks")}>
+                      Shop health drinks
+                    </Button>
+                  </div>
+                </section>
               </div>
-            </section>
-            <section
-              className="retail-container health-drinks-feature"
-              aria-labelledby="health-drinks-title"
-            >
-              <div className="health-drinks-icon" aria-hidden="true">
-                <CupSoda />
+              <div className="category-showcase-card">
+                <StorefrontPhotoCarousel
+                  id="cosmetics-photo-rail"
+                  label="Cosmetics pictures"
+                  category="Cosmetics"
+                  slides={cosmeticsShowcaseSlides}
+                  onChoose={choose}
+                />
+                <section
+                  className="retail-container cosmetics-feature"
+                  aria-labelledby="cosmetics-feature-title"
+                >
+                  <div>
+                    <span className="eyebrow">COSMETICS & EVERYDAY CARE</span>
+                    <h2 id="cosmetics-feature-title">Everyday beauty. A little more care.</h2>
+                    <p>Explore familiar skincare brands and find your next everyday favourite.</p>
+                    <Button className="h-12 px-5" onClick={() => choose("Cosmetics")}>
+                      Shop cosmetics
+                    </Button>
+                  </div>
+                </section>
               </div>
-              <div>
-                <span className="eyebrow">NOURISH YOUR EVERYDAY</span>
-                <h2 id="health-drinks-title">Health drinks and nutrition.</h2>
-                <p>Explore nourishing drinks and nutrition products for your daily routine.</p>
-              </div>
-              <Button className="h-12 px-5" onClick={() => choose("Health Drinks")}>
-                Shop health drinks
-              </Button>
-            </section>
+            </div>
           </>
         )}
         {!filtering && (
@@ -994,11 +1070,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
               <span className="text-xs font-bold uppercase tracking-widest">
                 REFILLS MADE SIMPLE
               </span>
-              <strong>
-                Have a prescription?
-                <br />
-                Let's take care of it.
-              </strong>
+              <strong>Have a prescription? Let's take care of it.</strong>
               <span className="service-card-link">
                 Upload prescription
                 <Upload size={15} />
@@ -1012,10 +1084,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                 <Stethoscope />
               </span>
               <span className="text-xs font-bold uppercase tracking-widest">HERE FOR YOU</span>
-              <strong>
-                A little advice.
-                <br />A lot of reassurance.
-              </strong>
+              <strong>A little advice. A lot of reassurance.</strong>
               <span className="service-card-link">
                 Speak to our team
                 <HeartHandshake size={15} />
@@ -1068,41 +1137,17 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
         </section>
         {!filtering && (
           <>
-            <section className="deal-banner">
-              <div className="retail-container">
-                <div>
-                  <span className="text-xs font-bold tracking-widest">
-                    COSMETICS & EVERYDAY CARE
-                  </span>
-                  <h2>
-                    Everyday beauty.
-                    <br />A little more care.
-                  </h2>
-                  <p>Find skincare and beauty products for your everyday routine.</p>
-                  <Button
-                    className="mt-5 bg-brand text-white hover:bg-brand/90"
-                    onClick={() => choose("Cosmetics")}
-                  >
-                    Shop cosmetics
-                  </Button>
-                </div>
-                <img src={skincare} alt="Cosmetics, skincare and beauty products" loading="lazy" />
-              </div>
-            </section>
             <section className="retail-container care-editorial">
-              <div className="care-editorial-image care-editorial-help-icon">
-                <MessageCircle aria-hidden="true" />
+              <div className="care-editorial-image care-editorial-pharmacist">
+                <img
+                  src="https://images.pexels.com/photos/13119976/pexels-photo-13119976.jpeg?auto=compress&cs=tinysrgb&w=1600"
+                  alt="A pharmacist in a white lab coat organizing medicines in a modern pharmacy"
+                  loading="lazy"
+                />
               </div>
               <div>
-                <span className="eyebrow">FEEL BETTER INFORMED</span>
-                <h2>
-                  Your health questions.
-                  <br />A human on the other side.
-                </h2>
-                <p>
-                  Questions about a medicine? Need help finding the right everyday essential? Start
-                  a conversation with our pharmacy team.
-                </p>
+                <h2>Talk to a pharmacist</h2>
+                <p>Questions about medicine? We’re here to help.</p>
                 <a
                   className="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3.5 text-sm font-bold text-white"
                   href={whatsapp(
@@ -1173,12 +1218,12 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
       <section className="retail-container newsletter-section" aria-labelledby="newsletter-title">
         <div className="newsletter-section-card">
           <div className="newsletter-section-copy">
-            <span className="newsletter-section-icon" aria-hidden="true">
-              <Mail size={23} />
-            </span>
-            <span className="eyebrow">A NOTE FROM YOUR PHARMACY</span>
-            <h2 id="newsletter-title">ReliefPoint Health & Wellness Newsletter</h2>
-            <p>Sign up for our news and practical health tips.</p>
+            <div className="newsletter-section-title">
+              <span className="newsletter-section-icon" aria-hidden="true">
+                <Mail size={23} />
+              </span>
+              <h2 id="newsletter-title">ReliefPoint Health & Wellness Newsletter</h2>
+            </div>
           </div>
           <div className="newsletter-section-form">
             <NewsletterSignup />
@@ -1190,7 +1235,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           <div>
             <a href="#top" className="retail-logo">
               <span className="logo-symbol">
-                <PlusMark />
+                <img src={reliefPointLogo} alt="" />
               </span>
               <span>
                 ReliefPoint<small>PHARMACY & WELLNESS</small>
@@ -1353,20 +1398,6 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
     </div>
   );
 }
-function PlusMark() {
-  return (
-    <svg viewBox="0 0 32 32" width="27" height="27" fill="none" aria-hidden="true">
-      <path d="M12 3h8v9h9v8h-9v9h-8v-9H3v-8h9V3Z" fill="currentColor" />
-      <path
-        d="m13 17 3 3 6-7"
-        stroke="var(--brand-ink)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 function SectionHeading({
   eyebrow,
   title,
@@ -1388,9 +1419,169 @@ function SectionHeading({
     </div>
   );
 }
+function StorefrontPhotoCarousel({
+  id,
+  label,
+  category,
+  slides,
+  onChoose,
+}: {
+  id: string;
+  label: string;
+  category: string;
+  slides: { name: string; image: string }[];
+  onChoose: (category: string) => void;
+}) {
+  const scroll = (direction: -1 | 1) => {
+    const rail = document.getElementById(id);
+    if (!rail || slides.length === 0) return;
+    const width = rail.clientWidth || 300;
+    const current = Math.round(rail.scrollLeft / width);
+    const next = (current + direction + slides.length) % slides.length;
+    rail.scrollTo({ left: next * width, behavior: "smooth" });
+  };
+  useEffect(() => {
+    if (slides.length < 2) return;
+    const timer = window.setInterval(() => {
+      const rail = document.getElementById(id);
+      if (!rail) return;
+      const width = rail.clientWidth || 300;
+      const current = Math.round(rail.scrollLeft / width);
+      const next = (current + 1) % slides.length;
+      rail.scrollTo({ left: next * width, behavior: "smooth" });
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [id, slides.length]);
+  return (
+    <section className="retail-container storefront-photo-carousel" aria-label={label}>
+      <div className="storefront-photo-controls">
+        <button
+          type="button"
+          aria-label={`Previous ${category.toLowerCase()} picture`}
+          onClick={() => scroll(-1)}
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <button
+          type="button"
+          aria-label={`Next ${category.toLowerCase()} picture`}
+          onClick={() => scroll(1)}
+        >
+          <ChevronRight size={18} />
+        </button>
+      </div>
+      <div
+        className="storefront-photo-rail"
+        id={id}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={label}
+      >
+        {slides.map((slide, index) => (
+          <button
+            className="storefront-photo-slide"
+            key={slide.name}
+            type="button"
+            aria-label={`Picture ${index + 1} of ${slides.length}: ${slide.name}. Shop ${category.toLowerCase()}.`}
+            onClick={() => onChoose(category)}
+          >
+            <img src={slide.image} alt={slide.name} loading="lazy" />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+const devicePhotoSlides = [
+  {
+    name: "Omron Bronze blood pressure monitor",
+    image:
+      "https://omronhealthcare.com/images/fit%3Dcrop-50-50%2Cfm%3Djpg%2Ch%3D1600%2Cw%3D1600/products/bp5150-hero-1200x1200.jpg?signature=d635e66c24e1e23236098026fb7fbd725001bec521f4da675212190947d181db",
+  },
+  {
+    name: "Omron 3 Series blood pressure monitor",
+    image:
+      "https://omronhealthcare.com/images/fit%3Dcrop-50-50%2Cfm%3Djpg%2Ch%3D1600%2Cw%3D1600/products/bp7150-hero-badge-2000x2000_v2.jpg?signature=9d8547cfbec6044c9e96a8ba0353caad4daa82748f513b29f473229f0e9f45e0",
+  },
+  {
+    name: "On Call glucose monitor",
+    image: "https://www.uroody.com/cdn/shop/files/104425-18433450_result.jpg?v=1770048648",
+  },
+  {
+    name: "Accu-Chek glucose monitor",
+    image:
+      "https://eshop.accu-chek.com/dw/image/v2/BLDJ_PRD/on/demandware.static/-/Sites-roche-master-catalog/default/dwea3bc03f/products/08133131006_Product_BG.png",
+  },
+  {
+    name: "Finetest glucose monitor",
+    image: "https://www.osanghc.com/files/product/2025/06/4b58276d-d2a2-433a-ae3c-15307e9acd28.jpg",
+  },
+];
+const healthDrinkPhotoSlides = [
+  {
+    name: "Wellman vitamin drink",
+    image: "https://www.vitabioticsnigeria.com/wp-content/uploads/2025/05/Pack-Images-48.png",
+  },
+  {
+    name: "Daravit health drink",
+    image:
+      "https://www.daravit.com/wp-content/uploads/2021/12/Daravit_Health_Drink_Can-removebg-preview.png",
+  },
+  {
+    name: "Ensure Original nutrition drink",
+    image:
+      "https://www.ensure.com/content/dam/an/ensure-com/nutrition-products/product-comparsion/ensure-original-updated.jpg",
+  },
+  {
+    name: "Ensure Plus nutrition drink",
+    image:
+      "https://www.ensure.com/content/dam/an/ensure-com/nutrition-products/product-comparsion/25-0806101-img-ensure-plus-product-comparison%402x.png",
+  },
+  {
+    name: "Ensure Complete nutrition drink",
+    image:
+      "https://www.ensure.com/content/dam/an/ensure-com/nutrition-products/product-comparsion/ENS_24-0001980_img-ensure-complete-product-comparison.jpg",
+  },
+];
+const cosmeticsShowcaseSlides = [
+  {
+    name: "CeraVe Moisturizing Cream",
+    image: "https://media.ulta.com/i/ulta/2541604?fmt=auto&h=800&w=800",
+  },
+  {
+    name: "Sebamed Clear Face Care Gel",
+    image:
+      "https://www.sebamed.co.uk/cdn/shop/files/Sebamed-Clear-Face-Care-Gel-50ml_1200x.jpg?v=1782890843",
+  },
+  {
+    name: "Neutrogena Hydro Boost Water Gel",
+    image:
+      "https://images.ctfassets.net/hziwb47cmkp3/66zVrHkxMIr4oKqBJvpAVn/32b16cc3af870088fe8a7ac12d681ea6/Neutrogena__Hydro_Boost_Hyaluronic_Acid_Moisturizer_SPF_50.JPEG",
+  },
+];
 function RetailProductCard({ product: p }: { product: Product }) {
   const shop = useCommerce();
   const saved = shop.wishlist.includes(p.id);
+  const shareProduct = async () => {
+    const url = new URL(`/products/${p.slug ?? slugify(p.name)}`, window.location.origin).href;
+    const shareData = { title: p.name, text: `${p.name} at ReliefPoint Pharmacy`, url };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          toast.error("Could not share this product. Please try again.");
+        }
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Product link copied.");
+    } catch {
+      toast.error("Could not copy the product link. Please open the product and copy its address.");
+    }
+  };
   return (
     <article className="retail-product-card">
       <div className="product-image-area">
@@ -1413,6 +1604,14 @@ function RetailProductCard({ product: p }: { product: Product }) {
           aria-pressed={saved}
         >
           <Heart size={17} fill={saved ? "currentColor" : "none"} />
+        </button>
+        <button
+          className="share-product"
+          onClick={() => void shareProduct()}
+          aria-label={`Share ${p.name}`}
+          title="Share product"
+        >
+          <Share2 size={16} />
         </button>
       </div>
       <div className="product-card-content">

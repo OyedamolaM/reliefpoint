@@ -26,7 +26,7 @@ export function LatestHealthTip() {
       <div className="latest-tip-heading">
         <div>
           <span className="eyebrow">FROM OUR PHARMACY TEAM</span>
-          <h2 id="latest-tip-title">The latest health tip</h2>
+          <h2 id="latest-tip-title">Our Latest Health Tip</h2>
         </div>
         <Button asChild variant="outline" className="latest-tip-all-button">
           <Link to="/health-tips">View all health tips</Link>
