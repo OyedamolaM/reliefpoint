@@ -59,7 +59,6 @@ import { toast } from "sonner";
 import hero from "@/assets/pharmacy-hero.webp";
 import supplements from "@/assets/pharmacy-supplements.webp";
 import skincare from "@/assets/pharmacy-skincare.webp";
-import reliefPointLogo from "@/assets/reliefpoint-logo.png";
 
 export type StoreDesign = "flagship" | "marketplace" | "studio";
 export type CatalogRequest = {
@@ -96,10 +95,10 @@ export function StoreHeader() {
           </button>
           <Link to="/" className="retail-logo min-w-0" aria-label="ReliefPoint Pharmacy home">
             <span className="logo-symbol">
-              <img src={reliefPointLogo} alt="" />
+              <img src="/reliefpoint-icon-blue.svg" alt="" />
             </span>
             <span>
-              ReliefPoint<small>PHARMACY &amp; WELLNESS</small>
+              ReliefPoint<small>Pharmacy &amp; everyday care</small>
             </span>
           </Link>
           <nav
@@ -155,10 +154,10 @@ export function StoreHeader() {
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <Link to="/" onClick={closeMenu} className="retail-logo">
               <span className="logo-symbol">
-                <img src={reliefPointLogo} alt="" />
+                <img src="/reliefpoint-icon-blue.svg" alt="" />
               </span>
               <span>
-                ReliefPoint<small>PHARMACY &amp; WELLNESS</small>
+                ReliefPoint<small>Pharmacy &amp; everyday care</small>
               </span>
             </Link>
             <button
@@ -584,6 +583,10 @@ export function PharmacyStorefront({
     categoriesOpenScrollY.current = window.scrollY;
     setCategoriesExpanded(true);
   };
+  const changeProductPage = (nextPage: number) => {
+    setPage(nextPage);
+    document.getElementById("shop")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const filterControls = (
     <div className="filter-panel">
       <label>
@@ -758,10 +761,10 @@ export function PharmacyStorefront({
           </button>
           <a href="#top" className="retail-logo" aria-label="ReliefPoint Pharmacy home">
             <span className="logo-symbol">
-              <img src={reliefPointLogo} alt="" />
+              <img src="/reliefpoint-icon-blue.svg" alt="" />
             </span>
             <span>
-              ReliefPoint<small>PHARMACY & WELLNESS</small>
+              ReliefPoint<small>Pharmacy &amp; everyday care</small>
             </span>
           </a>
           <div className="desktop-search">{searchForm("desktop-store-search")}</div>
@@ -1128,8 +1131,8 @@ export function PharmacyStorefront({
                 <h2 id="shop-category-title">Shop by category</h2>
                 <p>Find what you need from our health and wellness categories.</p>
               </div>
-              <div className="shop-category-grid">
-                {shop.categories.slice(0, categoriesExpanded ? undefined : 6).map((item, index) => (
+              <div className={`shop-category-grid${categoriesExpanded ? " is-expanded" : ""}`}>
+                {shop.categories.slice(0, categoriesExpanded ? undefined : 10).map((item, index) => (
                   <button
                     type="button"
                     className="shop-category-item"
@@ -1146,10 +1149,25 @@ export function PharmacyStorefront({
                   </button>
                 ))}
               </div>
-              {shop.categories.length > 6 && (
+              {(categoriesExpanded || shop.categories.length > 10) && (
                 <button
                   type="button"
-                  className="shop-category-more"
+                  className="shop-category-more shop-category-more--desktop"
+                  aria-expanded={categoriesExpanded}
+                  onClick={toggleCategories}
+                >
+                  {categoriesExpanded ? "Show less" : "More categories"}
+                  <ChevronDown
+                    size={16}
+                    className={categoriesExpanded ? "rotate-180" : undefined}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+              {(categoriesExpanded || shop.categories.length > 6) && (
+                <button
+                  type="button"
+                  className="shop-category-more shop-category-more--mobile"
                   aria-expanded={categoriesExpanded}
                   onClick={toggleCategories}
                 >
@@ -1276,7 +1294,7 @@ export function PharmacyStorefront({
                 type="button"
                 aria-label="Previous product page"
                 disabled={page === 0 || searching}
-                onClick={() => setPage((current) => Math.max(0, current - 1))}
+                onClick={() => changeProductPage(Math.max(0, page - 1))}
               >
                 Previous
               </button>
@@ -1292,7 +1310,7 @@ export function PharmacyStorefront({
                 type="button"
                 aria-label="Next product page"
                 disabled={!hasMore || searching}
-                onClick={() => setPage((current) => current + 1)}
+                onClick={() => changeProductPage(page + 1)}
               >
                 Next
               </button>
@@ -1591,10 +1609,10 @@ export function PharmacyStorefront({
           <div>
             <a href="#top" className="retail-logo">
               <span className="logo-symbol">
-                <img src={reliefPointLogo} alt="" />
+                <img src="/reliefpoint-icon-blue.svg" alt="" />
               </span>
               <span>
-                ReliefPoint<small>PHARMACY & WELLNESS</small>
+                ReliefPoint<small>Pharmacy &amp; everyday care</small>
               </span>
             </a>
             <br />

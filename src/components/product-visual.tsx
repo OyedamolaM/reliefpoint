@@ -1,4 +1,5 @@
 import { Activity, HeartPulse, Plus } from "lucide-react";
+import { useState } from "react";
 import type { Product } from "@/lib/commerce";
 
 /** Brand-neutral illustrations until approved product packshots are available. */
@@ -9,7 +10,8 @@ export function ProductVisual({
   product: Product;
   compact?: boolean;
 }) {
-  if (product.live)
+  const [unavailableImage, setUnavailableImage] = useState<string | null>(null);
+  if (product.live && unavailableImage !== product.image)
     return (
       <img
         src={product.image}
@@ -24,6 +26,7 @@ export function ProductVisual({
         width={compact ? 160 : 320}
         height={compact ? 160 : 320}
         className={`aspect-square w-full rounded-xl bg-white object-contain ${compact ? "max-h-24" : "max-h-72"}`}
+        onError={() => setUnavailableImage(product.image)}
       />
     );
   const device = product.category === "Medical Devices";
@@ -32,7 +35,11 @@ export function ProductVisual({
   );
   const blue = product.name.includes("CeraVe");
   return (
-    <div className={`product-visual ${compact ? "compact" : ""}`} aria-hidden="true">
+    <div
+      className={`product-visual ${compact ? "compact" : ""}`}
+      role="img"
+      aria-label={`${product.name} product image`}
+    >
       <div className="product-ground" />
       {device ? (
         <div className="device-pack">
