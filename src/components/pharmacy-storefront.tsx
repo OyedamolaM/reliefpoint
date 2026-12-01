@@ -787,45 +787,6 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
               </button>
             </div>
           </div>
-          <div className="hero-side">
-            <button
-              className="hero-service-card prescription-card"
-              onClick={() => shop.openPanel("prescription")}
-            >
-              <span className="service-card-icon">
-                <ClipboardPlus />
-              </span>
-              <span className="text-xs font-bold uppercase tracking-widest">
-                REFILLS MADE SIMPLE
-              </span>
-              <strong>
-                Have a prescription?
-                <br />
-                Let’s take care of it.
-              </strong>
-              <span className="service-card-link">
-                Upload prescription
-                <Upload size={15} />
-              </span>
-            </button>
-            <button
-              className="hero-service-card consultation-card"
-              onClick={() => shop.openPanel("service")}
-            >
-              <span className="service-card-icon">
-                <Stethoscope />
-              </span>
-              <span className="text-xs font-bold uppercase tracking-widest">HERE FOR YOU</span>
-              <strong>
-                A little advice.
-                <br />A lot of reassurance.
-              </strong>
-              <span className="service-card-link">
-                Speak to our team
-                <HeartHandshake size={15} />
-              </span>
-            </button>
-          </div>
         </section>
         <section className="retail-container catalog-section" id="shop">
           <SectionHeading
@@ -837,7 +798,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                   : category === "All"
                     ? "Shop all products"
                     : category
-                : "Popular essentials"
+                : "Shop products"
             }
             action={filtering ? "Back to featured" : "View all products"}
             onAction={() => {
@@ -961,6 +922,65 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           )}
         </section>
         {!filtering && (
+          <section className="retail-container storefront-care-cards" aria-label="Pharmacy help">
+            <button className="hero-service-card prescription-card" onClick={() => shop.openPanel("prescription")}>
+              <span className="service-card-icon"><ClipboardPlus /></span>
+              <span className="text-xs font-bold uppercase tracking-widest">REFILLS MADE SIMPLE</span>
+              <strong>Have a prescription?<br />Let's take care of it.</strong>
+              <span className="service-card-link">Upload prescription<Upload size={15} /></span>
+            </button>
+            <button className="hero-service-card consultation-card" onClick={() => shop.openPanel("service")}>
+              <span className="service-card-icon"><Stethoscope /></span>
+              <span className="text-xs font-bold uppercase tracking-widest">HERE FOR YOU</span>
+              <strong>A little advice.<br />A lot of reassurance.</strong>
+              <span className="service-card-link">Speak to our team<HeartHandshake size={15} /></span>
+            </button>
+          </section>
+        )}
+        <section className="retail-container services-section" id="services">
+          <SectionHeading
+            eyebrow="OUR SERVICES"
+            title="Services at ReliefPoint Pharmacy"
+            action="Explore our services"
+            onAction={() => shop.openPanel("service")}
+          />
+          <div className="service-shortcuts">
+            {[
+              {
+                Icon: Stethoscope,
+                title: "Talk to a pharmacist",
+                action: () =>
+                  window.open(
+                    whatsapp("Hello ReliefPoint, I would like to speak to a pharmacist."),
+                    "_blank",
+                    "noopener,noreferrer",
+                  ),
+              },
+              { Icon: Globe2, title: "Shop for family", action: () => choose("All") },
+              { Icon: Activity, title: "Health checks", action: () => shop.openPanel("service") },
+              { Icon: HeartPulse, title: "ReliefPoints", action: () => shop.openPanel("loyalty") },
+              {
+                Icon: Syringe,
+                title: "Vaccination enquiries",
+                action: () => shop.openPanel("service"),
+              },
+              {
+                Icon: Upload,
+                title: "Prescription refill",
+                action: () => shop.openPanel("prescription"),
+              },
+            ].map(({ Icon, title, action }) => (
+              <button key={title} onClick={action}>
+                <span>
+                  <Icon size={24} />
+                </span>
+                <strong>{title}</strong>
+                <small>Find out more</small>
+              </button>
+            ))}
+          </div>
+        </section>
+        {!filtering && (
           <>
             <section className="retail-container prescription-promo">
               <div>
@@ -1043,49 +1063,6 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             </section>
           </>
         )}
-        <section className="retail-container services-section" id="services">
-          <SectionHeading
-            eyebrow="MORE THAN A PHARMACY"
-            title="A little more care, every day."
-            action="Explore our services"
-            onAction={() => shop.openPanel("service")}
-          />
-          <div className="service-shortcuts">
-            {[
-              {
-                Icon: Stethoscope,
-                title: "Talk to a pharmacist",
-                action: () =>
-                  window.open(
-                    whatsapp("Hello ReliefPoint, I would like to speak to a pharmacist."),
-                    "_blank",
-                    "noopener,noreferrer",
-                  ),
-              },
-              { Icon: Globe2, title: "Shop for family", action: () => choose("All") },
-              { Icon: Activity, title: "Health checks", action: () => shop.openPanel("service") },
-              { Icon: HeartPulse, title: "ReliefPoints", action: () => shop.openPanel("loyalty") },
-              {
-                Icon: Syringe,
-                title: "Vaccination enquiries",
-                action: () => shop.openPanel("service"),
-              },
-              {
-                Icon: Upload,
-                title: "Prescription refill",
-                action: () => shop.openPanel("prescription"),
-              },
-            ].map(({ Icon, title, action }) => (
-              <button key={title} onClick={action}>
-                <span>
-                  <Icon size={24} />
-                </span>
-                <strong>{title}</strong>
-                <small>Find out more</small>
-              </button>
-            ))}
-          </div>
-        </section>
         <section className="retail-container faq-section" id="help">
           <div className="faq-heading">
             <h2>Frequently asked questions</h2>
@@ -1111,7 +1088,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
               {
                 question: "How do I speak with the pharmacy team?",
                 answer:
-                  "Use the WhatsApp chat button or call +234 706 784 1607. For a health service enquiry, select your preferred service, location and date and send your request to our team.",
+                  "Use the WhatsApp chat button or call +234 706 589 9908. For a health service enquiry, select your preferred service, location and date and send your request to our team.",
               },
             ].map((faq) => (
               <details key={faq.question}>
@@ -1166,8 +1143,8 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             <p>
               Your everyday health, beauty and wellness essentials. Thoughtfully brought closer.
             </p>
-            <a href="tel:+2347067841607" className="font-semibold">
-              +234 706 784 1607
+            <a href="tel:+2347065899908" className="font-semibold">
+              +234 706 589 9908
             </a>
             <a
               href={whatsapp()}
@@ -1199,7 +1176,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
             <p className="text-sm">
               Pharm Chisom Onyejegbu
               <br />
-              Pharmacist registration number 027390
+              Pharmacist registration (PCN) 020327
             </p>
             {shop.settings.address && <p className="text-sm">{shop.settings.address}</p>}
             {shop.settings.opening_hours && (
@@ -1246,7 +1223,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
         </div>
         <div className="retail-container footer-bottom">
           <span>© {new Date().getFullYear()} ReliefPoint Pharmacy. All rights reserved.</span>
-          <span>Pharm Chisom Onyejegbu · Pharmacist registration 027390</span>
+          <span>Pharm Chisom Onyejegbu · Pharmacist registration (PCN) 020327</span>
           <span className="inline-flex items-center gap-2">
             <CreditCard size={17} />
             Card · Bank transfer · USSD

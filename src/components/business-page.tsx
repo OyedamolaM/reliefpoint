@@ -46,7 +46,7 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
                 />
               )}
               <p className="font-bold">Pharm Chisom Onyejegbu</p>
-              <p>Pharmacist registration number 027390</p>
+              <p>Pharmacist registration (PCN) 020327</p>
             </div>
             {settings.address && <p>{settings.address}</p>}
             {settings.opening_hours && <p>{settings.opening_hours}</p>}
@@ -58,12 +58,12 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
               <a className="block underline" href="mailto:support@reliefpointpharmacy.com">
                 support@reliefpointpharmacy.com
               </a>
-              <a className="block underline" href="tel:+2347067841607">
-                +234 706 784 1607
+              <a className="block underline" href="tel:+2347065899908">
+                +234 706 589 9908
               </a>
               <a
                 className="block underline"
-                href="https://wa.me/2347067841607"
+                href="https://wa.me/2347065899908"
                 target="_blank"
                 rel="noopener noreferrer"
               >

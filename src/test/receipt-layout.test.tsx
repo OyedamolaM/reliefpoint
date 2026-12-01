@@ -13,7 +13,7 @@ const receipt: Receipt = {
     name: "Relief Point Pharmacy",
     address: "Ikeja, Lagos",
     email: "support@reliefpointpharmacy.com",
-    phone: "+234 706 784 1607",
+    phone: "+234 706 589 9908",
   },
   customer: {
     name: "Amina <script>unsafe</script>",

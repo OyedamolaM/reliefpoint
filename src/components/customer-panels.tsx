@@ -458,8 +458,8 @@ function StorePanel() {
           Ask for a nearby location
         </a>
       </Button>
-      <a className="text-center text-sm font-semibold" href="tel:+2347067841607">
-        Call +234 706 784 1607
+      <a className="text-center text-sm font-semibold" href="tel:+2347065899908">
+        Call +234 706 589 9908
       </a>
     </>
   );

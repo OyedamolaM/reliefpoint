@@ -11,7 +11,7 @@ Product availability is checked at checkout. Prescription medicines require a va
 
 Delivery fees and estimated delivery times depend on the area selected. Please read our Shipping Policy, Refund Policy and Privacy Policy before placing a purchase. If an item cannot be supplied or a prescription cannot be approved, our team will explain the available resolution. Refunds follow the applicable policy shown at checkout.
 
-Contact support@reliefpointpharmacy.com or +234 706 784 1607 for account, purchase or policy questions.`,
+Contact support@reliefpointpharmacy.com or +234 706 589 9908 for account, purchase or policy questions.`,
   privacy_text: `Relief Point Pharmacy handles customer information to provide pharmacy support, process purchases and arrange delivery.
 
 When you use the relevant services, we collect your name, email, phone number, delivery address, account information, order history and prescriptions you choose to upload. Prescription information is restricted to authorised pharmacy staff. Please avoid sharing medical information through the general contact form.
@@ -22,8 +22,8 @@ Essential cookies keep you signed in and protect checkout. Optional browser stor
 
 We restrict access to customer records and retain information according to applicable obligations and our approved retention schedule. Prescription files are kept separately from public product photos. You can request access, correction or deletion, subject to identity checks and applicable recordkeeping requirements.
 
-For privacy requests, contact support@reliefpointpharmacy.com or +234 706 784 1607.`,
-  refund_text: `If an item is incorrect, damaged, defective or unsuitable for supply after pharmacist review, contact support@reliefpointpharmacy.com or +234 706 784 1607 with your order reference. Keep the product and packaging available for assessment.
+For privacy requests, contact support@reliefpointpharmacy.com or +234 706 589 9908.`,
+  refund_text: `If an item is incorrect, damaged, defective or unsuitable for supply after pharmacist review, contact support@reliefpointpharmacy.com or +234 706 589 9908 with your order reference. Keep the product and packaging available for assessment.
 
 Prescription orders require pharmacist approval before dispatch. If a prescription cannot be approved or an item cannot be supplied, our team will contact you about the available resolution. Substitutions require your consent.
 
@@ -38,5 +38,5 @@ Provide your full name, reachable phone number, email and complete street addres
 
 Orders are prepared after payment confirmation. Prescription medicines also require pharmacist approval. Delivery estimates are not emergency-service guarantees. Our team will contact you if prescription review, stock availability or delivery conditions affect your order.
 
-You can view delivery updates in your account or request a secure guest-tracking link using your checkout email and order reference. Contact support@reliefpointpharmacy.com or +234 706 784 1607 to report delivery issues or request an address change before dispatch.`,
+You can view delivery updates in your account or request a secure guest-tracking link using your checkout email and order reference. Contact support@reliefpointpharmacy.com or +234 706 589 9908 to report delivery issues or request an address change before dispatch.`,
 };

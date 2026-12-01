@@ -3,7 +3,7 @@
 - [x] Build the ReliefPoint retail storefront and responsive customer interface.
 - [x] Add search, filters, sorting, wishlist and a persistent basket.
 - [x] Add Nigerian delivery estimates and frontend checkout review.
-- [x] Link WhatsApp enquiries to +234 706 784 1607.
+- [x] Link WhatsApp enquiries to +234 706 589 9908.
 - [x] Use an independent Git repository and standard build tools.
 - [ ] Replace product illustrations, prices and stock with approved business data.
 - [ ] Add approved business locations, policies and social links.

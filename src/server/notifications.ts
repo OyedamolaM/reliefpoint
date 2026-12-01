@@ -35,7 +35,7 @@ ${email.paragraphs.map((text) => `<p style="font-size:15px;line-height:1.7;white
 ${email.details?.length ? `<table width="100%" cellpadding="10" cellspacing="0" style="border-collapse:collapse;background:#F3F6FA;font-size:14px">${email.details.map(([label, value]) => `<tr><th align="left" style="vertical-align:top;border-bottom:1px solid #e1e7f0;font-weight:normal">${esc(label)}</th><td align="right" style="border-bottom:1px solid #e1e7f0;word-break:break-word;font-weight:bold">${esc(value)}</td></tr>`).join("")}</table>` : ""}
 <div style="padding:14px 0">${email.trackingUrl ? button("Track order", email.trackingUrl) : ""}${email.receiptUrl ? button("View receipt", email.receiptUrl) : ""}${email.actions?.map(([label, href]) => button(label, href)).join("") ?? ""}</div>
 ${email.trackingUrl ? '<p style="font-size:12px;line-height:1.6;color:#526584">These private links expire after 30 minutes. If a link expires, sign in or request a fresh link using your order reference and checkout email.</p>' : ""}
-<p style="font-size:14px;line-height:1.7">Need help? <a style="color:#173FC5" href="mailto:support@reliefpointpharmacy.com">support@reliefpointpharmacy.com</a><br>+234 706 784 1607</p></td></tr>
+<p style="font-size:14px;line-height:1.7">Need help? <a style="color:#173FC5" href="mailto:support@reliefpointpharmacy.com">support@reliefpointpharmacy.com</a><br>+234 706 589 9908</p></td></tr>
 <tr><td style="padding:20px 28px;background:#F3F6FA;font-size:12px;line-height:1.7;color:#526584">Relief Point Pharmacy<br>This is a service email about your account or purchase.<br><a href="${esc(email.origin)}/privacy-policy" style="color:#173FC5">Privacy policy</a></td></tr>
 </table></td></tr></table></body></html>`;
   const textContent = [
@@ -49,7 +49,7 @@ ${email.trackingUrl ? '<p style="font-size:12px;line-height:1.6;color:#526584">T
     email.receiptUrl ? `View receipt: ${email.receiptUrl}` : "",
     ...(email.actions ?? []).map(([label, href]) => `${label}: ${href}`),
     "Relief Point Pharmacy",
-    "support@reliefpointpharmacy.com | +234 706 784 1607",
+    "support@reliefpointpharmacy.com | +234 706 589 9908",
   ]
     .filter(Boolean)
     .join("\n\n");

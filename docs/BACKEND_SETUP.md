@@ -63,7 +63,7 @@ For the one-time Vault and Cron setup, follow [WORKER_SETUP.md](WORKER_SETUP.md)
 
 ## Launch checklist
 
-Keep `checkout_enabled` and `launch_approved` off until ready. Test-mode checkout can be enabled separately; live checkout additionally requires approved business address, hours, authorised PCN artwork, processing-fee refund treatment, prescription retention and policy text. The owner must also confirm applicable premises/e-pharmacy requirements. Personal pharmacist number 027390 does not establish premises registration.
+Keep `checkout_enabled` and `launch_approved` off until ready. Test-mode checkout can be enabled separately; live checkout additionally requires approved business address, hours, authorised PCN artwork, processing-fee refund treatment, prescription retention and policy text. The owner must also confirm applicable premises/e-pharmacy requirements. Personal pharmacist number 020327 does not establish premises registration.
 
 Approve the privacy, shipping and refund text in Business & checkout. Configure actual delivery zones and estimates; no courier integration or automatic travel-distance calculation is assumed. Verify the Paystack fee schedule and a controlled live payment/refund. Confirm domain/email settings, staff MFA, worker execution, database backups and a restoration exercise before opening checkout.
 

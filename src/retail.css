@@ -311,9 +311,15 @@
 }
 .hero-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   padding-top: 23px;
+}
+.storefront-care-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 16px;
+  margin-block: 30px 42px;
 }
 .hero-banner {
   position: relative;

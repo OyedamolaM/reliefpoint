@@ -180,7 +180,7 @@ export const formatNaira = (amount: number) =>
   }).format(amount);
 export const whatsapp = (
   message = "Hello ReliefPoint, I'd like to check medication availability for...",
-) => `https://wa.me/2347067841607?text=${encodeURIComponent(message)}`;
+) => `https://wa.me/2347065899908?text=${encodeURIComponent(message)}`;
 export const destinations: Record<string, readonly string[]> = {
   Lagos: [
     "Lagos Island",
