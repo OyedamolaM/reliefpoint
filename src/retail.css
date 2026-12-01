@@ -1206,7 +1206,9 @@
   background: linear-gradient(160deg, #fff 0%, #fbfcff 100%);
   padding: 24px;
   box-shadow: 0 12px 30px rgb(17 38 82 / 6%);
-  transition: box-shadow 180ms ease, transform 180ms ease;
+  transition:
+    box-shadow 180ms ease,
+    transform 180ms ease;
 }
 .store-review-card:hover {
   transform: translateY(-2px);
@@ -1311,7 +1313,10 @@
   border-radius: 50%;
   background: white;
   color: var(--brand);
-  transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
 }
 .store-reviews-arrow:hover:not(:disabled) {
   border-color: var(--brand);
@@ -1420,6 +1425,69 @@
   background: #f8fafc;
   padding: 24px;
   color: #526584;
+}
+.free-resources {
+  padding-block: 42px 20px;
+}
+.free-resources-heading {
+  max-width: 650px;
+  margin-bottom: 22px;
+}
+.free-resources-heading h2 {
+  margin-top: 8px;
+  color: var(--brand-ink);
+  font-size: clamp(1.45rem, 2.8vw, 2rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.free-resources-heading p {
+  margin-top: 8px;
+  color: #526584;
+  line-height: 1.7;
+}
+.free-resources-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.free-resource-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 14px 16px;
+  border: 1px solid #dce4f1;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fff, #f7f9fd);
+  padding: clamp(18px, 3vw, 26px);
+  box-shadow: 0 8px 24px rgb(17 38 82 / 4%);
+}
+.free-resource-icon {
+  display: flex;
+  width: 46px;
+  height: 46px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #edf3ff;
+  color: var(--brand);
+}
+.free-resource-card h3 {
+  color: var(--brand-ink);
+  font-size: 1.05rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.free-resource-card p {
+  margin-top: 7px;
+  color: #526584;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+.free-resource-action {
+  grid-column: 2;
+  justify-self: start;
+  min-height: 44px;
+  gap: 8px;
 }
 .newsletter-section {
   padding-block: 42px 58px;
@@ -1544,27 +1612,79 @@
   font-size: 0.75rem;
 }
 @media (max-width: 1200px) {
-  .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .footer-grid > div:first-child { grid-column: 1 / -1; }
+  .footer-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .footer-grid > div:first-child {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 700px) {
-  .store-reviews { padding-block: 38px; }
-  .store-review-card { flex-basis: min(88%, 380px); min-height: 230px; padding: 21px; }
+  .free-resources {
+    padding-block: 32px 12px;
+  }
+  .free-resources-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .free-resource-card {
+    border-radius: 16px;
+  }
+  .store-reviews {
+    padding-block: 38px;
+  }
+  .store-review-card {
+    flex-basis: min(88%, 380px);
+    min-height: 230px;
+    padding: 21px;
+  }
   .store-reviews-heading,
-  .latest-tip-heading { align-items: flex-start; flex-direction: column; }
-  .store-reviews-controls { align-self: flex-end; }
-  .latest-tip-section { padding-block: 38px; }
-  .latest-tip-card { grid-template-columns: 1fr; }
+  .latest-tip-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .store-reviews-controls {
+    align-self: flex-end;
+  }
+  .latest-tip-section {
+    padding-block: 38px;
+  }
+  .latest-tip-card {
+    grid-template-columns: 1fr;
+  }
   .latest-tip-image-link,
-  .latest-tip-image-link img { min-height: 210px; max-height: 260px; }
-  .latest-tip-content { padding: 22px; }
-  .latest-tip-all-button { width: 100%; }
-  .latest-tip-empty { align-items: stretch; flex-direction: column; }
-  .newsletter-section { padding-block: 28px 40px; }
-  .newsletter-section-card { grid-template-columns: 1fr; gap: 22px; padding: 22px; }
-  .newsletter-section-icon { margin-bottom: 16px; }
-  .pcn-credential-section { gap: 14px; }
-  .pcn-credential-section img { width: 68px; height: 68px; }
+  .latest-tip-image-link img {
+    min-height: 210px;
+    max-height: 260px;
+  }
+  .latest-tip-content {
+    padding: 22px;
+  }
+  .latest-tip-all-button {
+    width: 100%;
+  }
+  .latest-tip-empty {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .newsletter-section {
+    padding-block: 28px 40px;
+  }
+  .newsletter-section-card {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 22px;
+  }
+  .newsletter-section-icon {
+    margin-bottom: 16px;
+  }
+  .pcn-credential-section {
+    gap: 14px;
+  }
+  .pcn-credential-section img {
+    width: 68px;
+    height: 68px;
+  }
 }
 .whatsapp-float {
   position: fixed;

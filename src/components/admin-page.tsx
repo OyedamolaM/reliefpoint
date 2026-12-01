@@ -912,7 +912,23 @@ export function AdminPage({
                             <button
                               className="inline-flex min-h-10 items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                               onClick={() => {
-                                setPrescriptionPreview({ row, loading: false });
+                                setPrescriptionPreview({ row, loading: true });
+                                void send<{ url: string }>("admin/actions/prescription-view", {
+                                  id: row.id,
+                                })
+                                  .then(({ url }) => {
+                                    setPrescriptionPreview((current) =>
+                                      current && current.row.id === row.id
+                                        ? { row: current.row, url, loading: false }
+                                        : current,
+                                    );
+                                  })
+                                  .catch((error) => {
+                                    setPrescriptionPreview((current) =>
+                                      current?.row.id === row.id ? null : current,
+                                    );
+                                    notifyError(error);
+                                  });
                               }}
                             >
                               View attachment
@@ -1113,29 +1129,38 @@ export function AdminPage({
                 >
                   {prescriptionPreview && (
                     <div className="space-y-4">
-                      <div className="max-h-[65dvh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
-                        {prescriptionPreview.row.mime?.startsWith("image/") ? (
-                          <img
-                            src={`/api/admin/prescriptions/${prescriptionPreview.row.id}/file`}
-                            alt="Customer prescription"
-                            className="mx-auto max-h-[60dvh] max-w-full object-contain"
-                          />
-                        ) : (
-                          <iframe
-                            title="Customer prescription PDF"
-                            src={`/api/admin/prescriptions/${prescriptionPreview.row.id}/file`}
-                            className="h-[60dvh] w-full rounded-lg bg-white"
-                          />
-                        )}
-                      </div>
-                      <a
-                        href={`/api/admin/prescriptions/${prescriptionPreview.row.id}/file`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex min-h-10 items-center justify-center rounded-lg border border-brand/25 bg-white px-4 py-2 text-sm font-bold text-brand hover:bg-blue-50"
-                      >
-                        Open in new tab
-                      </a>
+                      {prescriptionPreview.loading ? (
+                        <SectionLoading label="Opening prescription" />
+                      ) : prescriptionPreview.url ? (
+                        <>
+                          <div className="max-h-[65dvh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
+                            {prescriptionPreview.row.mime?.startsWith("image/") ? (
+                              <img
+                                src={prescriptionPreview.url}
+                                alt="Customer prescription"
+                                className="mx-auto max-h-[60dvh] max-w-full object-contain"
+                                onError={() => notifyError(new Error("The prescription image could not be displayed."))}
+                              />
+                            ) : (
+                              <iframe
+                                title="Customer prescription PDF"
+                                src={prescriptionPreview.url}
+                                className="h-[60dvh] w-full rounded-lg bg-white"
+                              />
+                            )}
+                          </div>
+                          <a
+                            href={prescriptionPreview.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-brand/25 bg-white px-4 py-2 text-sm font-bold text-brand hover:bg-blue-50"
+                          >
+                            Open in new tab
+                          </a>
+                        </>
+                      ) : (
+                        <p role="status">The prescription could not be opened. Please try again.</p>
+                      )}
                     </div>
                   )}
                 </WorkspaceModal>

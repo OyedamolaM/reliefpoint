@@ -43,6 +43,7 @@ import { api, notifyError } from "@/lib/api";
 import { LatestHealthTip } from "./latest-health-tip";
 import { NewsletterSignup, newsletterPreferenceKey } from "./newsletter-signup";
 import { StoreReviews } from "./store-reviews";
+import { FreeResources } from "./free-resources";
 import { useAccount } from "./auth-provider";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useCommerce } from "@/components/commerce-provider";
@@ -255,7 +256,17 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery, category, maxPrice, stockOnly, dealsOnly, sort, page, shop.backendEnabled, catalogRetry]);
+  }, [
+    searchQuery,
+    category,
+    maxPrice,
+    stockOnly,
+    dealsOnly,
+    sort,
+    page,
+    shop.backendEnabled,
+    catalogRetry,
+  ]);
   const matches = (
     shop.backendEnabled ? remote : filterProducts(searchQuery, category, maxPrice, stockOnly)
   )
@@ -809,22 +820,28 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           />
           <div className="catalog-toolbar">
             <div className="catalog-pills">
-              {["All", "Vitamins", "Cosmetics", "OTC", "Mother & Child", "Medical Devices", "Health Drinks"].map(
-                (c) => (
-                  <button
-                    key={c}
-                    aria-pressed={category === c}
-                    className={category === c ? "selected" : ""}
-                    onClick={() => {
-                      setCategory(c);
-                      setShowAll(c !== "All");
-                      setDealsOnly(false);
-                    }}
-                  >
-                    {c === "All" ? "All essentials" : c}
-                  </button>
-                ),
-              )}
+              {[
+                "All",
+                "Vitamins",
+                "Cosmetics",
+                "OTC",
+                "Mother & Child",
+                "Medical Devices",
+                "Health Drinks",
+              ].map((c) => (
+                <button
+                  key={c}
+                  aria-pressed={category === c}
+                  className={category === c ? "selected" : ""}
+                  onClick={() => {
+                    setCategory(c);
+                    setShowAll(c !== "All");
+                    setDealsOnly(false);
+                  }}
+                >
+                  {c === "All" ? "All essentials" : c}
+                </button>
+              ))}
             </div>
             <button
               className="filter-toggle"
@@ -924,41 +941,85 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
         </section>
         {!filtering && (
           <>
-            <section className="retail-container care-editorial device-feature" aria-labelledby="device-feature-title">
+            <section
+              className="retail-container care-editorial device-feature"
+              aria-labelledby="device-feature-title"
+            >
               <div className="care-editorial-image">
-                <img src={devices} alt="Blood pressure monitor, thermometer and other home health devices" loading="lazy" />
+                <img
+                  src={devices}
+                  alt="Blood pressure monitor, thermometer and other home health devices"
+                  loading="lazy"
+                />
               </div>
               <div>
                 <span className="eyebrow">CHECK IN ON YOUR HEALTH</span>
                 <h2 id="device-feature-title">Everyday health devices, all in one place.</h2>
-                <p>Shop blood pressure monitors, thermometers and other useful devices for home health checks.</p>
-                <Button className="h-12 px-5" onClick={() => choose("Medical Devices")}>Shop medical devices</Button>
+                <p>
+                  Shop blood pressure monitors, thermometers and other useful devices for home
+                  health checks.
+                </p>
+                <Button className="h-12 px-5" onClick={() => choose("Medical Devices")}>
+                  Shop medical devices
+                </Button>
               </div>
             </section>
-            <section className="retail-container health-drinks-feature" aria-labelledby="health-drinks-title">
-              <div className="health-drinks-icon" aria-hidden="true"><CupSoda /></div>
+            <section
+              className="retail-container health-drinks-feature"
+              aria-labelledby="health-drinks-title"
+            >
+              <div className="health-drinks-icon" aria-hidden="true">
+                <CupSoda />
+              </div>
               <div>
                 <span className="eyebrow">NOURISH YOUR EVERYDAY</span>
                 <h2 id="health-drinks-title">Health drinks and nutrition.</h2>
                 <p>Explore nourishing drinks and nutrition products for your daily routine.</p>
               </div>
-              <Button className="h-12 px-5" onClick={() => choose("Health Drinks")}>Shop health drinks</Button>
+              <Button className="h-12 px-5" onClick={() => choose("Health Drinks")}>
+                Shop health drinks
+              </Button>
             </section>
           </>
         )}
         {!filtering && (
           <section className="retail-container storefront-care-cards" aria-label="Pharmacy help">
-            <button className="hero-service-card prescription-card" onClick={() => shop.openPanel("prescription")}>
-              <span className="service-card-icon"><ClipboardPlus /></span>
-              <span className="text-xs font-bold uppercase tracking-widest">REFILLS MADE SIMPLE</span>
-              <strong>Have a prescription?<br />Let's take care of it.</strong>
-              <span className="service-card-link">Upload prescription<Upload size={15} /></span>
+            <button
+              className="hero-service-card prescription-card"
+              onClick={() => shop.openPanel("prescription")}
+            >
+              <span className="service-card-icon">
+                <ClipboardPlus />
+              </span>
+              <span className="text-xs font-bold uppercase tracking-widest">
+                REFILLS MADE SIMPLE
+              </span>
+              <strong>
+                Have a prescription?
+                <br />
+                Let's take care of it.
+              </strong>
+              <span className="service-card-link">
+                Upload prescription
+                <Upload size={15} />
+              </span>
             </button>
-            <button className="hero-service-card consultation-card" onClick={() => shop.openPanel("service")}>
-              <span className="service-card-icon"><Stethoscope /></span>
+            <button
+              className="hero-service-card consultation-card"
+              onClick={() => shop.openPanel("service")}
+            >
+              <span className="service-card-icon">
+                <Stethoscope />
+              </span>
               <span className="text-xs font-bold uppercase tracking-widest">HERE FOR YOU</span>
-              <strong>A little advice.<br />A lot of reassurance.</strong>
-              <span className="service-card-link">Speak to our team<HeartHandshake size={15} /></span>
+              <strong>
+                A little advice.
+                <br />A lot of reassurance.
+              </strong>
+              <span className="service-card-link">
+                Speak to our team
+                <HeartHandshake size={15} />
+              </span>
             </button>
           </section>
         )}
@@ -1018,7 +1079,10 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
                     <br />A little more care.
                   </h2>
                   <p>Find skincare and beauty products for your everyday routine.</p>
-                  <Button className="mt-5 bg-brand text-white hover:bg-brand/90" onClick={() => choose("Cosmetics")}>
+                  <Button
+                    className="mt-5 bg-brand text-white hover:bg-brand/90"
+                    onClick={() => choose("Cosmetics")}
+                  >
                     Shop cosmetics
                   </Button>
                 </div>
@@ -1105,6 +1169,7 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
       </main>
       <LatestHealthTip />
       <StoreReviews />
+      <FreeResources />
       <section className="retail-container newsletter-section" aria-labelledby="newsletter-title">
         <div className="newsletter-section-card">
           <div className="newsletter-section-copy">
@@ -1150,7 +1215,14 @@ export function PharmacyStorefront({ design }: { design: StoreDesign }) {
           </div>
           <div>
             <h3>Shop ReliefPoint</h3>
-            {["OTC", "Vitamins", "Cosmetics", "Mother & Child", "Medical Devices", "Health Drinks"].map((c) => (
+            {[
+              "OTC",
+              "Vitamins",
+              "Cosmetics",
+              "Mother & Child",
+              "Medical Devices",
+              "Health Drinks",
+            ].map((c) => (
               <button key={c} onClick={() => choose(c)}>
                 {c === "OTC" ? "Medicines & everyday health" : c}
               </button>

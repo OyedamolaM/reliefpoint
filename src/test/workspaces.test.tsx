@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   actions: [] as { path: string; input: unknown }[],
   showSettings: false,
   createdOrder: null as any,
+  prescriptionRows: [] as any[],
   categoryNames: ["Vitamins", "Skincare"],
   factors: [{ id: "factor-1", name: "ReliefPoint" }] as { id: string; name: string }[],
 }));
@@ -41,6 +42,8 @@ vi.mock("@/lib/api", () => ({
   notifyError: vi.fn(),
   send: vi.fn(async (path: string, input: unknown) => {
     state.actions.push({ path, input });
+    if (path === "admin/actions/prescription-view")
+      return { url: "https://storage.example/signed-prescription.pdf" };
     if (path === "admin/order-quote")
       return {
         quote: {
@@ -147,6 +150,8 @@ vi.mock("@/lib/api", () => ({
         ],
         more: false,
       };
+    if (path.startsWith("admin/prescriptions?"))
+      return { rows: state.prescriptionRows, more: false };
     if (path.startsWith("admin/categories?page=")) {
       const page = Number(new URLSearchParams(path.split("?")[1]).get("page"));
       return {
@@ -224,12 +229,36 @@ beforeEach(() => {
   state.actions = [];
   state.showSettings = false;
   state.createdOrder = null;
+  state.prescriptionRows = [];
   state.categoryNames = ["Vitamins", "Skincare"];
   state.user.aal = "aal2";
   state.user.mfaVerified = true;
   state.factors = [{ id: "factor-1", name: "ReliefPoint" }];
 });
 describe("pharmacy workspaces", () => {
+  it("loads a private prescription preview URL before opening the attachment", async () => {
+    state.prescriptionRows = [
+      {
+        id: "00000000-0000-4000-8000-000000000001",
+        name: "Oyedamola",
+        mime: "application/pdf",
+        standalone_request: true,
+        status: "pending",
+        created_at: "2026-11-30T10:00:00Z",
+      },
+    ];
+    render(<AdminPage initialSection="orders" />);
+    fireEvent.click(screen.getByRole("button", { name: "Prescriptions" }));
+    fireEvent.click(await screen.findByRole("button", { name: "View attachment" }));
+    expect(await screen.findByTitle("Customer prescription PDF")).toHaveAttribute(
+      "src",
+      "https://storage.example/signed-prescription.pdf",
+    );
+    expect(state.actions).toContainEqual({
+      path: "admin/actions/prescription-view",
+      input: { id: "00000000-0000-4000-8000-000000000001" },
+    });
+  });
   it("opens notifications from the header bell instead of a Settings tab", async () => {
     render(<AdminPage />);
     const bell = within(screen.getByRole("banner")).getByRole("button", { name: "Notifications" });

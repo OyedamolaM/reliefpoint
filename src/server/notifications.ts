@@ -2,6 +2,8 @@ import { receiptSchema, receiptNumbers, receiptDate, trackingLabel } from "@/lib
 import { formatNaira } from "@/lib/commerce";
 import { checkDb, requireDb } from "./errors";
 import { receiptPdf } from "./receipts";
+import { createFreeResourcePdf } from "./free-resources";
+import { freeResources, isFreeResourceId } from "@/lib/free-resources";
 import type { Context } from "./session";
 
 export const escapeHtml = (value: string) =>
@@ -87,6 +89,20 @@ export async function prepareNotification(ctx: Context, message: OutboxMessage) 
     email.actions = [
       ...(confirmation ? [["Confirm subscription", confirmation] as [string, string]] : []),
       ...(unsubscribe ? [["Unsubscribe", unsubscribe] as [string, string]] : []),
+    ];
+  }
+  if (message.kind === "resource" && isFreeResourceId(message.body)) {
+    const resource = freeResources[message.body];
+    email.title = resource.title;
+    email.paragraphs = [
+      "Thank you for requesting this free ReliefPoint guide. A copy is attached to this email.",
+      "The guide is general information and does not replace advice from your pharmacist or doctor.",
+    ];
+    attachment = [
+      {
+        name: `ReliefPoint-${message.body}.pdf`,
+        content: Buffer.from(await createFreeResourcePdf(message.body)).toString("base64"),
+      },
     ];
   }
   if (message.order_id) {

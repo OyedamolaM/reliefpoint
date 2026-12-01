@@ -38,6 +38,7 @@ import { uploadTicket, finalizeUpload, paymentEvidenceLink } from "./uploads";
 import { runWorker } from "./worker";
 import { readBody } from "./body";
 import { confirmNewsletter, subscribeNewsletter } from "./newsletter";
+import { downloadFreeResource } from "./resource-download";
 
 export async function handleApi(request: Request) {
   const requestId = crypto.randomUUID();
@@ -85,6 +86,8 @@ export async function handleApi(request: Request) {
       };
       if (path === "newsletter/subscribe" && method === "POST")
         result = await subscribeNewsletter(ctx, await body());
+      else if (path === "resources/download" && method === "POST")
+        return await downloadFreeResource(ctx, await body());
       else if (path === "newsletter/confirm" && method === "GET")
         return await confirmNewsletter(ctx, url.searchParams.get("token") ?? "");
       else if (path === "newsletter/unsubscribe" && method === "GET")
