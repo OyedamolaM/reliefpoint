@@ -32,6 +32,7 @@ const permissions: Record<string, StaffRole[]> = {
   webhook_events: ["owner", "admin"],
   promotions: ["owner", "admin"],
   loyalty: ["owner", "admin"],
+  doctors: ["owner", "admin"],
 };
 export async function createAdminOrder(ctx: Context, body: unknown) {
   const actor = await requireStaff(ctx, ["owner", "admin"]);
@@ -226,6 +227,10 @@ export async function adminList(
     ]);
     return { rows: [{ ...(requireAdminData(ctx, resource, program) as Record<string, unknown>), customers: requireAdminData(ctx, resource, customers).rows ?? [] }], more: false };
   }
+  if (resource === "doctors") {
+    const result = requireAdminData(ctx, resource, await ctx.db.from("service_doctors").select("id,name,phone,specialty,service_type,active,created_at,updated_at").order("name").range(page * 24, page * 24 + 24));
+    return { rows: result.slice(0, 24), more: result.length > 24 };
+  }
   let range = { from: null as string | null, to: null as string | null };
   if (params.has("period")) {
     try {
@@ -269,7 +274,7 @@ export async function adminList(
     resource === "blog_posts"
       ? "id,title,slug,summary,category,cover,status,author_name,reviewer_id,reviewed_at,published_at,updated_at"
       : resource === "products"
-        ? "id,name,slug,category,brand,price_kobo,image,active,in_stock,prescription,deal,updated_at,available"
+        ? "id,name,slug,category,subcategory_id,brand,price_kobo,image,active,in_stock,prescription,deal,updated_at,available"
         : resource === "notification_outbox"
           ? "id,email,subject,status,attempts,next_attempt,created_at,order_id,provider_message_id"
           : "*";
@@ -325,6 +330,28 @@ export async function adminList(
       ),
       more: rows.length > 24,
     };
+  if (resource === "categories") {
+    const subcategories = rows.length
+      ? requireAdminData(
+          ctx,
+          resource,
+          await ctx.db
+            .from("category_subcategories")
+            .select("category_id,id,name")
+            .in("category_id", rows.map((row) => String(row["id"])))
+            .order("name"),
+        )
+      : [];
+    return {
+      rows: rows.slice(0, 24).map((row) => ({
+        ...row,
+        subcategories: subcategories
+          .filter((subcategory) => subcategory.category_id === row["id"])
+          .map((subcategory) => ({ id: subcategory.id, name: subcategory.name })),
+      })),
+      more: rows.length > 24,
+    };
+  }
   if (resource === "staff_roles") {
     const visible = rows.slice(0, 24);
     const ids = [...new Set(visible.map((row) => String(row["user_id"])))];
@@ -556,6 +583,13 @@ export async function adminWrite(ctx: Context, resource: string, body: unknown) 
     await audit(ctx, actor.id, "promotion_saved", "promotion_campaigns", saved.id);
     return { saved: true, id: saved.id };
   }
+  if (resource === "doctors") {
+    const input = z.object({ id: z.string().uuid().optional(), name: z.string().trim().min(2).max(120), phone: z.string().trim().min(7).max(40), specialty: z.string().trim().min(2).max(120).default("Doctor"), service_type: z.enum(["doctor", "pharmacist"]).default("doctor"), active: z.boolean().default(true) }).parse(body);
+    const values = { ...input, updated_at: new Date().toISOString() };
+    const saved = requireDb(await (input.id ? ctx.db.from("service_doctors").update(values).eq("id", input.id) : ctx.db.from("service_doctors").insert(values)).select("id").single());
+    await audit(ctx, actor.id, input.id ? "service_doctor_updated" : "service_doctor_created", "service_doctors", saved.id);
+    return { saved: true, id: saved.id };
+  }
   if (resource === "loyalty") {
     const input = z.object({ action: z.enum(["settings", "adjust"]), enabled: z.boolean().optional(), earn_spend_kobo: z.number().int().nonnegative().optional(), earn_points: z.number().int().nonnegative().optional(), redeem_points: z.number().int().nonnegative().optional(), redeem_value_kobo: z.number().int().nonnegative().optional(), max_redeem_percent: z.number().int().min(0).max(100).optional(), expiry_days: z.number().int().min(1).max(3650).nullable().optional(), customer_id: z.string().uuid().optional(), points: z.number().int().min(-1000000).max(1000000).optional(), reason: z.string().trim().max(250).optional(), request_id: z.string().uuid().optional() }).parse(body);
     if (input.action === "settings") {
@@ -648,8 +682,24 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         : (input as z.infer<typeof postSchema>).cover,
     );
     let values: Record<string, unknown> = { ...fields, updated_at: new Date().toISOString() };
-    if (resource === "products")
+    if (resource === "products") {
+      const productInput = input as z.infer<typeof productSchema>;
       checkDb(await db.from("categories").upsert({ name: input.category }, { onConflict: "name" }));
+      if (productInput.subcategory_id) {
+        const subcategory = requireDb(
+          await db
+            .from("category_subcategories")
+            .select("id,category_id")
+            .eq("id", productInput.subcategory_id)
+            .maybeSingle(),
+        );
+        const parent = requireDb(
+          await db.from("categories").select("name").eq("id", subcategory.category_id).single(),
+        );
+        if (parent.name !== input.category)
+          throw new AppError("SUBCATEGORY_CATEGORY_MISMATCH", "Choose a subcategory in this category.");
+      }
+    }
     if (resource === "blog_posts") {
       const post = input as z.infer<typeof postSchema>;
       for (const block of post.blocks) if (block.type === "image") assertMedia(block.src);
@@ -711,6 +761,7 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         top_navigation_label: z.string().trim().max(50).default(""),
         show_in_navigation: z.boolean().default(false),
         show_in_top_nav: z.boolean().default(false),
+        subcategory_names: z.array(z.string().trim().min(2).max(80)).max(60).default([]),
       })
       .parse(body);
     id = requireDb(
@@ -733,6 +784,13 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
           show_in_top_nav: input.show_in_top_nav,
         })
         .eq("id", id),
+    );
+    checkDb(
+      await db.rpc("save_category_subcategories", {
+        p_category: id,
+        p_names: input.subcategory_names,
+        p_actor: actor.id,
+      }),
     );
   } else if (resource === "shipping_zones") {
     const input = z
@@ -898,7 +956,7 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
     const removed = requireDb(
       await db
         .from("products")
-        .update({ category: "" })
+        .update({ category: "", subcategory_id: null })
         .eq("id", input.id)
         .eq("category", category)
         .select("id")

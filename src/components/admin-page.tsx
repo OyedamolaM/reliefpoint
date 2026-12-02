@@ -65,6 +65,7 @@ const sections: { key: string; label: string; roles: StaffRole[] }[] = [
   { key: "webhook_events", label: "Payment events", roles: ["owner", "admin"] },
   { key: "staff_roles", label: "Staff access", roles: ["owner", "admin"] },
   { key: "settings", label: "Business & checkout", roles: ["owner", "admin"] },
+  { key: "doctors", label: "Care team", roles: ["owner", "admin"] },
   { key: "promotions", label: "Promotions", roles: ["owner", "admin"] },
   { key: "loyalty", label: "Loyalty points", roles: ["owner", "admin"] },
   { key: "newsletter", label: "Newsletters", roles: ["owner", "admin"] },
@@ -102,7 +103,7 @@ const workspaceGroups = [
     key: "settings",
     label: "Settings",
     icon: Settings,
-    resources: ["settings", "staff_roles", "webhook_events", "audit_log"],
+    resources: ["settings", "doctors", "staff_roles", "webhook_events", "audit_log"],
   },
 ];
 const summaryCards = [
@@ -643,6 +644,8 @@ export function AdminPage({
                   <AdminNewsletter userId={user.id} />
                 ) : active === "promotions" || active === "loyalty" ? (
                   <AdminRewards mode={active} rows={data.data?.rows ?? []} onSaved={refresh} />
+                ) : active === "doctors" ? (
+                  <AdminDoctors rows={data.data?.rows ?? []} onSaved={refresh} />
                 ) : active === "settings" && data.data?.rows[0] ? (
                   <SettingsForm value={data.data.rows[0]} onSaved={refresh} />
                 ) : active === "profiles" ? (
@@ -1315,6 +1318,7 @@ function AdminEditor({
 }) {
   const queryClient = useQueryClient();
   const [selectedCategory, setSelectedCategory] = useState(row.category ?? "");
+  const [selectedSubcategory, setSelectedSubcategory] = useState(row.subcategory_id ?? "");
   const [newCategory, setNewCategory] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [categorySaving, setCategorySaving] = useState(false);
@@ -1341,18 +1345,18 @@ function AdminEditor({
     staleTime: 0,
     retry: false,
     queryFn: async () => {
-      const names = new Set<string>();
+      const categoryOptions: { id: string; name: string; subcategories: { id: string; name: string }[] }[] = [];
       let page = 0;
       let more: boolean;
       do {
-        const result = await api<{ rows: { name: string }[]; more: boolean }>(
+        const result = await api<{ rows: typeof categoryOptions; more: boolean }>(
           `admin/categories?page=${page}`,
         );
-        result.rows.forEach((category) => names.add(category.name));
+        categoryOptions.push(...result.rows);
         more = result.more;
         page += 1;
       } while (more);
-      return [...names].sort((a, b) => a.localeCompare(b));
+      return categoryOptions.sort((a, b) => a.name.localeCompare(b.name));
     },
   });
   const createCategory = async () => {
@@ -1364,9 +1368,10 @@ function AdminEditor({
     }
     setCategorySaving(true);
     try {
-      await send("admin/categories", { name });
-      queryClient.setQueryData<string[]>(["private", "product-category-options"], (current = []) =>
-        [...new Set([...current, name])].sort(),
+      const created = await send<{ id: string }>("admin/categories", { name });
+      queryClient.setQueryData<NonNullable<typeof categories.data>>(
+        ["private", "product-category-options"],
+        (current = []) => [...current, { id: created.id, name, subcategories: [] }].sort((a, b) => a.name.localeCompare(b.name)),
       );
       setSelectedCategory(name);
       setNewCategory("");
@@ -1402,6 +1407,7 @@ function AdminEditor({
       input = {
         ...input,
         price_kobo: Math.round(Number(d["price"]) * 100),
+        subcategory_id: String(d["subcategory_id"] ?? "") || null,
         discount_price_kobo: d["discount_price"]
           ? Math.round(Number(d["discount_price"]) * 100)
           : null,
@@ -1496,7 +1502,10 @@ function AdminEditor({
                     name="category"
                     className="commerce-input mt-2"
                     value={selectedCategory}
-                    onChange={(event) => setSelectedCategory(event.target.value)}
+                    onChange={(event) => {
+                      setSelectedCategory(event.target.value);
+                      setSelectedSubcategory("");
+                    }}
                     disabled={categorySaving || categories.isPending || !!categories.error}
                     required
                   >
@@ -1504,13 +1513,13 @@ function AdminEditor({
                       {categories.isPending ? "Loading categories…" : "Select category"}
                     </option>
                     {[
-                      ...new Set([
-                        ...(categories.data ?? []),
-                        ...(selectedCategory ? [selectedCategory as string] : []),
-                      ]),
-                    ].map((name) => (
-                      <option key={name} value={name}>
-                        {name}
+                      ...(categories.data ?? []),
+                      ...(selectedCategory && !categories.data?.some((item) => item.name === selectedCategory)
+                        ? [{ id: "", name: selectedCategory, subcategories: [] }]
+                        : []),
+                    ].map((item) => (
+                      <option key={item.name} value={item.name}>
+                        {item.name}
                       </option>
                     ))}
                   </select>
@@ -1526,6 +1535,22 @@ function AdminEditor({
                 >
                   + New category
                 </button>
+                <label className="block text-sm font-semibold">
+                  Subcategory
+                  <select
+                    aria-label="Subcategory"
+                    name="subcategory_id"
+                    className="commerce-input mt-2"
+                    value={selectedSubcategory}
+                    onChange={(event) => setSelectedSubcategory(event.target.value)}
+                  >
+                    <option value="">None</option>
+                    {(categories.data?.find((item) => item.name === selectedCategory)?.subcategories ?? [])
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>{item.name}</option>
+                      ))}
+                  </select>
+                </label>
               </div>
             ) : (
               <Field label="Category" name="category" defaultValue={row.category ?? ""} required />
@@ -2039,6 +2064,52 @@ function StaffInvite({ onSaved, canGrantOwner }: { onSaved: () => void; canGrant
         {busy ? "Adding staff…" : "Add staff"}
       </button>
     </form>
+  );
+}
+
+function AdminDoctors({ rows, onSaved }: { rows: any[]; onSaved: () => void }) {
+  const [draft, setDraft] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft) return;
+    setBusy(true);
+    try {
+      await send("admin/doctors", {
+        id: draft.id || undefined,
+        name: draft.name,
+        phone: draft.phone,
+        specialty: draft.specialty || "Doctor",
+        service_type: draft.service_type || "doctor",
+        active: draft.active,
+      });
+      toast.success(draft.id ? "Care team member updated." : "Care team member added.");
+      setDraft(null);
+      onSaved();
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-600">Manage the doctors customers can select when they request an appointment.</p>
+        <button className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white" onClick={() => setDraft({ name: "", phone: "", specialty: "Doctor", service_type: "doctor", active: true })}><Plus size={16} />Add care team member</button>
+      </div>
+      {rows.length ? <div className="grid gap-3 md:grid-cols-2">{rows.map((row) => <article key={row.id} className="rounded-xl border bg-white p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-bold">{row.name}</h3><p className="mt-1 text-sm text-slate-600">{row.specialty}</p><p className="mt-1 text-sm text-slate-600">{row.phone}</p></div><span className={`rounded-full px-2 py-1 text-xs font-semibold ${row.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{row.active ? "Active" : "Inactive"}</span></div><button className="mt-4 rounded-lg border px-3 py-2 text-sm font-semibold text-brand" onClick={() => setDraft({ ...row })}>Edit</button></article>)}</div> : <EmptyWorkspace title="No doctors added yet" description="Add a doctor to make them available in the appointment request form." />}
+      <WorkspaceModal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? "Edit care team member" : "Add care team member"} description="Add a doctor or pharmacist and choose whether customers can select them." size="medium">
+        {draft && <form className="mt-5 space-y-4" onSubmit={(event) => void save(event)}>
+          <label className="block text-sm font-semibold">Clinician type<select className="commerce-input mt-1" value={draft.service_type} onChange={(event) => setDraft({ ...draft, service_type: event.target.value, specialty: event.target.value === "doctor" ? "Doctor" : "Pharmacist" })}><option value="doctor">Doctor</option><option value="pharmacist">Pharmacist</option></select></label>
+          <label className="block text-sm font-semibold">Full name *<input className="commerce-input mt-1" required maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
+          <label className="block text-sm font-semibold">Phone number *<input className="commerce-input mt-1" type="tel" required maxLength={40} value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} /></label>
+          <label className="block text-sm font-semibold">Specialty<input className="commerce-input mt-1" maxLength={120} value={draft.specialty} onChange={(event) => setDraft({ ...draft, specialty: event.target.value })} /></label>
+          {draft.id && <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.target.checked })} />Available for customer selection</label>}
+          <button disabled={busy} className="min-h-11 w-full rounded-lg bg-brand px-4 py-2 font-bold text-white disabled:opacity-60">{busy ? "Saving…" : "Save doctor"}</button>
+        </form>}
+      </WorkspaceModal>
+    </section>
   );
 }
 

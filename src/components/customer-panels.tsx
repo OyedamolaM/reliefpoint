@@ -518,11 +518,30 @@ function StorePanel() {
   );
 }
 function ServicePanel({ initialService }: { initialService?: string | undefined }) {
-  const [service, setService] = useState(initialService ?? "Speak to a doctor");
+  const service = initialService ?? "Speak to a doctor";
   const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
   const [state, setState] = useState("Lagos");
   const [booking, setBooking] = useState(false);
+  const [bookingStep, setBookingStep] = useState(1);
   const [consultationNote, setConsultationNote] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerAge, setCustomerAge] = useState("");
+  const [customerSex, setCustomerSex] = useState("");
+  const [selectedClinician, setSelectedClinician] = useState("");
+  const clinicians = useQuery({
+    queryKey: ["public", "service-doctors"],
+    queryFn: () => api<{ doctors: { id: string; name: string; specialty: string; service_type: "doctor" | "pharmacist" }[] }>("services/doctors"),
+    enabled: true,
+    staleTime: 60_000,
+  });
+  const [serviceOption, setServiceOption] = useState(() =>
+    initialService?.includes(":")
+      ? initialService.slice(initialService.indexOf(":") + 1).trim()
+      : "",
+  );
   const [bookingFor, setBookingFor] = useState("Self");
   const [vaccineName, setVaccineName] = useState("");
   const [vaccinePhone, setVaccinePhone] = useState("");
@@ -532,41 +551,133 @@ function ServicePanel({ initialService }: { initialService?: string | undefined 
   const [vaccineAgeRange, setVaccineAgeRange] = useState("");
   const [vaccineTime, setVaccineTime] = useState("");
   const [vaccineLocation, setVaccineLocation] = useState("");
-  const [vaccineCategory, setVaccineCategory] = useState("");
+  const [vaccineCategory, setVaccineCategory] = useState(() =>
+    initialService?.includes(":")
+      ? initialService.slice(initialService.indexOf(":") + 1).trim()
+      : "",
+  );
   const [vaccineAllergy, setVaccineAllergy] = useState("");
-  const [vaccineConsent, setVaccineConsent] = useState(false);
   const localToday = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
-  const vaccinationRequest = service === "Vaccination enquiry";
+  const normalizedService = service.toLowerCase();
+  const vaccinationRequest = normalizedService.startsWith("request vaccination services");
+  const laboratoryRequest = normalizedService.startsWith("request a laboratory test");
+  const healthCheckRequest = normalizedService.startsWith("request a health check");
+  const consultationRequest =
+    normalizedService.startsWith("talk to a doctor") ||
+    normalizedService.startsWith("talk to a pharmacist") ||
+    normalizedService.startsWith("speak to a doctor") ||
+    normalizedService.startsWith("book a pharmacist");
+  const selectedService =
+    serviceOption || (service.includes(":") ? service.slice(service.indexOf(":") + 1).trim() : "");
+  const requestedClinicianType = normalizedService.includes("pharmacist") ? "pharmacist" : "doctor";
+  const availableClinicians = clinicians.data?.doctors.filter((clinician) => clinician.service_type === requestedClinicianType) ?? [];
+  const selectedClinicianName = availableClinicians.find((clinician) => clinician.id === selectedClinician)?.name ?? (selectedClinician === "no-preference" ? "No preference" : "Not selected");
+  const formTitle = vaccinationRequest
+    ? "Request Vaccination Services"
+    : laboratoryRequest
+      ? "Request a Laboratory Test"
+      : healthCheckRequest
+        ? "Request a Health Check"
+        : normalizedService.includes("pharmacist")
+          ? "Talk to a Pharmacist"
+          : "Talk to a Doctor";
+  const laboratoryTests = [
+    "Blood glucose test",
+    "Cholesterol and lipid profile",
+    "Malaria test",
+    "Pregnancy test",
+    "Urine test",
+    "Full blood count",
+    "Other / not sure",
+  ];
+  const healthChecks = [
+    "Blood pressure check",
+    "Blood glucose check",
+    "Weight and BMI check",
+    "Cholesterol check",
+    "Malaria rapid test",
+    "Other / not sure",
+  ];
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    window.open(whatsapp(vaccinationMessage), "_blank", "noopener,noreferrer");
     setBooking(true);
   }
-  const vaccinationMessage = `Hello ReliefPoint, I would like to request a vaccination appointment.\nBooking for: ${bookingFor}\nPerson receiving vaccine: ${vaccineName}\nPhone: ${vaccinePhone}\nEmail: ${vaccineEmail}\nEmergency contact: ${emergencyContact || "Not provided"}\nGender: ${vaccineGender}\nAge range: ${vaccineAgeRange}\nPreferred date: ${date}\nPreferred time: ${vaccineTime}\nLocation: ${vaccineLocation}\nVaccine requested: ${vaccineCategory}\nAllergies: ${vaccineAllergy}\nPlease confirm availability, suitability and next steps.`;
+  const vaccinationMessage = `Hello ReliefPoint, I would like to request a vaccination appointment.\nBooking for: ${bookingFor}\nPerson receiving vaccine: ${vaccineName}\nPhone: ${vaccinePhone}\nEmail: ${vaccineEmail}\nEmergency contact: ${emergencyContact || "Not provided"}\nGender: ${vaccineGender}\nAge range: ${vaccineAgeRange}\nPreferred date: ${date}\nPreferred time: ${vaccineTime}\nLocation: ${vaccineLocation}\nVaccine requested: ${vaccineCategory}\nAllergies: ${vaccineAllergy}`;
+  const requestMessage = `Hello ReliefPoint, I would like to request ${formTitle.toLowerCase()}${selectedService ? `: ${selectedService}` : ""}.\nName: ${customerName}\nEmail: ${customerEmail}\nPhone: ${customerPhone}\nAge: ${customerAge}\nSex: ${customerSex}\n${consultationRequest ? `Symptoms / reason: ${consultationNote || "Not provided"}\nRequested clinician: ${selectedClinicianName}\n` : `Additional details: ${consultationNote || "None"}\n`}Preferred date: ${date || "Flexible"}\nPreferred time: ${time || "Flexible"}\nLocation: ${state}.`;
   return (
     <>
-      <MessageCircle className="size-10 text-brand" />
-      <DialogTitle className="text-2xl font-bold">
-        {vaccinationRequest ? "Vaccination request" : "A little more personal care"}
-      </DialogTitle>
-      <DialogDescription>
-        {vaccinationRequest
-          ? "Tell us who the vaccination is for and which vaccine you want to ask about. Our team will confirm availability."
-          : "Share what you need and send your request directly to our care team on WhatsApp."}
-      </DialogDescription>
+      <div className="flex items-center gap-3 pr-8">
+        <MessageCircle className="size-8 shrink-0 text-brand" />
+        <DialogTitle className="text-2xl font-bold">{formTitle}</DialogTitle>
+      </div>
       <form className="space-y-4" onSubmit={(e) => void submit(e)}>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800">
-          {service}
-        </div>
-        <label className="block text-sm font-semibold">
-          What would you like help with?
-          <textarea
-            className="commerce-input mt-1 min-h-24"
-            maxLength={1000}
-            value={consultationNote}
-            onChange={(e) => setConsultationNote(e.target.value)}
-            placeholder="Add a brief topic, or leave this blank."
-          />
-        </label>
+        {(consultationRequest || laboratoryRequest || healthCheckRequest) && (
+          <div className={`grid gap-2 py-2 ${consultationRequest ? "grid-cols-3" : "grid-cols-2"}`} aria-label="Request steps">
+            {(consultationRequest
+              ? ["Your details", "Symptoms", "Choose a doctor"]
+              : ["Your details", laboratoryRequest ? "Choose tests" : "Choose service"]
+            ).map((step, index) => (
+              <div
+                key={step}
+                className={`border-b-2 pb-2 text-center text-xs font-semibold ${bookingStep === index + 1 ? "border-primary text-primary" : "border-slate-200 text-slate-400"}`}
+              >
+                <span className="mb-1 block">{index + 1}</span>
+                {step}
+              </div>
+            ))}
+          </div>
+        )}
+        {(consultationRequest || laboratoryRequest || healthCheckRequest) && bookingStep === 1 && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-semibold">Full name *<input className="commerce-input mt-1" required maxLength={120} autoComplete="name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} /></label>
+              <label className="block text-sm font-semibold">Email *<input className="commerce-input mt-1" type="email" required maxLength={180} autoComplete="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} /></label>
+              <label className="block text-sm font-semibold">Phone number *<input className="commerce-input mt-1" type="tel" required maxLength={40} autoComplete="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} /></label>
+              <label className="block text-sm font-semibold">Age *<input className="commerce-input mt-1" type="number" required min={1} max={120} value={customerAge} onChange={(e) => setCustomerAge(e.target.value)} /></label>
+              <label className="block text-sm font-semibold sm:col-span-2">Sex *<select className="commerce-input mt-1" required value={customerSex} onChange={(e) => setCustomerSex(e.target.value)}><option value="">Select</option><option>Female</option><option>Male</option><option>Prefer not to say</option></select></label>
+            </div>
+            <Button className="w-full" type="button" onClick={(event) => { if (event.currentTarget.form?.reportValidity()) setBookingStep(2); }}>
+              Continue
+            </Button>
+          </>
+        )}
+        {consultationRequest && bookingStep === 2 && (
+          <>
+            <label className="block text-sm font-semibold">What would you like help with? *<textarea className="commerce-input mt-1 min-h-32" required maxLength={1000} value={consultationNote} onChange={(e) => setConsultationNote(e.target.value)} placeholder="Briefly describe your symptoms or what you would like to discuss." /></label>
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" onClick={() => setBookingStep(1)}>
+                Back
+              </Button>
+              <Button className="flex-1" type="button" onClick={(event) => { if (event.currentTarget.form?.reportValidity()) setBookingStep(3); }}>
+                Continue
+              </Button>
+            </div>
+          </>
+        )}
+        {(laboratoryRequest || healthCheckRequest) && bookingStep === 2 && (
+          <>
+          <label className="block text-sm font-semibold">
+            {laboratoryRequest
+              ? "Which laboratory test do you need? *"
+              : "Which health check do you need? *"}
+            <select
+              className="commerce-input mt-1"
+              required
+              value={serviceOption}
+              onChange={(e) => setServiceOption(e.target.value)}
+              name="service-option"
+            >
+              <option value="">Select an option</option>
+              {(laboratoryRequest ? laboratoryTests : healthChecks).map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">Additional details<textarea className="commerce-input mt-1 min-h-24" maxLength={1000} value={consultationNote} onChange={(e) => setConsultationNote(e.target.value)} placeholder="Optional details for the care team." /></label>
+            <div className="flex gap-3"><Button type="button" variant="outline" onClick={() => setBookingStep(1)}>Back</Button><Button className="flex-1" type="button" onClick={(event) => { if (event.currentTarget.form?.reportValidity()) { window.open(whatsapp(requestMessage), "_blank", "noopener,noreferrer"); setBooking(true); } }}>Continue to WhatsApp</Button></div>
+          </>
+        )}
         {vaccinationRequest && (
           <>
             <fieldset className="space-y-2 text-sm">
@@ -748,30 +859,12 @@ function ServicePanel({ initialService }: { initialService?: string | undefined 
                 <option>Not sure</option>
               </select>
             </label>
-            <label className="flex items-start gap-2 text-xs leading-5 text-slate-600">
-              <input
-                type="checkbox"
-                required
-                checked={vaccineConsent}
-                onChange={(e) => setVaccineConsent(e.target.checked)}
-                className="mt-1"
-              />
-              <span>
-                I agree to open WhatsApp and share these request details with ReliefPoint so the
-                team can respond. Allergy information will be shared; discuss any allergy details
-                and vaccine suitability directly with the healthcare professional.
-              </span>
-            </label>
-            <p className="text-xs leading-5 text-muted-foreground">
-              This is a request only. It is not a confirmed appointment or medical advice. Our team
-              will confirm location, vaccine availability, suitability, fees and time.
-            </p>
             <Button className="w-full" type="submit">
-              Review vaccination request
+              Continue to WhatsApp
             </Button>
           </>
         )}
-        {!vaccinationRequest && (
+        {!vaccinationRequest && !consultationRequest && !laboratoryRequest && !healthCheckRequest && (
           <>
             <label className="block text-sm font-semibold">
               Preferred date
@@ -785,6 +878,40 @@ function ServicePanel({ initialService }: { initialService?: string | undefined 
               />
             </label>
             <label className="block text-sm font-semibold">
+              State / location
+              <select
+                className="commerce-input mt-1"
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+              >
+                {nigerianStates.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
+              Additional details
+              <textarea
+                className="commerce-input mt-1 min-h-24"
+                maxLength={1000}
+                value={consultationNote}
+                onChange={(e) => setConsultationNote(e.target.value)}
+                placeholder="Optional details for the care team."
+              />
+            </label>
+          </>
+        )}
+        {consultationRequest && bookingStep === 3 && (
+          <>
+            <fieldset className="space-y-3"><legend className="mb-2 text-sm font-semibold">{normalizedService.includes("doctor") ? "Choose a doctor" : "Choose a pharmacist"}</legend>
+              {normalizedService.includes("doctor") && clinicians.isLoading && <p className="text-sm text-muted-foreground">Loading available doctors…</p>}
+              {!clinicians.isLoading && availableClinicians.map((clinician) => <label key={clinician.id} className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm"><input type="radio" name="consult-clinician" required value={clinician.id} checked={selectedClinician === clinician.id} onChange={(e) => setSelectedClinician(e.target.value)} /><span><strong className="block">{clinician.name}</strong><span className="text-muted-foreground">{clinician.specialty}</span></span></label>)}
+              {!clinicians.isLoading && !availableClinicians.length && <p className="rounded-xl bg-slate-50 p-4 text-sm">No {requestedClinicianType}s are listed yet. You can still send your request and the team will follow up.</p>}
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm"><input type="radio" name="consult-clinician" required value="no-preference" checked={selectedClinician === "no-preference"} onChange={(e) => setSelectedClinician(e.target.value)} /><span><strong className="block">No preference</strong><span className="text-muted-foreground">Ask the care team to recommend an available {requestedClinicianType}.</span></span></label>
+            </fieldset>
+            <label className="block text-sm font-semibold">Preferred date<input className="commerce-input mt-1" type="date" min={localToday} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+            <label className="block text-sm font-semibold">Preferred time window<select className="commerce-input mt-1" value={time} onChange={(e) => setTime(e.target.value)}><option value="">Flexible</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label>
+            <label className="block text-sm font-semibold">
               State
               <select
                 className="commerce-input mt-1"
@@ -796,9 +923,17 @@ function ServicePanel({ initialService }: { initialService?: string | undefined 
                 ))}
               </select>
             </label>
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" onClick={() => setBookingStep(2)}>
+                Back
+              </Button>
+              <Button className="flex-1" type="button" onClick={(event) => { if (event.currentTarget.form?.reportValidity()) { window.open(whatsapp(requestMessage), "_blank", "noopener,noreferrer"); setBooking(true); } }}>
+                Continue to WhatsApp
+              </Button>
+            </div>
           </>
         )}
-        {!vaccinationRequest && (
+        {!vaccinationRequest && !consultationRequest && !laboratoryRequest && !healthCheckRequest && (
           <Button className="w-full" type="submit">
             Continue to WhatsApp
           </Button>
@@ -807,23 +942,16 @@ function ServicePanel({ initialService }: { initialService?: string | undefined 
       {booking && (
         <div role="status" className="space-y-3 rounded-xl bg-secondary p-4 text-sm leading-6">
           <p>
-            {service} · {date} · {state}
-          </p>
-          <p>
-            This is a request. Our team will follow up on WhatsApp to confirm availability and next
-            steps.
+            {formTitle}
+            {selectedService ? ` · ${selectedService}` : ""} · {date || "Flexible"} · {state}
           </p>
           <Button asChild className="w-full">
             <a
-              href={whatsapp(
-                vaccinationRequest
-                  ? vaccinationMessage
-                  : `Hello ReliefPoint, I'd like to ask about ${service}. ${consultationNote ? `I need help with: ${consultationNote}.` : ""} Preferred date: ${date || "Flexible"}. Location: ${state}. Please let me know the next steps.`,
-              )}
+              href={whatsapp(vaccinationRequest ? vaccinationMessage : requestMessage)}
               target="_blank"
               rel="noreferrer"
             >
-              Send request on WhatsApp
+              {consultationRequest ? (normalizedService.includes("doctor") ? "Talk to a doctor on WhatsApp" : "Talk to a pharmacist on WhatsApp") : "Open WhatsApp"}
             </a>
           </Button>
         </div>

@@ -68,6 +68,10 @@ export async function handleApi(request: Request) {
     let result: unknown;
     // Public reads do not create cookies and may be cached independently of customer sessions.
     if (method === "GET" && path === "catalog") result = await catalog(url.searchParams);
+    else if (method === "GET" && path === "services/doctors") {
+      const ctx = requestContext(request);
+      result = { doctors: requireDb(await ctx.db.from("service_doctors").select("id,name,specialty,service_type").eq("active", true).order("name")) };
+    }
     else if (method === "GET" && ["posts", "settings", "zones", "reviews"].includes(path))
       result = await publicContent(
         path,
@@ -104,7 +108,7 @@ export async function handleApi(request: Request) {
           products: input.ids.length
             ? (
                 await selectCatalog(
-                  "id,name,slug,detail,category,price_kobo,regular_price_kobo,image,image_alt,directions,storage,prescription,deal,available,in_stock",
+                  "id,name,slug,detail,category,subcategory,price_kobo,regular_price_kobo,image,image_alt,directions,storage,prescription,deal,available,in_stock",
                   (columns) =>
                     ctx.db
                       .from("catalog")
