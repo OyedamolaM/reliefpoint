@@ -22,7 +22,14 @@ function Storefront() {
         category: request.category ?? "All",
         q: request.query ?? "",
         deals: request.dealsOnly ?? false,
+        subcategory: request.subcategory ?? "",
       },
     });
-  return <PharmacyStorefront design="flagship" onOpenCatalog={openCatalog} />;
+  return (
+    <PharmacyStorefront
+      design="flagship"
+      onOpenCatalog={openCatalog}
+      onOpenDeals={() => navigate({ to: "/deals", search: { category: "All", q: "", subcategory: "" } })}
+    />
+  );
 }

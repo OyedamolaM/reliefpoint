@@ -53,6 +53,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { openCookieSettings, useCookiePreferences } from "@/lib/cookie-preferences";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ProductVisual } from "@/components/product-visual";
+import { HomeHeroBanner } from "@/components/home-hero-banner";
 import { filterProducts, formatNaira, products, whatsapp, type Product } from "@/lib/commerce";
 import { slugify } from "@/lib/contracts";
 import { toast } from "sonner";
@@ -60,6 +61,7 @@ import { toast } from "sonner";
 export type StoreDesign = "flagship" | "marketplace" | "studio";
 export type CatalogRequest = {
   category?: string;
+  subcategory?: string;
   query?: string;
   dealsOnly?: boolean;
 };
@@ -322,9 +324,9 @@ const slides: {
 }[] = [
   {
     title: "Buy Genuine Medicines\n in Nigeria.",
-    text: "Shop medicines, vitamins and skincare essentials in Nigeria.",
+    text: "Shop NAFDAC-approved medications, vitamins and skincare essentials.",
     image: "/buy-genuine-pharmacy.webp",
-    alt: "Pharmacists checking medicine packs together in a Lagos community pharmacy",
+    alt: "African healthcare professional holding a medicine vial",
     button: "Shop Medicines",
     target: "shop",
     label: "SHOP RELIEFPOINT",
@@ -333,7 +335,7 @@ const slides: {
     title: "Order Medications,\nFrom Abroad.",
     text: "Buy from anywhere in the world and send care to loved ones at home.",
     image: "/overseas-delivery.webp",
-    alt: "African healthcare professional holding medicine for an order sent to loved ones in Nigeria",
+    alt: "Packages prepared for delivery to loved ones in Nigeria",
     button: "Buy From Abroad",
     target: "abroad",
     label: "FOR FAMILY ABROAD",
@@ -383,16 +385,20 @@ export function PharmacyStorefront({
   design,
   catalogOnly = false,
   initialCategory = "All",
+  initialSubcategory = "",
   initialQuery = "",
   initialDealsOnly = false,
   onOpenCatalog,
+  onOpenDeals,
 }: {
   design: StoreDesign;
   catalogOnly?: boolean;
   initialCategory?: string;
+  initialSubcategory?: string;
   initialQuery?: string;
   initialDealsOnly?: boolean;
   onOpenCatalog?: (request: CatalogRequest) => void;
+  onOpenDeals?: () => void;
 }) {
   const account = useAccount();
   const shop = useCommerce();
@@ -401,6 +407,7 @@ export function PharmacyStorefront({
   const [query, setQuery] = useState(initialQuery);
   const searchQuery = useDebouncedSearch(query);
   const [category, setCategory] = useState(initialCategory);
+  const [subcategory, setSubcategory] = useState(initialSubcategory);
   const [sort, setSort] = useState("featured");
   const [maxPrice, setMaxPrice] = useState(100000);
   const [stockOnly, setStockOnly] = useState(false);
@@ -474,8 +481,12 @@ export function PharmacyStorefront({
     }
   };
   const [slide, setSlide] = useState(design === "studio" ? 2 : 0);
+  const [slideTimerKey, setSlideTimerKey] = useState(0);
   const activeSlide = slides[slide] ?? slides[0]!;
-  const HeroHeading = slide === 0 ? "h1" : "h2";
+  const selectSlide = (next: number | ((current: number) => number)) => {
+    setSlide(next);
+    setSlideTimerKey((key) => key + 1);
+  };
   const preloadedHeroImages = useRef(new Set<string>());
   useEffect(() => {
     const next = slides[(slide + 1) % slides.length]!;
@@ -487,12 +498,21 @@ export function PharmacyStorefront({
   }, [slide]);
   useEffect(() => {
     if (slides.length < 2) return;
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       if (document.visibilityState === "visible") {
         setSlide((current) => (current + 1) % slides.length);
       }
     }, 5000);
-    return () => window.clearInterval(timer);
+    return () => window.clearTimeout(timer);
+  }, [slide, slideTimerKey, slides.length]);
+  useEffect(() => {
+    const resetWhenVisible = () => {
+      if (document.visibilityState === "visible") {
+        setSlideTimerKey((key) => key + 1);
+      }
+    };
+    document.addEventListener("visibilitychange", resetWhenVisible);
+    return () => document.removeEventListener("visibilitychange", resetWhenVisible);
   }, []);
   const navigationGroups = shop.navigationCategories.length
     ? [...new Set(shop.navigationCategories.map((item) => item.group))].map((title) => ({
@@ -516,6 +536,7 @@ export function PharmacyStorefront({
     showAll ||
     !!searchQuery.trim() ||
     category !== "All" ||
+    subcategory !== "" ||
     dealsOnly ||
     maxPrice < 100000 ||
     stockOnly;
@@ -546,7 +567,7 @@ export function PharmacyStorefront({
   }, [catalogOnly, shop.backendEnabled]);
   useEffect(() => {
     setPage(0);
-  }, [searchQuery, category, maxPrice, stockOnly, dealsOnly, sort]);
+  }, [searchQuery, category, subcategory, maxPrice, stockOnly, dealsOnly, sort]);
   useEffect(() => {
     if (!shop.backendEnabled) return;
     const controller = new AbortController();
@@ -555,6 +576,7 @@ export function PharmacyStorefront({
       const params = new URLSearchParams({
         q: searchQuery,
         category,
+        subcategory,
         max: maxPrice === 100000 ? "" : String(maxPrice * 100),
         stock: stockOnly ? "1" : "0",
         deals: dealsOnly ? "1" : "0",
@@ -584,6 +606,7 @@ export function PharmacyStorefront({
   }, [
     searchQuery,
     category,
+    subcategory,
     maxPrice,
     stockOnly,
     dealsOnly,
@@ -593,7 +616,7 @@ export function PharmacyStorefront({
     catalogRetry,
   ]);
   const matches = (
-    shop.backendEnabled ? remote : filterProducts(searchQuery, category, maxPrice, stockOnly)
+    shop.backendEnabled ? remote : filterProducts(searchQuery, category, maxPrice, stockOnly, subcategory)
   )
     .filter((p) => !dealsOnly || p.deal)
     .sort((a, b) =>
@@ -614,32 +637,45 @@ export function PharmacyStorefront({
       return;
     }
     setCategory(value);
+    setSubcategory("");
     setQuery("");
     setDealsOnly(false);
     setShowAll(true);
-    onOpenCatalog?.({ category: value });
+    onOpenCatalog?.({ category: value, subcategory: "" });
     setMegaOpen(false);
     setMobileOpen(false);
     setSuggestionsOpen(false);
     goShop();
   };
+  const availableSubcategories = shop.subcategories[category] ?? [];
+  const chooseSubcategory = (value: string) => {
+    setSubcategory(value);
+    setPage(0);
+    onOpenCatalog?.({ category, subcategory: value });
+  };
   const reset = () => {
     setQuery("");
     setCategory("All");
+    setSubcategory("");
     setDealsOnly(false);
     setMaxPrice(100000);
     setStockOnly(false);
     setSort("featured");
     setShowAll(catalogOnly);
-    onOpenCatalog?.({ category: "All" });
+    onOpenCatalog?.({ category: "All", subcategory: "" });
   };
   const hotDeals = () => {
+    if (!catalogOnly && onOpenDeals) {
+      onOpenDeals();
+      return;
+    }
     if (!catalogOnly && onOpenCatalog) {
       onOpenCatalog({ category: "All", dealsOnly: true });
       return;
     }
     setQuery("");
     setCategory("All");
+    setSubcategory("");
     setMaxPrice(100000);
     setStockOnly(false);
     setSort("featured");
@@ -1155,29 +1191,17 @@ export function PharmacyStorefront({
           </section>
         ) : (
           <section className="retail-container hero-layout" aria-label="Featured collections">
-            <div className={`hero-banner hero-slide-${slide + 1}`}>
-              <img
-                src={activeSlide.image}
-                alt={activeSlide.alt}
-                loading={slide === 0 ? "eager" : "lazy"}
-                fetchPriority={slide === 0 ? "high" : "low"}
-                decoding="async"
-              />
-              <div className="hero-shade" />
-              <div className="hero-copy">
-                <span className="hero-kicker">
-                  <span />
-                  {activeSlide.label}
-                </span>
-                <HeroHeading>
-                  {activeSlide.title.split("\n").map((line, i) => (
-                    <span key={line} className={i === 1 ? "text-lime" : ""}>
-                      {line}
-                    </span>
-                  ))}
-                </HeroHeading>
-                <p>{activeSlide.text}</p>
-                {activeSlide.target === "shop" ? (
+            <HomeHeroBanner
+              title={activeSlide.title}
+              text={activeSlide.text}
+              image={activeSlide.image}
+              alt={activeSlide.alt}
+              label={activeSlide.label ?? "SHOP RELIEFPOINT"}
+              tone={(slide + 1) as 1 | 2 | 3 | 4}
+              heading={slide === 0 ? "h1" : "h2"}
+              loading={slide === 0 ? "eager" : "lazy"}
+              action={
+                activeSlide.target === "shop" ? (
                   <Button className="h-12 rounded-lg px-6 font-bold" onClick={() => choose("All")}>
                     {activeSlide.button}
                   </Button>
@@ -1199,7 +1223,9 @@ export function PharmacyStorefront({
                       {activeSlide.button}
                     </a>
                   </Button>
-                )}
+                )
+              }
+              dots={
                 <div className="hero-dots" aria-label="Featured collection">
                   {slides.map((s, i) => (
                     <button
@@ -1207,26 +1233,28 @@ export function PharmacyStorefront({
                       aria-current={slide === i ? "true" : undefined}
                       className={slide === i ? "active" : ""}
                       key={s.button}
-                      onClick={() => setSlide(i)}
+                      onClick={() => selectSlide(i)}
                     />
                   ))}
                 </div>
-              </div>
-              <div className="hero-controls">
-                <button
-                  aria-label="Previous feature"
-                  onClick={() => setSlide((slide + slides.length - 1) % slides.length)}
-                >
-                  <ChevronLeft size={19} />
-                </button>
-                <button
-                  aria-label="Next feature"
-                  onClick={() => setSlide((slide + 1) % slides.length)}
-                >
-                  <ChevronRight size={19} />
-                </button>
-              </div>
-            </div>
+              }
+              controls={
+                <div className="hero-controls">
+                  <button
+                    aria-label="Previous feature"
+                    onClick={() => selectSlide((current) => (current + slides.length - 1) % slides.length)}
+                  >
+                    <ChevronLeft size={19} />
+                  </button>
+                  <button
+                    aria-label="Next feature"
+                    onClick={() => selectSlide((current) => (current + 1) % slides.length)}
+                  >
+                    <ChevronRight size={19} />
+                  </button>
+                </div>
+              }
+            />
           </section>
         )}
         {!filtering && (
@@ -1291,6 +1319,7 @@ export function PharmacyStorefront({
         )}
         <section className="retail-container catalog-section" id="shop">
           <SectionHeading
+            eyebrow={filtering ? "BROWSE THE CATALOG" : "RELIEFPOINT PHARMACY"}
             title={
               filtering
                 ? dealsOnly
@@ -1309,6 +1338,46 @@ export function PharmacyStorefront({
               else setShowAll(true);
             }}
           />
+          <div className={`grid gap-6 ${availableSubcategories.length ? "lg:grid-cols-[220px_minmax(0,1fr)]" : ""}`}>
+          {availableSubcategories.length > 0 && (
+            <aside className="hidden lg:block" aria-label={`${category} subcategories`}>
+              <nav className="sticky top-6 space-y-1 rounded-xl border border-slate-200 bg-white p-3">
+                <button
+                  type="button"
+                  aria-pressed={!subcategory}
+                  className={`w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${!subcategory ? "bg-blue-50 text-brand" : "text-slate-700 hover:bg-slate-50"}`}
+                  onClick={() => chooseSubcategory("")}
+                >
+                  All {category}
+                </button>
+                {availableSubcategories.map((item) => (
+                  <button
+                    type="button"
+                    aria-pressed={subcategory === item}
+                    className={`w-full rounded-lg px-3 py-2.5 text-left text-sm ${subcategory === item ? "bg-blue-50 font-semibold text-brand" : "text-slate-700 hover:bg-slate-50"}`}
+                    key={item}
+                    onClick={() => chooseSubcategory(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </nav>
+            </aside>
+          )}
+          <div className="min-w-0">
+          {availableSubcategories.length > 0 && (
+            <label className="mb-4 block text-sm font-semibold lg:hidden">
+              Subcategory
+              <select
+                className="commerce-input mt-2"
+                value={subcategory}
+                onChange={(event) => chooseSubcategory(event.target.value)}
+              >
+                <option value="">All {category}</option>
+                {availableSubcategories.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+          )}
           <div className="catalog-toolbar">
             <button
               className="filter-toggle"
@@ -1422,6 +1491,8 @@ export function PharmacyStorefront({
               </button>
             </nav>
           )}
+          </div>
+          </div>
         </section>
         {!filtering && (
           <>

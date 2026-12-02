@@ -7,6 +7,7 @@ export const Route = createFileRoute("/shop")({
     category: typeof search["category"] === "string" ? search["category"] : "All",
     q: typeof search["q"] === "string" ? search["q"] : "",
     deals: search["deals"] === true || search["deals"] === "true",
+    subcategory: typeof search["subcategory"] === "string" ? search["subcategory"] : "",
   }),
   head: () => ({
     meta: pageMeta(
@@ -27,17 +28,19 @@ function ShopPage() {
         category: request.category ?? search.category,
         q: request.query ?? "",
         deals: request.dealsOnly ?? false,
+        subcategory: request.subcategory ?? "",
       },
     });
 
   return (
     <PharmacyStorefront
-      key={`${search.category}:${search.q}:${search.deals}`}
+      key={`${search.category}:${search.subcategory}:${search.q}:${search.deals}`}
       design="flagship"
       catalogOnly
       initialCategory={search.category}
       initialQuery={search.q}
       initialDealsOnly={search.deals}
+      initialSubcategory={search.subcategory}
       onOpenCatalog={openCatalog}
     />
   );

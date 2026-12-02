@@ -156,6 +156,7 @@ function RootComponent() {
           catalogUnavailable={data.catalogUnavailable}
           businessSettings={data.settings}
           categoryNames={data.categories}
+          categorySubcategories={data.subcategories}
           navigationCategories={data.navigationCategories}
         >
           <Outlet />

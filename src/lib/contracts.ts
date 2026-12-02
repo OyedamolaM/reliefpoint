@@ -76,6 +76,7 @@ export const productSchema = z.preprocess(
       slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
       detail: z.string().max(2000).default(""),
       category: z.string().min(2).max(80),
+      subcategory_id: z.string().uuid().nullable().default(null),
       brand: z.string().max(80).default(""),
       price_kobo: z.number().int().min(100).max(100000000),
       discount_price_kobo: z.number().int().min(100).max(100000000).nullable().default(null),

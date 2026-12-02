@@ -20,6 +20,7 @@ type Category = {
   top_navigation_label?: string;
   show_in_navigation?: boolean;
   show_in_top_nav?: boolean;
+  subcategories?: { id: string; name: string }[];
 };
 type ProductRow = { id: string; name: string; category: string; image?: string };
 export function CategoryManager({
@@ -31,6 +32,10 @@ export function CategoryManager({
 }) {
   const client = useQueryClient();
   const [name, setName] = useState(row.name ?? "");
+  const [subcategoryNames, setSubcategoryNames] = useState(
+    () => row.subcategories?.map((subcategory) => subcategory.name) ?? [],
+  );
+  const [newSubcategory, setNewSubcategory] = useState("");
   const [navigationGroup, setNavigationGroup] = useState(row.navigation_group ?? "Other");
   const [navigationOrder, setNavigationOrder] = useState(row.navigation_order ?? 100);
   const [navigationLabel, setNavigationLabel] = useState(row.navigation_label ?? "");
@@ -78,6 +83,7 @@ export function CategoryManager({
             const result = await send<{ id: string }>("admin/categories", {
               ...(row.id ? { id: row.id } : {}),
               name: name.trim(),
+              subcategory_names: subcategoryNames,
               product_ids: [...selected.keys()],
               navigation_group: navigationGroup,
               navigation_order: navigationOrder,
@@ -112,6 +118,52 @@ export function CategoryManager({
             minLength={2}
             maxLength={80}
           />
+          <section className="space-y-3">
+            <h3 className="font-semibold">Subcategories</h3>
+            {subcategoryNames.length > 0 && (
+              <ul className="flex flex-wrap gap-2">
+                {subcategoryNames.map((subcategory) => (
+                  <li key={subcategory}>
+                    <button
+                      type="button"
+                      className="inline-flex min-h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm text-slate-700 hover:border-brand hover:text-brand"
+                      aria-label={`Remove ${subcategory}`}
+                      onClick={() => setSubcategoryNames((current) => current.filter((name) => name !== subcategory))}
+                    >
+                      {subcategory}<X className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex gap-2">
+              <input
+                className="commerce-input min-w-0"
+                aria-label="New subcategory"
+                value={newSubcategory}
+                onChange={(event) => setNewSubcategory(event.target.value)}
+                maxLength={80}
+                placeholder="e.g. Men's vitamins"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0"
+                disabled={newSubcategory.trim().length < 2 || subcategoryNames.length >= 60}
+                onClick={() => {
+                  const value = newSubcategory.trim();
+                  if (subcategoryNames.some((item) => item.toLowerCase() === value.toLowerCase())) {
+                    toast.error("That subcategory already exists.");
+                    return;
+                  }
+                  setSubcategoryNames((current) => [...current, value]);
+                  setNewSubcategory("");
+                }}
+              >
+                <Plus className="size-4" /> Add
+              </Button>
+            </div>
+          </section>
           <section className="space-y-3 rounded-xl border border-slate-200 p-4">
             <h3 className="font-semibold">Store navigation</h3>
             <label className="block text-sm font-semibold">

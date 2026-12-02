@@ -28,6 +28,7 @@ export type Product = {
   name: string;
   detail: string;
   category: string;
+  subcategory?: string;
   price: number;
   originalPrice?: number;
   image: string;
@@ -242,6 +243,7 @@ export function filterProducts(
   category: string,
   maxPrice: number,
   stockOnly: boolean,
+  subcategory = "",
 ) {
   const term = query.trim().toLowerCase();
   return products
@@ -252,6 +254,7 @@ export function filterProducts(
             .split(/\s+/)
             .every((word) => `${p.name} ${p.detail} ${p.category}`.toLowerCase().includes(word))) &&
         (category === "All" || p.category === category) &&
+        (!subcategory || p.subcategory === subcategory) &&
         p.price <= maxPrice &&
         (!stockOnly || p.inStock),
     )

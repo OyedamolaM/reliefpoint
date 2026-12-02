@@ -16,6 +16,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BuyFromAbroadRouteImport } from './routes/buy-from-abroad'
 import { Route as CareStudioRouteImport } from './routes/care-studio'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DealsRouteImport } from './routes/deals'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
@@ -66,6 +67,11 @@ const CareStudioRoute = CareStudioRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DealsRoute = DealsRouteImport.update({
+  id: '/deals',
+  path: '/deals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/buy-from-abroad': typeof BuyFromAbroadRoute
   '/care-studio': typeof CareStudioRoute
   '/contact': typeof ContactRoute
+  '/deals': typeof DealsRoute
   '/marketplace': typeof MarketplaceRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/buy-from-abroad': typeof BuyFromAbroadRoute
   '/care-studio': typeof CareStudioRoute
   '/contact': typeof ContactRoute
+  '/deals': typeof DealsRoute
   '/marketplace': typeof MarketplaceRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -208,6 +216,7 @@ export interface FileRoutesById {
   '/buy-from-abroad': typeof BuyFromAbroadRoute
   '/care-studio': typeof CareStudioRoute
   '/contact': typeof ContactRoute
+  '/deals': typeof DealsRoute
   '/marketplace': typeof MarketplaceRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/buy-from-abroad'
     | '/care-studio'
     | '/contact'
+    | '/deals'
     | '/marketplace'
     | '/privacy-policy'
     | '/refund-policy'
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/buy-from-abroad'
     | '/care-studio'
     | '/contact'
+    | '/deals'
     | '/marketplace'
     | '/privacy-policy'
     | '/refund-policy'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/buy-from-abroad'
     | '/care-studio'
     | '/contact'
+    | '/deals'
     | '/marketplace'
     | '/privacy-policy'
     | '/refund-policy'
@@ -311,6 +323,7 @@ export interface RootRouteChildren {
   BuyFromAbroadRoute: typeof BuyFromAbroadRoute
   CareStudioRoute: typeof CareStudioRoute
   ContactRoute: typeof ContactRoute
+  DealsRoute: typeof DealsRoute
   MarketplaceRoute: typeof MarketplaceRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   RefundPolicyRoute: typeof RefundPolicyRoute
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deals': {
+      id: '/deals'
+      path: '/deals'
+      fullPath: '/deals'
+      preLoaderRoute: typeof DealsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/marketplace': {
@@ -503,6 +523,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuyFromAbroadRoute: BuyFromAbroadRoute,
   CareStudioRoute: CareStudioRoute,
   ContactRoute: ContactRoute,
+  DealsRoute: DealsRoute,
   MarketplaceRoute: MarketplaceRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   RefundPolicyRoute: RefundPolicyRoute,

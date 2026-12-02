@@ -13,6 +13,7 @@ export type CatalogRow = {
   name: string;
   detail: string;
   category: string;
+  subcategory?: string | null;
   price_kobo: number;
   regular_price_kobo?: number;
   image: string;
@@ -31,6 +32,7 @@ export function toProduct(row: CatalogRow): Product {
     name: row.name,
     detail: row.detail,
     category: row.category,
+    ...(row.subcategory ? { subcategory: row.subcategory } : {}),
     price: Number(row.price_kobo) / 100,
     ...(Number(row.regular_price_kobo) > Number(row.price_kobo)
       ? { originalPrice: Number(row.regular_price_kobo) / 100 }
@@ -70,6 +72,7 @@ async function readCatalog(params: URLSearchParams) {
         p_deals: params.get("deals") === "1",
         p_sort: sort || "featured",
         p_page: page,
+        p_subcategory: params.get("subcategory") || "",
       }),
     ) as CatalogRow[];
     return {
@@ -80,13 +83,15 @@ async function readCatalog(params: URLSearchParams) {
     };
   }
   const rows = await selectCatalog(
-    "id,name,slug,detail,category,price_kobo,regular_price_kobo,image,image_alt,prescription,deal,available,in_stock",
+    "id,name,slug,detail,category,subcategory,price_kobo,regular_price_kobo,image,image_alt,prescription,deal,available,in_stock",
     async (columns) => {
       let query = database().from("catalog").select(columns).eq("active", true);
       const search = params.get("q")?.trim().slice(0, 100);
       if (search) query = query.textSearch("fts", search, { type: "websearch", config: "simple" });
       if (params.get("category") && params.get("category") !== "All")
         query = query.eq("category", params.get("category")!);
+      if (params.get("subcategory"))
+        query = query.eq("subcategory", params.get("subcategory")!);
       if (params.get("max"))
         query = query.lte(
           "price_kobo",
@@ -144,14 +149,30 @@ async function readContent(kind: string, slug?: string, category = "") {
       await db
         .from("categories")
         .select(
-          "name,navigation_group,navigation_order,navigation_label,top_navigation_label,show_in_navigation,show_in_top_nav",
+          "id,name,navigation_group,navigation_order,navigation_label,top_navigation_label,show_in_navigation,show_in_top_nav",
         )
         .order("navigation_order")
         .order("name")
         .limit(100),
     );
+    const subcategories = requireDb(
+      await db
+        .from("category_subcategories")
+        .select("category_id,name")
+        .in("category_id", rows.map((c) => c.id))
+        .order("name"),
+    );
+    const subcategoriesByCategory = Object.fromEntries(
+      rows.map((category) => [
+        category.name as string,
+        subcategories
+          .filter((subcategory) => subcategory.category_id === category.id)
+          .map((subcategory) => subcategory.name as string),
+      ]),
+    );
     return {
       categories: rows.map((c) => c.name as string),
+      subcategories: subcategoriesByCategory,
       navigation_categories: rows
         .filter((c) => c.show_in_navigation)
         .map((c) => ({

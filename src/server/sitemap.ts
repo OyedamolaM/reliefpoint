@@ -20,6 +20,7 @@ const publicPaths = [
   "/shipping-policy",
   "/health-tips",
   "/shop",
+  "/deals",
   "/buy-from-abroad",
   "/request-prescription",
   "/services/talk-to-a-doctor",

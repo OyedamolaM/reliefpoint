@@ -24,6 +24,7 @@ export const loadStorefront = createServerFn({ method: "GET" }).handler(async ()
     settings: business?.settings ?? {},
     categories: departments?.categories ?? [],
     navigationCategories: departments?.navigation_categories ?? [],
+    subcategories: departments?.subcategories ?? {},
   };
 });
 export const loadContent = createServerFn({ method: "GET" })

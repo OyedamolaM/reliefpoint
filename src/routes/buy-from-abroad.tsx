@@ -41,7 +41,7 @@ function BuyFromAbroadPage() {
             ))}
           </ol>
           <Button asChild className="mt-8 h-12 rounded-lg px-6 font-bold">
-            <Link to="/shop" search={{ category: "All", q: "", deals: false }}>Shop products <ArrowRight size={18} /></Link>
+            <Link to="/shop" search={{ category: "All", q: "", deals: false, subcategory: "" }}>Shop products <ArrowRight size={18} /></Link>
           </Button>
         </section>
       </main>

@@ -22,6 +22,7 @@ function MarketplacePage() {
         category: request.category ?? "All",
         q: request.query ?? "",
         deals: request.dealsOnly ?? false,
+        subcategory: request.subcategory ?? "",
       },
     });
   return <PharmacyStorefront design="marketplace" onOpenCatalog={openCatalog} />;

@@ -1528,6 +1528,31 @@ describe("ranked partial catalog search", () => {
     expect(next.some((row) => first.slice(0, 20).some((item) => item.id === row.id))).toBe(false);
   });
 });
+describe("category subcategory filtering", () => {
+  it("returns only products assigned to the selected category subcategory", async () => {
+    const category = (
+      await db.query<{ id: string }>(
+        "insert into categories(name) values('Subcategory test vitamins') returning id",
+      )
+    ).rows[0]!.id;
+    const men = (
+      await db.query<{ id: string }>(
+        "insert into category_subcategories(category_id,name) values($1,'Men’s vitamins') returning id",
+        [category],
+      )
+    ).rows[0]!.id;
+    await db.query(
+      `insert into products(name,slug,category,price_kobo,image,image_alt,directions,storage,active,subcategory_id)
+       values ('Men’s multivitamin','subcategory-test-men','Subcategory test vitamins',100,'photo','Photo','','',true,$1),
+              ('Women’s multivitamin','subcategory-test-women','Subcategory test vitamins',100,'photo','Photo','','',true,null)`,
+      [men],
+    );
+    const rows = await db.query<{ slug: string }>(
+      "select slug from search_catalog('', 'Subcategory test vitamins', null, false, false, 'featured', 0, 'Men’s vitamins')",
+    );
+    expect(rows.rows.map((row) => row.slug)).toEqual(["subcategory-test-men"]);
+  });
+});
 describe("payment, content and upload boundaries", () => {
   it.each([0, 10000, 239999, 240000, 246249, 249999, 250000, 500000, 20000000])(
     "grosses up %i kobo without undercharging",
