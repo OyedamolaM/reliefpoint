@@ -95,7 +95,7 @@ export function StoreHeader() {
           </button>
           <Link to="/" className="retail-logo min-w-0" aria-label="ReliefPoint Pharmacy home">
             <span className="logo-symbol">
-              <img src="/reliefpoint-icon-blue.svg" alt="" />
+              <img src="/reliefpoint-email-logo.png" alt="" />
             </span>
             <span>
               ReliefPoint<small>Pharmacy &amp; everyday care</small>
@@ -154,7 +154,7 @@ export function StoreHeader() {
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <Link to="/" onClick={closeMenu} className="retail-logo">
               <span className="logo-symbol">
-                <img src="/reliefpoint-icon-blue.svg" alt="" />
+                <img src="/reliefpoint-email-logo.png" alt="" />
               </span>
               <span>
                 ReliefPoint<small>Pharmacy &amp; everyday care</small>
@@ -761,7 +761,7 @@ export function PharmacyStorefront({
           </button>
           <a href="#top" className="retail-logo" aria-label="ReliefPoint Pharmacy home">
             <span className="logo-symbol">
-              <img src="/reliefpoint-icon-blue.svg" alt="" />
+              <img src="/reliefpoint-email-logo.png" alt="" />
             </span>
             <span>
               ReliefPoint<small>Pharmacy &amp; everyday care</small>
@@ -918,7 +918,7 @@ export function PharmacyStorefront({
           </SheetDescription>
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <Link to="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5">
-              <img src="/reliefpoint-icon-blue.svg" alt="" className="h-9 w-9" />
+              <img src="/reliefpoint-email-logo.png" alt="" className="h-9 w-9" />
               <span className="text-base font-bold text-brand">
                 ReliefPoint
                 <span className="block text-[10px] font-medium text-slate-500">
@@ -1609,7 +1609,7 @@ export function PharmacyStorefront({
           <div>
             <a href="#top" className="retail-logo">
               <span className="logo-symbol">
-                <img src="/reliefpoint-icon-blue.svg" alt="" />
+                <img src="/reliefpoint-email-logo.png" alt="" />
               </span>
               <span>
                 ReliefPoint<small>Pharmacy &amp; everyday care</small>

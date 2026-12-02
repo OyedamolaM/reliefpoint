@@ -41,7 +41,7 @@ export function WorkspaceShell({
       >
         <div className="flex h-24 items-center gap-3 border-b border-slate-100 px-6">
           <Link to="/" className="flex items-center gap-3">
-            <img src="/reliefpoint-icon-blue.svg" alt="" className="h-10 w-10" />
+            <img src="/reliefpoint-email-logo.png" alt="" className="h-10 w-10" />
             <span className="text-lg font-bold leading-tight">
               ReliefPoint
               <span className="block text-xs font-medium text-slate-500">

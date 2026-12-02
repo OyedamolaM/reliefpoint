@@ -116,7 +116,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/reliefpoint-icon-blue.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/reliefpoint-email-logo.png", type: "image/png" },
     ],
   }),
   shellComponent: RootShell,
