@@ -494,9 +494,15 @@ export function OrderView({
           </h2>
           <dl className="space-y-4 text-sm">
             {[
-              ["Customer", order.contact.name],
-              ["Email", order.contact.email],
-              ["Phone", order.contact.phone],
+              [order.contact.payer ? "Recipient" : "Customer", order.contact.name],
+              [order.contact.payer ? "Payer email" : "Email", order.contact.email],
+              [order.contact.payer ? "Recipient phone" : "Phone", order.contact.phone],
+              ...(order.contact.payer
+                ? [
+                    ["Paid by", order.contact.payer.name],
+                    ["Payer phone", order.contact.payer.phone],
+                  ]
+                : []),
               [
                 order.zone_snapshot.fulfillment_method === "pickup"
                   ? "Pickup location"

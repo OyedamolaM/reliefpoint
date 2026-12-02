@@ -6,8 +6,8 @@ export const Route = createFileRoute("/shipping-policy")({
   loader: () => loadContent({ data: { kind: "settings" } }),
   head: () => ({
     meta: pageMeta(
-      "Shipping policy | ReliefPoint Pharmacy",
-      "Shipping policy at Relief Point Pharmacy.",
+      "Delivery Policy | ReliefPoint Pharmacy Nigeria",
+      "Find delivery information, coverage and order fulfilment details for ReliefPoint Pharmacy in Nigeria.",
       "/shipping-policy",
     ),
   }),

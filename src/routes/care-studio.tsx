@@ -5,8 +5,8 @@ import { pageMeta } from "@/lib/seo";
 export const Route = createFileRoute("/care-studio")({
   head: () => ({
     meta: pageMeta(
-      "Pharmacy Care Studio | ReliefPoint Pharmacy",
-      "A calmer space for wellbeing. Discover wellness essentials, skincare and pharmacist support from ReliefPoint Pharmacy.",
+      "Wellness & Skincare | ReliefPoint Pharmacy",
+      "Explore skincare, wellness essentials and pharmacist support from ReliefPoint Pharmacy Nigeria.",
       "/care-studio",
     ),
   }),

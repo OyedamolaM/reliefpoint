@@ -18,6 +18,9 @@ export const receiptSchema = z.object({
     phone: z.string(),
     address: z.string(),
   }),
+  payer: z
+    .object({ name: z.string(), email: z.string(), phone: z.string() })
+    .optional(),
   items: z.array(
     z.object({ name: z.string(), quantity: z.number().int().positive(), price_kobo: money }),
   ),

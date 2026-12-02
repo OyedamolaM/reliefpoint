@@ -6,8 +6,8 @@ export const Route = createFileRoute("/terms-and-conditions")({
   loader: () => loadContent({ data: { kind: "settings" } }),
   head: () => ({
     meta: pageMeta(
-      "Terms and Conditions | ReliefPoint Pharmacy",
-      "Account and purchase terms for Relief Point Pharmacy.",
+      "Terms & Conditions | ReliefPoint Pharmacy",
+      "Review the terms for using the ReliefPoint Pharmacy website, accounts, services and online orders.",
       "/terms-and-conditions",
     ),
   }),

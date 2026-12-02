@@ -6,8 +6,8 @@ export const Route = createFileRoute("/health-tips/")({
   loader: () => loadContent({ data: { kind: "posts" } }),
   head: () => ({
     meta: pageMeta(
-      "Health Tips | ReliefPoint Pharmacy",
-      "Practical health and wellness advice from ReliefPoint Pharmacy.",
+      "Health Tips & Wellness Guides | ReliefPoint",
+      "Read practical medicine, wellness and everyday health guides from ReliefPoint Pharmacy.",
       "/health-tips",
     ),
   }),

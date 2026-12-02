@@ -6,8 +6,8 @@ export const Route = createFileRoute("/contact")({
   loader: () => loadContent({ data: { kind: "settings" } }),
   head: () => ({
     meta: pageMeta(
-      "Contact us | ReliefPoint Pharmacy",
-      "Contact us at Relief Point Pharmacy.",
+      "Contact ReliefPoint Pharmacy | Nigeria",
+      "Get help with product questions, prescriptions, delivery information or an order from ReliefPoint Pharmacy.",
       "/contact",
     ),
   }),

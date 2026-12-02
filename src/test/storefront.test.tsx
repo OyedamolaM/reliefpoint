@@ -130,19 +130,51 @@ describe("retail storefront", () => {
     expect(screen.getByText("Sensodyne Daily Care")).toBeInTheDocument();
     expect(screen.queryByText("Omron M2 BP Monitor")).not.toBeInTheDocument();
   });
-  it("moves between featured collections", () => {
+  it("moves through the four homepage offers and links to their destinations", () => {
     render(
       <CommerceProvider>
         <PharmacyStorefront design="flagship" />
       </CommerceProvider>,
     );
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Better Care.");
-    fireEvent.click(screen.getByLabelText("Next feature"));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Shop Quality Cosmetics here.",
+      "Buy Genuine Medicines in Nigeria.",
+    );
+    fireEvent.click(screen.getByLabelText("Next feature"));
+    expect(
+      within(document.querySelector(".hero-copy")!).getByRole("heading", { level: 2 }),
+    ).toHaveTextContent("Order Medications,From Abroad.");
+    expect(screen.getByRole("link", { name: "Buy From Abroad" })).toHaveAttribute(
+      "href",
+      "/buy-from-abroad",
+    );
+    fireEvent.click(screen.getByLabelText("Next feature"));
+    expect(
+      within(document.querySelector(".hero-copy")!).getByRole("heading", { level: 2 }),
+    ).toHaveTextContent("Can’t Find a Medicationor Product?");
+    expect(screen.getByRole("link", { name: "Request a product" })).toHaveAttribute(
+      "href",
+      "/request-prescription",
+    );
+    fireEvent.click(screen.getByLabelText("Next feature"));
+    expect(
+      within(document.querySelector(".hero-copy")!).getByRole("heading", { level: 2 }),
+    ).toHaveTextContent("Speak With a Pharmacist");
+    expect(screen.getByRole("link", { name: "Consult A Pharmacist" })).toHaveAttribute(
+      "href",
+      "/services/talk-to-a-pharmacist",
     );
     fireEvent.click(screen.getByLabelText("Previous feature"));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Better Care.");
+    expect(
+      within(document.querySelector(".hero-copy")!).getByRole("heading", { level: 2 }),
+    ).toHaveTextContent("Can’t Find a Medicationor Product?");
+    fireEvent.click(screen.getByLabelText("Previous feature"));
+    expect(
+      within(document.querySelector(".hero-copy")!).getByRole("heading", { level: 2 }),
+    ).toHaveTextContent("Order Medications,From Abroad.");
+    fireEvent.click(screen.getByLabelText("Previous feature"));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Buy Genuine Medicines in Nigeria.",
+    );
   });
   it("opens the device and health drinks categories from their new sections", () => {
     render(
@@ -174,6 +206,20 @@ describe("retail storefront", () => {
       screen.getByRole("button", { name: /CeraVe Moisturizing Cream\. Shop cosmetics/ }),
     );
     expect(screen.getByRole("heading", { name: "Cosmetics" })).toBeInTheDocument();
+  });
+  it("shows discounted and promotional products in a deals section below the category collections", () => {
+    const { container } = render(
+      <CommerceProvider>
+        <PharmacyStorefront design="flagship" />
+      </CommerceProvider>,
+    );
+    const cosmetics = container.querySelector(".cosmetics-feature");
+    const deals = screen.getByRole("region", { name: "Discount deals" });
+    expect(
+      cosmetics!.compareDocumentPosition(deals) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(deals).toHaveTextContent("CeraVe Moisturising Cream");
+    expect(within(deals).getByRole("button", { name: "View all deals" })).toBeInTheDocument();
   });
   it("opens filters in a modal on mobile and keeps selections after applying", () => {
     const originalWidth = window.innerWidth;

@@ -7,7 +7,7 @@ import {
   Upload,
   MapPin,
   PackageSearch,
-  CalendarDays,
+  MessageCircle,
   HeartHandshake,
   LogOut,
   ShieldCheck,
@@ -51,7 +51,7 @@ export function CustomerPanels({
       }}
     >
       <DialogContent
-        className={`max-h-[92dvh] w-[calc(100%-2rem)] ${panel === "prescription" ? "max-w-xl" : "max-w-lg"} overflow-y-auto rounded-2xl border-slate-200 bg-white p-6 shadow-2xl sm:p-8`}
+        className={`max-h-[92dvh] w-[calc(100%-2rem)] ${panel === "prescription" ? "max-w-xl" : panel === "service" ? "max-w-4xl" : "max-w-lg"} overflow-y-auto rounded-2xl border-slate-200 bg-white p-6 shadow-2xl sm:p-8`}
       >
         {panel === "account" || panel === "signup" ? (
           <AccountDialog
@@ -69,7 +69,7 @@ export function CustomerPanels({
           <ServicePanel key={initialService ?? "default"} initialService={initialService} />
         ) : panel === "loyalty" ? (
           <LoyaltyPanel />
-          /*
+        ) : /*
           <>
             <HeartHandshake className="size-10 text-brand" />
             <DialogTitle className="text-2xl font-bold">Care that gives back.</DialogTitle>
@@ -90,7 +90,7 @@ export function CustomerPanels({
               </a>
             </Button>
           </> */
-        ) : null}
+        null}
       </DialogContent>
     </Dialog>
   );
@@ -99,11 +99,62 @@ function LoyaltyPanel() {
   const account = useAccount();
   const loyalty = useQuery({
     queryKey: ["private", "loyalty", account.user?.id],
-    queryFn: () => api<{ enabled: boolean; balance: number; rows: { id: string; points: number; reason: string; created_at: string }[] }>("customer/loyalty"),
+    queryFn: () =>
+      api<{
+        enabled: boolean;
+        balance: number;
+        rows: { id: string; points: number; reason: string; created_at: string }[];
+      }>("customer/loyalty"),
     enabled: !!account.user,
     retry: false,
   });
-  return <div className="space-y-4"><HeartHandshake className="size-10 text-brand" /><DialogTitle className="text-2xl font-bold">Loyalty points</DialogTitle><DialogDescription>Earn points on eligible paid orders and use them for a discount.</DialogDescription>{!account.user ? <p className="rounded-xl bg-slate-50 p-4 text-sm">Sign in to see and use your points.</p> : loyalty.isLoading ? <p>Loading points…</p> : loyalty.error ? <p className="text-sm text-red-700">Your points could not be loaded. Please try again.</p> : <><div className="rounded-2xl bg-blue-50 p-5"><p className="text-sm text-slate-600">Available points</p><p className="text-3xl font-bold text-brand">{loyalty.data?.balance ?? 0}</p>{!loyalty.data?.enabled && <p className="mt-2 text-sm text-slate-600">The programme is currently paused.</p>}</div><h3 className="font-bold">Points activity</h3>{loyalty.data?.rows.length ? <ul className="max-h-64 divide-y overflow-y-auto rounded-xl border">{loyalty.data.rows.map((row) => <li key={row.id} className="flex justify-between gap-3 p-3 text-sm"><span>{row.reason}<span className="block text-xs text-slate-500">{new Date(row.created_at).toLocaleDateString()}</span></span><strong className={row.points > 0 ? "text-emerald-700" : "text-slate-700"}>{row.points > 0 ? "+" : ""}{row.points}</strong></li>)}</ul> : <p className="text-sm text-slate-500">No points activity yet.</p>}</>}</div>;
+  return (
+    <div className="space-y-4">
+      <HeartHandshake className="size-10 text-brand" />
+      <DialogTitle className="text-2xl font-bold">Loyalty points</DialogTitle>
+      <DialogDescription>
+        Earn points on eligible paid orders and use them for a discount.
+      </DialogDescription>
+      {!account.user ? (
+        <p className="rounded-xl bg-slate-50 p-4 text-sm">Sign in to see and use your points.</p>
+      ) : loyalty.isLoading ? (
+        <p>Loading points…</p>
+      ) : loyalty.error ? (
+        <p className="text-sm text-red-700">Your points could not be loaded. Please try again.</p>
+      ) : (
+        <>
+          <div className="rounded-2xl bg-blue-50 p-5">
+            <p className="text-sm text-slate-600">Available points</p>
+            <p className="text-3xl font-bold text-brand">{loyalty.data?.balance ?? 0}</p>
+            {!loyalty.data?.enabled && (
+              <p className="mt-2 text-sm text-slate-600">The programme is currently paused.</p>
+            )}
+          </div>
+          <h3 className="font-bold">Points activity</h3>
+          {loyalty.data?.rows.length ? (
+            <ul className="max-h-64 divide-y overflow-y-auto rounded-xl border">
+              {loyalty.data.rows.map((row) => (
+                <li key={row.id} className="flex justify-between gap-3 p-3 text-sm">
+                  <span>
+                    {row.reason}
+                    <span className="block text-xs text-slate-500">
+                      {new Date(row.created_at).toLocaleDateString()}
+                    </span>
+                  </span>
+                  <strong className={row.points > 0 ? "text-emerald-700" : "text-slate-700"}>
+                    {row.points > 0 ? "+" : ""}
+                    {row.points}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-500">No points activity yet.</p>
+          )}
+        </>
+      )}
+    </div>
+  );
 }
 
 function AccountDialog({
@@ -467,90 +518,307 @@ function StorePanel() {
   );
 }
 function ServicePanel({ initialService }: { initialService?: string | undefined }) {
-  const [service, setService] = useState(initialService ?? "Pharmacist consultation");
+  const [service, setService] = useState(initialService ?? "Speak to a doctor");
   const [date, setDate] = useState("");
   const [state, setState] = useState("Lagos");
-  const [ready, setReady] = useState(false);
-  const localToday = new Date().toLocaleDateString("en-CA");
+  const [booking, setBooking] = useState(false);
+  const [consultationNote, setConsultationNote] = useState("");
+  const [bookingFor, setBookingFor] = useState("Self");
+  const [vaccineName, setVaccineName] = useState("");
+  const [vaccinePhone, setVaccinePhone] = useState("");
+  const [vaccineEmail, setVaccineEmail] = useState("");
+  const [emergencyContact, setEmergencyContact] = useState("");
+  const [vaccineGender, setVaccineGender] = useState("");
+  const [vaccineAgeRange, setVaccineAgeRange] = useState("");
+  const [vaccineTime, setVaccineTime] = useState("");
+  const [vaccineLocation, setVaccineLocation] = useState("");
+  const [vaccineCategory, setVaccineCategory] = useState("");
+  const [vaccineAllergy, setVaccineAllergy] = useState("");
+  const [vaccineConsent, setVaccineConsent] = useState(false);
+  const localToday = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+  const vaccinationRequest = service === "Vaccination enquiry";
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBooking(true);
+  }
+  const vaccinationMessage = `Hello ReliefPoint, I would like to request a vaccination appointment.\nBooking for: ${bookingFor}\nPerson receiving vaccine: ${vaccineName}\nPhone: ${vaccinePhone}\nEmail: ${vaccineEmail}\nEmergency contact: ${emergencyContact || "Not provided"}\nGender: ${vaccineGender}\nAge range: ${vaccineAgeRange}\nPreferred date: ${date}\nPreferred time: ${vaccineTime}\nLocation: ${vaccineLocation}\nVaccine requested: ${vaccineCategory}\nAllergies: ${vaccineAllergy}\nPlease confirm availability, suitability and next steps.`;
   return (
     <>
-      <CalendarDays className="size-10 text-brand" />
-      <DialogTitle className="text-2xl font-bold">A little more personal care</DialogTitle>
+      <MessageCircle className="size-10 text-brand" />
+      <DialogTitle className="text-2xl font-bold">
+        {vaccinationRequest ? "Vaccination request" : "A little more personal care"}
+      </DialogTitle>
       <DialogDescription>
-        Tell us what you need. Our team will confirm availability.
+        {vaccinationRequest
+          ? "Tell us who the vaccination is for and which vaccine you want to ask about. Our team will confirm availability."
+          : "Share what you need and send your request directly to our care team on WhatsApp."}
       </DialogDescription>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setReady(true);
-        }}
-      >
+      <form className="space-y-4" onSubmit={(e) => void submit(e)}>
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800">
+          {service}
+        </div>
         <label className="block text-sm font-semibold">
-          Service
-          <select
-            className="commerce-input mt-1"
-            value={service}
-            onChange={(e) => {
-              setService(e.target.value);
-              setReady(false);
-            }}
-          >
-            {[
-              "Pharmacist consultation",
-              "Prescription refill",
-              "Blood pressure check",
-              "Health screening",
-              "Vaccination enquiry",
-              "Skincare consultation",
-            ].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-semibold">
-          Preferred date
-          <input
-            className="commerce-input mt-1"
-            type="date"
-            required
-            min={localToday}
-            value={date}
-            onChange={(e) => {
-              setDate(e.target.value);
-              setReady(false);
-            }}
+          What would you like help with?
+          <textarea
+            className="commerce-input mt-1 min-h-24"
+            maxLength={1000}
+            value={consultationNote}
+            onChange={(e) => setConsultationNote(e.target.value)}
+            placeholder="Add a brief topic, or leave this blank."
           />
         </label>
-        <label className="block text-sm font-semibold">
-          State
-          <select
-            className="commerce-input mt-1"
-            value={state}
-            onChange={(e) => {
-              setState(e.target.value);
-              setReady(false);
-            }}
-          >
-            {nigerianStates.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <Button className="w-full" type="submit">
-          Review request
-        </Button>
+        {vaccinationRequest && (
+          <>
+            <fieldset className="space-y-2 text-sm">
+              <legend className="font-semibold">Who are you booking for? *</legend>
+              <div className="flex gap-6">
+                {["Self", "Other"].map((option) => (
+                  <label key={option} className="inline-flex items-center gap-2 font-normal">
+                    <input
+                      type="radio"
+                      name="vaccine-booking-for"
+                      required
+                      checked={bookingFor === option}
+                      onChange={() => setBookingFor(option)}
+                    />
+                    {option}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="block text-sm font-semibold">
+              Full name of person receiving vaccine *
+              <input
+                className="commerce-input mt-1"
+                required
+                maxLength={120}
+                value={vaccineName}
+                onChange={(e) => setVaccineName(e.target.value)}
+              />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-semibold">
+                Phone number *
+                <input
+                  className="commerce-input mt-1"
+                  type="tel"
+                  required
+                  maxLength={40}
+                  value={vaccinePhone}
+                  onChange={(e) => setVaccinePhone(e.target.value)}
+                />
+              </label>
+              <label className="block text-sm font-semibold">
+                Email *
+                <input
+                  className="commerce-input mt-1"
+                  type="email"
+                  required
+                  maxLength={180}
+                  value={vaccineEmail}
+                  onChange={(e) => setVaccineEmail(e.target.value)}
+                />
+              </label>
+            </div>
+            <label className="block text-sm font-semibold">
+              Emergency contact (name and phone)
+              <input
+                className="commerce-input mt-1"
+                maxLength={180}
+                value={emergencyContact}
+                onChange={(e) => setEmergencyContact(e.target.value)}
+              />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-semibold">
+                Gender *
+                <select
+                  className="commerce-input mt-1"
+                  required
+                  value={vaccineGender}
+                  onChange={(e) => setVaccineGender(e.target.value)}
+                >
+                  <option value="">Select gender</option>
+                  <option>Female</option>
+                  <option>Male</option>
+                  <option>Prefer not to say</option>
+                </select>
+              </label>
+              <label className="block text-sm font-semibold">
+                Age range *
+                <select
+                  className="commerce-input mt-1"
+                  required
+                  value={vaccineAgeRange}
+                  onChange={(e) => setVaccineAgeRange(e.target.value)}
+                >
+                  <option value="">Select age range</option>
+                  <option>Under 2</option>
+                  <option>2-5</option>
+                  <option>6-12</option>
+                  <option>13-17</option>
+                  <option>18-49</option>
+                  <option>50 or older</option>
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-semibold">
+                Preferred date *
+                <input
+                  className="commerce-input mt-1"
+                  type="date"
+                  required
+                  min={localToday}
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </label>
+              <label className="block text-sm font-semibold">
+                Preferred time window *
+                <select
+                  className="commerce-input mt-1"
+                  required
+                  value={vaccineTime}
+                  onChange={(e) => setVaccineTime(e.target.value)}
+                >
+                  <option value="">Select time</option>
+                  <option>Morning</option>
+                  <option>Afternoon</option>
+                  <option>Evening</option>
+                </select>
+              </label>
+            </div>
+            <label className="block text-sm font-semibold">
+              Location (city / area) *
+              <input
+                className="commerce-input mt-1"
+                required
+                maxLength={160}
+                value={vaccineLocation}
+                onChange={(e) => setVaccineLocation(e.target.value)}
+                placeholder="e.g. Ikeja, Lagos"
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              What vaccine would you like to ask about? *
+              <select
+                className="commerce-input mt-1"
+                required
+                value={vaccineCategory}
+                onChange={(e) => setVaccineCategory(e.target.value)}
+              >
+                <option value="">Select vaccine</option>
+                {[
+                  "Rabies",
+                  "Typhoid",
+                  "Hepatitis A",
+                  "Hepatitis B",
+                  "Cholera",
+                  "Flu (influenza)",
+                  "Gardasil 4 (HPV)",
+                  "Gardasil 9 (HPV)",
+                  "Tdap",
+                  "Varicella",
+                  "Meningitis",
+                  "MMR",
+                  "Cervarix (HPV)",
+                  "Pneumococcal",
+                  "Tetanus toxoid",
+                  "Rabies immunoglobulin",
+                  "Hepatitis B immunoglobulin",
+                  "Hepatitis A paediatric",
+                  "Other / not sure",
+                ].map((vaccine) => (
+                  <option key={vaccine}>{vaccine}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
+              Any allergies? *
+              <select
+                className="commerce-input mt-1"
+                required
+                value={vaccineAllergy}
+                onChange={(e) => setVaccineAllergy(e.target.value)}
+              >
+                <option value="">Select option</option>
+                <option>Yes</option>
+                <option>No</option>
+                <option>Not sure</option>
+              </select>
+            </label>
+            <label className="flex items-start gap-2 text-xs leading-5 text-slate-600">
+              <input
+                type="checkbox"
+                required
+                checked={vaccineConsent}
+                onChange={(e) => setVaccineConsent(e.target.checked)}
+                className="mt-1"
+              />
+              <span>
+                I agree to open WhatsApp and share these request details with ReliefPoint so the
+                team can respond. Allergy information will be shared; discuss any allergy details
+                and vaccine suitability directly with the healthcare professional.
+              </span>
+            </label>
+            <p className="text-xs leading-5 text-muted-foreground">
+              This is a request only. It is not a confirmed appointment or medical advice. Our team
+              will confirm location, vaccine availability, suitability, fees and time.
+            </p>
+            <Button className="w-full" type="submit">
+              Review vaccination request
+            </Button>
+          </>
+        )}
+        {!vaccinationRequest && (
+          <>
+            <label className="block text-sm font-semibold">
+              Preferred date
+              <input
+                className="commerce-input mt-1"
+                type="date"
+                min={localToday}
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              State
+              <select
+                className="commerce-input mt-1"
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+              >
+                {nigerianStates.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+        {!vaccinationRequest && (
+          <Button className="w-full" type="submit">
+            Continue to WhatsApp
+          </Button>
+        )}
       </form>
-      {ready && (
+      {booking && (
         <div role="status" className="space-y-3 rounded-xl bg-secondary p-4 text-sm leading-6">
           <p>
             {service} · {date} · {state}
           </p>
-          <p>No appointment is booked yet. Send your preference to our team for confirmation.</p>
+          <p>
+            This is a request. Our team will follow up on WhatsApp to confirm availability and next
+            steps.
+          </p>
           <Button asChild className="w-full">
             <a
               href={whatsapp(
-                `Hello ReliefPoint, I'd like to ask about ${service} in ${state} on ${date}. Please confirm availability and any fees.`,
+                vaccinationRequest
+                  ? vaccinationMessage
+                  : `Hello ReliefPoint, I'd like to ask about ${service}. ${consultationNote ? `I need help with: ${consultationNote}.` : ""} Preferred date: ${date || "Flexible"}. Location: ${state}. Please let me know the next steps.`,
               )}
               target="_blank"
               rel="noreferrer"
@@ -562,7 +830,7 @@ function ServicePanel({ initialService }: { initialService?: string | undefined 
       )}
       <p className="flex gap-2 text-xs leading-5 text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-        For emergencies, contact local emergency services. This form is for routine care enquiries.
+        For emergencies, contact local emergency services.
       </p>
     </>
   );

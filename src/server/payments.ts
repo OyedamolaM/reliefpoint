@@ -104,14 +104,21 @@ export async function beginCheckout(ctx: Context, input: unknown) {
       "Online payment isn’t available yet. Please contact our pharmacy team.",
       503,
     );
-  if (user && data.contact.email.toLowerCase() !== user.email.toLowerCase())
+  const payerEmail = data.payer?.email ?? data.contact.email;
+  if (user && payerEmail.toLowerCase() !== user.email.toLowerCase())
     throw new AppError(
       "EMAIL_MISMATCH",
       "Use your account email for checkout, or sign out to buy as a guest.",
     );
   const order = requireDb(
     await ctx.db.rpc("begin_checkout", {
-      p_input: data,
+      p_input: {
+        ...data,
+        contact:
+          data.international_buyer && data.payer
+            ? { ...data.contact, payer: data.payer, international_buyer: true }
+            : data.contact,
+      },
       p_user: user?.id ?? null,
       p_guest: ctx.guestHash,
       p_test: key.startsWith("sk_test_"),

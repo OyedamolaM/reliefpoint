@@ -38,6 +38,12 @@ export function LiveCheckout({
 }) {
   const account = useAccount();
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
+  const [internationalBuyer, setInternationalBuyer] = useState(false);
+  const [payer, setPayer] = useState({
+    name: account.user?.name ?? "",
+    email: account.user?.email ?? "",
+    phone: "",
+  });
   const [localStep, setLocalStep] = useState<1 | 2 | 3>(1);
   const step = activeStep ?? localStep;
   const setStep = (next: 1 | 2 | 3) => {
@@ -81,6 +87,14 @@ export function LiveCheckout({
       active.current = false;
     };
   }, []);
+  useEffect(() => {
+    if (!account.user) return;
+    setPayer((current) => ({
+      ...current,
+      name: current.name || account.user!.name,
+      email: current.email || account.user!.email,
+    }));
+  }, [account.user]);
   useEffect(() => {
     if (error && typeof errorRef.current?.scrollIntoView === "function")
       errorRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -149,7 +163,7 @@ export function LiveCheckout({
     if (order) return;
     setQuote(null);
     onReadyChange?.(false);
-  }, [basketKey, contact, state, zone, file, selectedZone?.id]);
+  }, [basketKey, contact, state, zone, file, selectedZone?.id, internationalBuyer, payer]);
   useEffect(() => {
     if (!quote || order) return;
     let current = true;
@@ -165,7 +179,13 @@ export function LiveCheckout({
   }, [paymentStarted, onLockedChange]);
   const input = (): CheckoutInput => ({
     items: cart.map(({ product, quantity }) => ({ id: product.id, quantity })),
-    contact: { ...contact, address: pickup ? "Pharmacy pickup" : contact.address },
+    contact: {
+      ...contact,
+      email: internationalBuyer ? payer.email : contact.email,
+      address: pickup ? "Pharmacy pickup" : contact.address,
+    },
+    international_buyer: internationalBuyer,
+    ...(internationalBuyer ? { payer } : {}),
     zone_id: zone,
     channel,
     request_id: requestId.current,
@@ -406,6 +426,8 @@ export function LiveCheckout({
                 const path = issue.path.join(".");
                 const field = path.startsWith("contact.")
                   ? path.slice(8)
+                  : path.startsWith("payer.")
+                    ? path
                   : path === "zone_id"
                     ? pickup
                       ? "pickup"
@@ -414,6 +436,12 @@ export function LiveCheckout({
                 errors[field] ??=
                   field === "name"
                     ? "Enter your full name."
+                    : field === "payer.name"
+                      ? "Enter the payer’s name."
+                      : field === "payer.email"
+                        ? "Enter a valid payer email address."
+                        : field === "payer.phone"
+                          ? "Enter a valid payer phone number, including country code."
                     : field === "email"
                       ? "Enter a valid email address."
                       : field === "phone"
@@ -453,6 +481,54 @@ export function LiveCheckout({
           }}
         >
           <fieldset disabled={busy || paymentStarted} className="min-w-0 space-y-4">
+            <label className="flex items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="mt-1 accent-brand"
+                checked={internationalBuyer}
+                onChange={(event) => {
+                  setInternationalBuyer(event.target.checked);
+                  if (event.target.checked) {
+                    setFulfillment("delivery");
+                    setZone("");
+                  }
+                  setFieldErrors({});
+                  setError("");
+                }}
+              />
+              I’m ordering from abroad for someone in Nigeria
+            </label>
+            {internationalBuyer && (
+              <div className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+                <p className="text-sm text-slate-600">
+                  Delivery is within Nigeria. Enter your details as the payer and the recipient’s Nigerian delivery details below.
+                </p>
+                {(["name", "email", "phone"] as const).map((key) => (
+                  <Field
+                    key={`payer-${key}`}
+                    label={{ name: "Your name", email: "Your email", phone: "Your phone number" }[key]}
+                    type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
+                    required
+                    value={payer[key]}
+                    aria-invalid={!!fieldErrors[`payer.${key}`]}
+                    aria-describedby={fieldErrors[`payer.${key}`] ? `checkout-payer-${key}-error` : undefined}
+                    onChange={(event) => {
+                      clearFieldError(`payer.${key}`);
+                      setPayer((current) => ({ ...current, [key]: event.target.value }));
+                    }}
+                    readOnly={key === "email" && !!account.user}
+                  />
+                ))}
+                {(["name", "email", "phone"] as const).map(
+                  (key) =>
+                    fieldErrors[`payer.${key}`] && (
+                      <p key={key} id={`checkout-payer-${key}-error`} className="-mt-3 text-xs font-medium text-red-700">
+                        {fieldErrors[`payer.${key}`]}
+                      </p>
+                    ),
+                )}
+              </div>
+            )}
             {!pickup && addresses.data?.rows.length ? (
               <label className="block text-sm font-semibold">
                 Saved address
@@ -483,17 +559,24 @@ export function LiveCheckout({
               </label>
             ) : null}
             {(["name", "email", "phone", "address"] as const)
-              .filter((key) => !pickup || key !== "address")
+              .filter((key) => (!pickup || key !== "address") && (!internationalBuyer || key !== "email"))
               .map((key) => (
                 <Field
                   key={key}
                   label={
-                    {
-                      name: "Full name",
-                      email: "Email",
-                      phone: "Phone number",
-                      address: "Street address",
-                    }[key]
+                    internationalBuyer
+                      ? {
+                          name: "Recipient full name",
+                          email: "Email",
+                          phone: "Recipient phone number",
+                          address: "Recipient street address",
+                        }[key]
+                      : {
+                          name: "Full name",
+                          email: "Email",
+                          phone: "Phone number",
+                          address: "Street address",
+                        }[key]
                   }
                   type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
                   required
@@ -530,6 +613,7 @@ export function LiveCheckout({
                       checked={pickup ? value === "pickup" : value === "delivery"}
                       onChange={() => {
                         setFulfillment(value);
+                        if (value === "pickup") setInternationalBuyer(false);
                         setZone(value === "pickup" ? pickupZones[0]?.id || "" : "");
                       }}
                     />
@@ -710,15 +794,20 @@ export function LiveCheckout({
         <div className="space-y-5">
           <div className="rounded-xl border p-4 text-sm">
             <p>
-              {contact.name} · {contact.phone}
+              {internationalBuyer
+                ? `Recipient: ${contact.name} · ${contact.phone}`
+                : `${contact.name} · ${contact.phone}`}
             </p>
-            <p>{contact.email}</p>
             <p>{pickup ? selectedZone?.area : contact.address}</p>
+            {internationalBuyer && (
+              <p className="mt-2">Payer: {payer.name} · {payer.email} · {payer.phone}</p>
+            )}
+            {!internationalBuyer && <p>{contact.email}</p>}
             <p className="mt-3">{quote?.eta}</p>
           </div>
           <fieldset className="space-y-3">
             <legend className="mb-3 font-bold">Payment method</legend>
-            {["card", "bank_transfer", "ussd"].map((value) => (
+            {(["card", ...(!internationalBuyer ? ["bank_transfer", "ussd"] : [])] as const).map((value) => (
               <label key={value} className="flex items-center gap-3 rounded-xl border p-3">
                 <input
                   name="channel"
@@ -726,9 +815,20 @@ export function LiveCheckout({
                   checked={channel === value}
                   onChange={() => setChannel(value as typeof channel)}
                 />
-                {value === "card" ? "Card" : value === "bank_transfer" ? "Bank transfer" : "USSD"}
+                {value === "card"
+                  ? internationalBuyer
+                    ? "Card payment in NGN"
+                    : "Card"
+                  : value === "bank_transfer"
+                    ? "Bank transfer"
+                    : "USSD"}
               </label>
             ))}
+            {internationalBuyer && (
+              <p className="text-xs text-slate-500">
+                International card acceptance depends on the payment account’s settings.
+              </p>
+            )}
           </fieldset>
           <div className="space-y-3 rounded-xl border border-slate-200 p-4">
             <label className="block text-sm font-semibold">

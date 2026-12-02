@@ -40,7 +40,7 @@ describe("successful administrative mutations", () => {
         note: "Approved",
         request_id: "00000000-0000-4000-8000-000000000003",
       });
-      expect(result.message).toBe(
+      expect("message" in result ? result.message : "").toBe(
         action === "delivery" ? "Tracking updated. Customer email queued." : "Changes saved.",
       );
       expect(rpc).toHaveBeenCalledOnce();

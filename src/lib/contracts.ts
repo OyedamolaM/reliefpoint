@@ -116,11 +116,33 @@ export const checkoutSchema = z.object({
     address: z.string().trim().min(5).max(500),
     note: z.string().max(1000).default(""),
   }),
+  international_buyer: z.boolean().default(false),
+  payer: z
+    .object({
+      name: z.string().trim().min(2).max(120),
+      email: z.string().trim().email().max(180),
+      phone: z
+        .string()
+        .trim()
+        .regex(/^\+?[0-9 ()-]{10,24}$/, "Enter a valid phone number.")
+        .refine((value) => {
+          const count = value.replace(/\D/g, "").length;
+          return count >= 10 && count <= 15;
+        }, "Enter a valid phone number."),
+    })
+    .optional(),
   zone_id: z.string().uuid(),
   channel: z.enum(["card", "bank_transfer", "ussd"]).default("card"),
   request_id: z.string().uuid(),
   promo_code: z.string().trim().max(32).default(""),
   points_to_redeem: z.number().int().min(0).max(1000000).default(0),
+}).superRefine((data, context) => {
+  if (data.international_buyer && !data.payer)
+    context.addIssue({
+      code: "custom",
+      path: ["payer"],
+      message: "Enter the payer's contact details.",
+    });
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export type Quote = {

@@ -10,8 +10,8 @@ export const Route = createFileRoute("/shop")({
   }),
   head: () => ({
     meta: pageMeta(
-      "Shop Products | ReliefPoint Pharmacy",
-      "Browse medicines, vitamins, skincare, medical devices and health drinks at ReliefPoint Pharmacy Nigeria.",
+      "Shop Medicines & Health Products | ReliefPoint",
+      "Browse medicines, vitamins, skincare and health essentials from ReliefPoint Pharmacy in Nigeria.",
       "/shop",
     ),
   }),

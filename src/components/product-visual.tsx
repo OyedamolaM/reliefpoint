@@ -6,23 +6,30 @@ import type { Product } from "@/lib/commerce";
 export function ProductVisual({
   product,
   compact = false,
+  priority = false,
 }: {
   product: Product;
   compact?: boolean;
+  priority?: boolean;
 }) {
   const [unavailableImage, setUnavailableImage] = useState<string | null>(null);
+  const hasResponsiveVariants = /-(?:small|medium|large)\.webp(?=[?#]|$)/.test(product.image);
+  const imageVariant = (size: "small" | "medium" | "large") =>
+    product.image.replace(/-(?:small|medium|large)\.webp(?=[?#]|$)/, `-${size}.webp`);
   if (product.live && unavailableImage !== product.image)
     return (
       <img
         src={product.image}
         srcSet={
-          product.image.endsWith("-medium.webp")
-            ? `${product.image.replace("-medium.webp", "-small.webp")} 320w, ${product.image} 800w`
+          hasResponsiveVariants
+            ? `${imageVariant("small")} 320w, ${imageVariant("medium")} 800w, ${imageVariant("large")} 1400w`
             : undefined
         }
         sizes={compact ? "96px" : "(max-width: 640px) 45vw, 280px"}
         alt={product.imageAlt ?? product.name}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding="async"
         width={compact ? 160 : 320}
         height={compact ? 160 : 320}
         className={`aspect-square w-full rounded-xl bg-white object-contain ${compact ? "max-h-24" : "max-h-72"}`}

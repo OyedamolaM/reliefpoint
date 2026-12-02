@@ -6,8 +6,8 @@ export const Route = createFileRoute("/privacy-policy")({
   loader: () => loadContent({ data: { kind: "settings" } }),
   head: () => ({
     meta: pageMeta(
-      "Privacy policy | ReliefPoint Pharmacy",
-      "Privacy policy at Relief Point Pharmacy.",
+      "Privacy Policy | ReliefPoint Pharmacy",
+      "Learn how ReliefPoint Pharmacy handles personal information submitted through our website and services.",
       "/privacy-policy",
     ),
   }),

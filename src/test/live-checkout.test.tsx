@@ -37,6 +37,56 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("server-backed checkout", () => {
+  it("sends overseas payer and Nigerian recipient details as separate fields", async () => {
+    const request = vi.fn(async (path: string, options?: RequestInit) =>
+      Response.json(
+        path.includes("zones")
+          ? { zones: [deliveryZone] }
+          : {
+              quote: {
+                subtotal: 100000,
+                delivery: 200000,
+                processing: 14721,
+                total: 314721,
+                prescription: false,
+                eta: "Next working day",
+              },
+            },
+      ),
+    );
+    vi.stubGlobal("fetch", request);
+    render(<LiveCheckout cart={basket} onBack={() => {}} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /ordering from abroad/ }));
+    for (const [label, value] of [
+      ["Your name", "Ayo Buyer"],
+      ["Your email", "ayo@example.com"],
+      ["Your phone number", "+447700900123"],
+      ["Recipient full name", "Mama Buyer"],
+      ["Recipient phone number", "08012345678"],
+      ["Recipient street address", "1 Test Street"],
+    ])
+      fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
+    await screen.findByRole("option", { name: /Ikeja/ });
+    fireEvent.change(screen.getByLabelText("Delivery area"), {
+      target: { value: deliveryZone.id },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+    expect(await screen.findByRole("heading", { name: "Review & pay" })).toBeInTheDocument();
+    const quoteRequest = request.mock.calls.find(([path]) => path.includes("checkout/quote"));
+    const input = JSON.parse(String(quoteRequest?.[1]?.body));
+    expect(input).toMatchObject({
+      international_buyer: true,
+      payer: { name: "Ayo Buyer", email: "ayo@example.com", phone: "+447700900123" },
+      contact: {
+        name: "Mama Buyer",
+        email: "ayo@example.com",
+        phone: "08012345678",
+        address: "1 Test Street",
+      },
+    });
+  });
+
   it("continues to payment when effects are replayed in strict mode", async () => {
     const orderId = "00000000-0000-4000-8000-000000000004";
     const request = vi.fn(async (path: string) => {

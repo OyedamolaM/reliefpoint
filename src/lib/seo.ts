@@ -4,12 +4,23 @@ export function canonicalUrl(pathname: string) {
   return `${SITE_ORIGIN}${url.pathname === "/" ? "/" : url.pathname.replace(/\/+$/, "")}`;
 }
 
+function withinLimit(value: string, limit: number) {
+  const text = value.replace(/\s+/g, " ").trim();
+  if (text.length <= limit) return text;
+  const shortened = text.slice(0, limit - 1);
+  const lastSpace = shortened.lastIndexOf(" ");
+  return `${shortened.slice(0, lastSpace > limit * 0.65 ? lastSpace : shortened.length).trimEnd()}…`;
+}
+
 export function pageMeta(title: string, description: string, pathname: string, imagePath?: string) {
   const origin = SITE_ORIGIN;
-  const image = new URL(imagePath ?? "/reliefpoint-social-v2.png", origin).href;
+  title = withinLimit(title, 60);
+  description = withinLimit(description, 155);
+  const image = new URL(imagePath ?? "/reliefpoint-social-v3.png", origin).href;
   return [
     { title },
     { name: "description", content: description },
+    { name: "robots", content: "index,follow,max-image-preview:large" },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },

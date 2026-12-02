@@ -19,6 +19,14 @@ const publicPaths = [
   "/refund-policy",
   "/shipping-policy",
   "/health-tips",
+  "/shop",
+  "/buy-from-abroad",
+  "/request-prescription",
+  "/services/talk-to-a-doctor",
+  "/services/laboratory-request",
+  "/services/health-checks",
+  "/services/vaccination",
+  "/services/talk-to-a-pharmacist",
 ];
 const escapeXml = (text: string) =>
   text.replace(

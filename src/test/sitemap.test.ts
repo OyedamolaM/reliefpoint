@@ -49,6 +49,10 @@ describe("search discovery", () => {
       property: "og:url",
       content: "https://www.reliefpointpharmacy.com/about",
     });
+    const tags = pageMeta("A product title that exceeds the recommended limit | ReliefPoint Pharmacy", "A product description that exceeds the recommended search result length. ".repeat(4), "/products/example");
+    expect(tags.find((tag) => "title" in tag)?.title?.length).toBeLessThanOrEqual(60);
+    expect(tags.find((tag) => "name" in tag && tag.name === "description")?.content?.length).toBeLessThanOrEqual(155);
+    expect(tags).toContainEqual({ name: "robots", content: "index,follow,max-image-preview:large" });
   });
   it("partitions listings and escapes XML query separators", async () => {
     const body = await (await sitemap(request())).text();
@@ -61,6 +65,9 @@ describe("search discovery", () => {
   it("does not list private pages", async () => {
     const body = await (await sitemap(request("?section=pages"))).text();
     expect(body).toContain("/health-tips</loc>");
+    expect(body).toContain("/buy-from-abroad</loc>");
+    expect(body).toContain("/request-prescription</loc>");
+    expect(body).toContain("/services/talk-to-a-pharmacist</loc>");
     expect(body).not.toMatch(/\/admin|\/account|\/orders|\/preview|\/api\//);
     expect(mock.calls).toHaveLength(0);
   });

@@ -1,4 +1,4 @@
-import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+﻿import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { SectionLoading } from "./section-loading";
 import { SocialLinks } from "./social-links";
 import { ProductPurchase } from "./product-purchase";
@@ -56,9 +56,6 @@ import { ProductVisual } from "@/components/product-visual";
 import { filterProducts, formatNaira, products, whatsapp, type Product } from "@/lib/commerce";
 import { slugify } from "@/lib/contracts";
 import { toast } from "sonner";
-import hero from "@/assets/pharmacy-hero.webp";
-import supplements from "@/assets/pharmacy-supplements.webp";
-import skincare from "@/assets/pharmacy-skincare.webp";
 
 export type StoreDesign = "flagship" | "marketplace" | "studio";
 export type CatalogRequest = {
@@ -66,6 +63,45 @@ export type CatalogRequest = {
   query?: string;
   dealsOnly?: boolean;
 };
+
+const healthServiceNavigation = [
+  { title: "Talk to a Pharmacist", slug: "talk-to-a-pharmacist" },
+  { title: "Talk to a Doctor", slug: "talk-to-a-doctor" },
+  { title: "Laboratory request", slug: "laboratory-request" },
+  { title: "Health checks", slug: "health-checks" },
+  { title: "Vaccination", slug: "vaccination" },
+] as const;
+
+function HealthServicesDropdown({
+  mobile = false,
+  onNavigate,
+}: {
+  mobile?: boolean;
+  onNavigate?: () => void;
+}) {
+  return (
+    <details
+      className={`health-services-dropdown${mobile ? " health-services-dropdown-mobile" : ""}`}
+    >
+      <summary>
+        Health services
+        <ChevronDown size={16} aria-hidden="true" />
+      </summary>
+      <div className="health-services-menu">
+        {healthServiceNavigation.map((service) => (
+          <Link
+            key={service.slug}
+            to="/services/$service"
+            params={{ service: service.slug }}
+            onClick={onNavigate}
+          >
+            {service.title}
+          </Link>
+        ))}
+      </div>
+    </details>
+  );
+}
 
 /** The storefront navigation shared by the home, shop, and informational pages. */
 export function StoreHeader() {
@@ -76,11 +112,21 @@ export function StoreHeader() {
 
   return (
     <>
-      <div className="bg-brand py-2 text-center text-sm font-medium text-white">
-        <span className="inline-flex items-center gap-2">
-          <Truck size={16} />
-          Delivery across Nigeria
-        </span>
+      <div className="store-promo-banner">
+        <span className="sr-only">Buy from abroad, we deliver home. Delivery across Nigeria.</span>
+        <div className="store-promo-track" aria-hidden="true">
+          {[
+            { Icon: Globe2, label: "Buy from abroad, we deliver home" },
+            { Icon: Truck, label: "Delivery across Nigeria" },
+            { Icon: Globe2, label: "Buy from abroad, we deliver home" },
+            { Icon: Truck, label: "Delivery across Nigeria" },
+          ].map(({ Icon, label }, index) => (
+            <span className="store-promo-group" key={`${label}-${index}`}>
+              <Icon />
+              {label}
+            </span>
+          ))}
+        </div>
       </div>
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
@@ -95,7 +141,7 @@ export function StoreHeader() {
           </button>
           <Link to="/" className="retail-logo min-w-0" aria-label="ReliefPoint Pharmacy home">
             <span className="logo-symbol">
-              <img src="/reliefpoint-email-logo.png" alt="" />
+              <img src="/reliefpoint-logo.png" alt="" />
             </span>
             <span>
               ReliefPoint<small>Pharmacy &amp; everyday care</small>
@@ -110,9 +156,7 @@ export function StoreHeader() {
               Shop
             </Link>
             <Link to="/health-tips">Health Tips</Link>
-            <button type="button" onClick={() => shop.openPanel("service")}>
-              Health services
-            </button>
+            <HealthServicesDropdown />
             <Link to="/about">About us</Link>
             <Link to="/contact">Contact</Link>
           </nav>
@@ -154,7 +198,7 @@ export function StoreHeader() {
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <Link to="/" onClick={closeMenu} className="retail-logo">
               <span className="logo-symbol">
-                <img src="/reliefpoint-email-logo.png" alt="" />
+                <img src="/reliefpoint-logo.png" alt="" />
               </span>
               <span>
                 ReliefPoint<small>Pharmacy &amp; everyday care</small>
@@ -209,17 +253,7 @@ export function StoreHeader() {
                 Shop
                 <ChevronRight size={16} />
               </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  shop.openPanel("service");
-                }}
-                className="flex min-h-12 w-full items-center justify-between px-3 text-left text-sm font-semibold text-slate-700"
-              >
-                Health services
-                <ChevronRight size={16} />
-              </button>
+              <HealthServicesDropdown mobile onNavigate={closeMenu} />
               <Link
                 to="/health-tips"
                 onClick={closeMenu}
@@ -281,30 +315,46 @@ const slides: {
   title: string;
   text: string;
   image: string;
-  category: string;
+  alt: string;
   button: string;
+  target: "shop" | "abroad" | "prescription" | "pharmacist";
   label?: string;
 }[] = [
   {
-    title: "Better Care.\nBetter Relief.",
-    text: "Your one-stop pharmacy for health and wellness essentials.",
-    image: hero,
-    category: "All",
-    button: "Shop health essentials",
+    title: "Buy Genuine Medicines\n in Nigeria.",
+    text: "Shop medicines, vitamins and skincare essentials in Nigeria.",
+    image: "/buy-genuine-pharmacy.webp",
+    alt: "Pharmacists checking medicine packs together in a Lagos community pharmacy",
+    button: "Shop Medicines",
+    target: "shop",
+    label: "SHOP RELIEFPOINT",
   },
   {
-    title: "Shop Quality \nCosmetics here.",
-    text: "Explore beauty and skincare collections selected for you..",
-    image: skincare,
-    category: "Cosmetics",
-    button: "Shop cosmetics",
+    title: "Order Medications,\nFrom Abroad.",
+    text: "Buy from anywhere in the world and send care to loved ones at home.",
+    image: "/overseas-delivery.webp",
+    alt: "African healthcare professional holding medicine for an order sent to loved ones in Nigeria",
+    button: "Buy From Abroad",
+    target: "abroad",
+    label: "FOR FAMILY ABROAD",
   },
   {
-    title: "Premium Supplements\nAnd Vitamins.",
-    text: "Supplements and daily essentials for yourself and your family.",
-    image: supplements,
-    category: "Vitamins",
-    button: "Shop vitamins & supplements",
+    title: "Can’t Find a Medication\nor Product?",
+    text: "Send us your prescription or product request. Our team will help source it.",
+    image: "/request-medicine.webp",
+    alt: "Blister packs of tablets and capsules",
+    button: "Request a product",
+    target: "prescription",
+    label: "MEDICINE REQUESTS",
+  },
+  {
+    title: "Speak With \na Pharmacist",
+    text: "Get private help with medicines, doses and possible side effects.",
+    image: "/speak-to-pharmacist.webp",
+    alt: "A pharmacist standing in front of shelves of medicines",
+    button: "Consult A Pharmacist",
+    target: "pharmacist",
+    label: "PERSONAL PHARMACY CARE",
   },
 ];
 const departmentGroups = [
@@ -425,6 +475,16 @@ export function PharmacyStorefront({
   };
   const [slide, setSlide] = useState(design === "studio" ? 2 : 0);
   const activeSlide = slides[slide] ?? slides[0]!;
+  const HeroHeading = slide === 0 ? "h1" : "h2";
+  const preloadedHeroImages = useRef(new Set<string>());
+  useEffect(() => {
+    const next = slides[(slide + 1) % slides.length]!;
+    if (preloadedHeroImages.current.has(next.image)) return;
+    const image = new Image();
+    image.decoding = "async";
+    image.src = next.image;
+    preloadedHeroImages.current.add(next.image);
+  }, [slide]);
   useEffect(() => {
     if (slides.length < 2) return;
     const timer = window.setInterval(() => {
@@ -460,11 +520,30 @@ export function PharmacyStorefront({
     maxPrice < 100000 ||
     stockOnly;
   const [remote, setRemote] = useState(shop.catalog);
+  const [dealProducts, setDealProducts] = useState(() =>
+    shop.catalog.filter((product) => product.deal || product.originalPrice),
+  );
   const [page, setPage] = useState(0);
   const [more, setMore] = useState(false);
   const [searching, setSearching] = useState(false);
   const [catalogUnavailable, setCatalogUnavailable] = useState(shop.catalogUnavailable);
   const [catalogRetry, setCatalogRetry] = useState(0);
+  useEffect(() => {
+    if (catalogOnly || !shop.backendEnabled) return;
+    const controller = new AbortController();
+    void api<{ products: Product[] }>("catalog?deals=1&page=0")
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          const deals = result.products.filter((product) => product.deal || product.originalPrice);
+          setDealProducts(deals);
+          shop.mergeCatalog(deals);
+        }
+      })
+      .catch(() => {
+        // Keep the locally available deal products if the catalogue request is unavailable.
+      });
+    return () => controller.abort();
+  }, [catalogOnly, shop.backendEnabled]);
   useEffect(() => {
     setPage(0);
   }, [searchQuery, category, maxPrice, stockOnly, dealsOnly, sort]);
@@ -732,21 +811,40 @@ export function PharmacyStorefront({
     <div className={`retail-store ${design === "studio" ? "retail-studio" : ""}`}>
       <div className="benefit-strip">
         <div className="retail-container">
-          <span>
-            <Globe2 />
-            Shop for family back home
-          </span>
-          <span>
-            <Truck />
-            Delivery across Nigeria
-          </span>
-          <span>
-            <ShieldCheck />
-            Carefully selected essentials
-          </span>
-          <a href={whatsapp()} target="_blank" rel="noreferrer">
-            <HeartHandshake />A caring team, one chat away
-          </a>
+          <div className="benefit-strip-track">
+            <Link to="/" hash="shop" className="benefit-family-link">
+              <Globe2 />
+              Buy from abroad, we deliver to your home
+            </Link>
+            <span>
+              <Truck />
+              Delivery across Nigeria
+            </span>
+            <span>
+              <ShieldCheck />
+              Carefully selected essentials
+            </span>
+            <a href={whatsapp()} target="_blank" rel="noreferrer" className="benefit-whatsapp-link">
+              <HeartHandshake />A caring team, one chat away
+            </a>
+            <div className="benefit-strip-duplicate" aria-hidden="true" inert>
+              <span>
+                <Globe2 />
+                Buy from abroad, we deliver to your home
+              </span>
+              <span>
+                <Truck />
+                Delivery across Nigeria
+              </span>
+              <span>
+                <ShieldCheck />
+                Carefully selected essentials
+              </span>
+              <span>
+                <HeartHandshake />A caring team, one chat away
+              </span>
+            </div>
+          </div>
         </div>
       </div>
       <header className="retail-header">
@@ -761,7 +859,7 @@ export function PharmacyStorefront({
           </button>
           <a href="#top" className="retail-logo" aria-label="ReliefPoint Pharmacy home">
             <span className="logo-symbol">
-              <img src="/reliefpoint-email-logo.png" alt="" />
+              <img src="/reliefpoint-logo.png" alt="" />
             </span>
             <span>
               ReliefPoint<small>Pharmacy &amp; everyday care</small>
@@ -897,7 +995,7 @@ export function PharmacyStorefront({
                 <Upload size={16} />
                 Upload prescription
               </button>
-              <button onClick={() => shop.openPanel("service")}>Health services</button>
+              <HealthServicesDropdown />
               <Link to="/health-tips">Health Tips</Link>
             </nav>
             <button className="track-link" onClick={() => shop.openPanel("tracking")}>
@@ -918,7 +1016,7 @@ export function PharmacyStorefront({
           </SheetDescription>
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <Link to="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5">
-              <img src="/reliefpoint-email-logo.png" alt="" className="h-9 w-9" />
+              <img src="/reliefpoint-logo.png" alt="" className="h-9 w-[70px] object-contain" />
               <span className="text-base font-bold text-brand">
                 ReliefPoint
                 <span className="block text-[10px] font-medium text-slate-500">
@@ -982,15 +1080,7 @@ export function PharmacyStorefront({
             className="flex-1 border-t border-slate-100 px-4 py-3"
           >
             <div className="divide-y divide-slate-100">
-              <button
-                className="flex min-h-12 w-full items-center justify-between px-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                onClick={() => {
-                  setMobileOpen(false);
-                  shop.openPanel("service");
-                }}
-              >
-                Health services <ChevronRight size={16} className="text-slate-400" />
-              </button>
+              <HealthServicesDropdown mobile onNavigate={() => setMobileOpen(false)} />
               <Link
                 to="/health-tips"
                 onClick={() => setMobileOpen(false)}
@@ -1038,9 +1128,6 @@ export function PharmacyStorefront({
             <h1 className="text-2xl font-bold text-brand-ink sm:text-3xl">
               {category === "All" ? "Shop all products" : category}
             </h1>
-            <p className="mt-2 text-sm text-slate-600 sm:text-base">
-              Browse products by category, or use filters to find what you need.
-            </p>
             <nav
               className="mt-5 flex w-full flex-nowrap gap-2 overflow-x-auto pb-2"
               aria-label="Product categories"
@@ -1068,12 +1155,13 @@ export function PharmacyStorefront({
           </section>
         ) : (
           <section className="retail-container hero-layout" aria-label="Featured collections">
-            <div className="hero-banner">
+            <div className={`hero-banner hero-slide-${slide + 1}`}>
               <img
-                key={activeSlide.image}
                 src={activeSlide.image}
-                alt="Pharmacy and wellness essentials"
-                fetchPriority="high"
+                alt={activeSlide.alt}
+                loading={slide === 0 ? "eager" : "lazy"}
+                fetchPriority={slide === 0 ? "high" : "low"}
+                decoding="async"
               />
               <div className="hero-shade" />
               <div className="hero-copy">
@@ -1081,20 +1169,37 @@ export function PharmacyStorefront({
                   <span />
                   {activeSlide.label}
                 </span>
-                <h1>
+                <HeroHeading>
                   {activeSlide.title.split("\n").map((line, i) => (
                     <span key={line} className={i === 1 ? "text-lime" : ""}>
                       {line}
                     </span>
                   ))}
-                </h1>
+                </HeroHeading>
                 <p>{activeSlide.text}</p>
-                <Button
-                  className="h-12 rounded-lg px-6 font-bold"
-                  onClick={() => choose(activeSlide.category)}
-                >
-                  {activeSlide.button}
-                </Button>
+                {activeSlide.target === "shop" ? (
+                  <Button className="h-12 rounded-lg px-6 font-bold" onClick={() => choose("All")}>
+                    {activeSlide.button}
+                  </Button>
+                ) : activeSlide.target === "pharmacist" ? (
+                  <Button asChild className="h-12 rounded-lg px-6 font-bold">
+                    <Link to="/services/$service" params={{ service: "talk-to-a-pharmacist" }}>
+                      {activeSlide.button}
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button asChild className="h-12 rounded-lg px-6 font-bold">
+                    <a
+                      href={
+                        activeSlide.target === "abroad"
+                          ? "/buy-from-abroad"
+                          : "/request-prescription"
+                      }
+                    >
+                      {activeSlide.button}
+                    </a>
+                  </Button>
+                )}
                 <div className="hero-dots" aria-label="Featured collection">
                   {slides.map((s, i) => (
                     <button
@@ -1132,22 +1237,24 @@ export function PharmacyStorefront({
                 <p>Find what you need from our health and wellness categories.</p>
               </div>
               <div className={`shop-category-grid${categoriesExpanded ? " is-expanded" : ""}`}>
-                {shop.categories.slice(0, categoriesExpanded ? undefined : 10).map((item, index) => (
-                  <button
-                    type="button"
-                    className="shop-category-item"
-                    key={item}
-                    onClick={() => choose(item)}
-                  >
-                    <span
-                      className={`shop-category-icon shop-category-tone-${index % 3}`}
-                      aria-hidden="true"
+                {shop.categories
+                  .slice(0, categoriesExpanded ? undefined : 10)
+                  .map((item, index) => (
+                    <button
+                      type="button"
+                      className="shop-category-item"
+                      key={item}
+                      onClick={() => choose(item)}
                     >
-                      <CategoryIcon category={item} />
-                    </span>
-                    <span>{item}</span>
-                  </button>
-                ))}
+                      <span
+                        className={`shop-category-icon shop-category-tone-${index % 3}`}
+                        aria-hidden="true"
+                      >
+                        <CategoryIcon category={item} />
+                      </span>
+                      <span>{item}</span>
+                    </button>
+                  ))}
               </div>
               {(categoriesExpanded || shop.categories.length > 10) && (
                 <button
@@ -1184,7 +1291,6 @@ export function PharmacyStorefront({
         )}
         <section className="retail-container catalog-section" id="shop">
           <SectionHeading
-            eyebrow="YOUR HEALTH, WELL STOCKED"
             title={
               filtering
                 ? dealsOnly
@@ -1243,8 +1349,8 @@ export function PharmacyStorefront({
           )}
           {!catalogUnavailable && filtered.length ? (
             <div className="retail-product-grid">
-              {filtered.map((p) => (
-                <RetailProductCard key={p.id} product={p} />
+              {filtered.map((p, index) => (
+                <RetailProductCard key={p.id} product={p} imagePriority={index < 5} />
               ))}
             </div>
           ) : !catalogUnavailable ? (
@@ -1387,6 +1493,24 @@ export function PharmacyStorefront({
                 </section>
               </div>
             </div>
+            {dealProducts.length > 0 && (
+              <section className="retail-container catalog-section" aria-label="Discount deals">
+                <SectionHeading
+                  eyebrow="LIMITED TIME SAVINGS"
+                  title="Discount deals"
+                  action="View all deals"
+                  onAction={hotDeals}
+                />
+                <p className="mb-5 max-w-2xl text-sm text-slate-600">
+                  Special prices and promotional picks across the shop.
+                </p>
+                <div className="retail-product-grid">
+                  {dealProducts.slice(0, 10).map((product) => (
+                    <RetailProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              </section>
+            )}
           </>
         )}
         {!filtering && (
@@ -1407,9 +1531,10 @@ export function PharmacyStorefront({
                 <Upload size={15} />
               </span>
             </button>
-            <button
+            <Link
               className="hero-service-card consultation-card"
-              onClick={() => shop.openPanel("service", "Pharmacist consultation")}
+              to="/services/$service"
+              params={{ service: "talk-to-a-pharmacist" }}
             >
               <span className="service-card-icon">
                 <Stethoscope />
@@ -1420,7 +1545,7 @@ export function PharmacyStorefront({
                 Speak to our team
                 <HeartHandshake size={15} />
               </span>
-            </button>
+            </Link>
           </section>
         )}
         {!catalogOnly && (
@@ -1435,15 +1560,21 @@ export function PharmacyStorefront({
               {[
                 {
                   Icon: Stethoscope,
-                  title: "Talk to a pharmacist",
-                  action: () => shop.openPanel("service", "Pharmacist consultation"),
+                  title: "Speak to a doctor",
+                  route: "talk-to-a-doctor",
+                },
+                {
+                  Icon: Pill,
+                  title: "Book a pharmacist",
+                  route: "talk-to-a-pharmacist",
                 },
                 { Icon: Globe2, title: "Shop for family", action: () => choose("All") },
                 {
                   Icon: Activity,
                   title: "Health checks",
-                  action: () => shop.openPanel("service", "Health screening"),
+                  route: "health-checks",
                 },
+                { Icon: FlaskConical, title: "Laboratory request", route: "laboratory-request" },
                 {
                   Icon: HeartPulse,
                   title: "Loyalty Points",
@@ -1452,22 +1583,32 @@ export function PharmacyStorefront({
                 {
                   Icon: Syringe,
                   title: "Vaccination enquiries",
-                  action: () => shop.openPanel("service", "Vaccination enquiry"),
+                  route: "vaccination",
                 },
                 {
                   Icon: Upload,
                   title: "Prescription refill",
                   action: () => shop.openPanel("prescription"),
                 },
-              ].map(({ Icon, title, action }) => (
-                <button key={title} onClick={action}>
-                  <span>
-                    <Icon size={24} />
-                  </span>
-                  <strong>{title}</strong>
-                  <small>Find out more</small>
-                </button>
-              ))}
+              ].map(({ Icon, title, action, route }) =>
+                route ? (
+                  <Link key={title} to="/services/$service" params={{ service: route }}>
+                    <span>
+                      <Icon size={24} />
+                    </span>
+                    <strong>{title}</strong>
+                    <small>Find out more</small>
+                  </Link>
+                ) : (
+                  <button key={title} onClick={action}>
+                    <span>
+                      <Icon size={24} />
+                    </span>
+                    <strong>{title}</strong>
+                    <small>Find out more</small>
+                  </button>
+                ),
+              )}
             </div>
           </section>
         )}
@@ -1609,7 +1750,7 @@ export function PharmacyStorefront({
           <div>
             <a href="#top" className="retail-logo">
               <span className="logo-symbol">
-                <img src="/reliefpoint-email-logo.png" alt="" />
+                <img src="/reliefpoint-logo.png" alt="" />
               </span>
               <span>
                 ReliefPoint<small>Pharmacy &amp; everyday care</small>
@@ -1921,7 +2062,13 @@ const cosmeticsShowcaseSlides = [
       "https://images.ctfassets.net/hziwb47cmkp3/66zVrHkxMIr4oKqBJvpAVn/32b16cc3af870088fe8a7ac12d681ea6/Neutrogena__Hydro_Boost_Hyaluronic_Acid_Moisturizer_SPF_50.JPEG",
   },
 ];
-function RetailProductCard({ product: p }: { product: Product }) {
+function RetailProductCard({
+  product: p,
+  imagePriority = false,
+}: {
+  product: Product;
+  imagePriority?: boolean;
+}) {
   const shop = useCommerce();
   const saved = shop.wishlist.includes(p.id);
   const shareProduct = async () => {
@@ -1952,7 +2099,7 @@ function RetailProductCard({ product: p }: { product: Product }) {
           onClick={() => shop.inspect(p)}
           aria-label={`View ${p.name}`}
         >
-          <ProductVisual product={p} />
+          <ProductVisual product={p} priority={imagePriority} />
         </button>
         {p.prescription ? (
           <span className="product-badge rx-badge">Rx required</span>

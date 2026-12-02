@@ -8,7 +8,7 @@ export function ReceiptDocument({ receipt }: { receipt: Receipt }) {
       <style>{receiptStyles}</style>
       <header className="receipt-heading">
         <div className="receipt-brand">
-          <img src="/reliefpoint-email-logo.png" alt="" width="44" height="44" />
+          <img src="/reliefpoint-logo.png" alt="" width="88" height="45" />
           <h2>{receipt.business.name}</h2>
         </div>
         <div className="receipt-heading-label">
@@ -40,15 +40,27 @@ export function ReceiptDocument({ receipt }: { receipt: Receipt }) {
           </dl>
         </section>
         <section>
-          <h3>Billed to</h3>
-          <p className="receipt-customer-name">{receipt.customer.name}</p>
-          {[receipt.customer.email, receipt.customer.phone, receipt.customer.address]
+          <h3>{receipt.payer ? "Paid by" : "Billed to"}</h3>
+          <p className="receipt-customer-name">{receipt.payer?.name ?? receipt.customer.name}</p>
+          {[
+            receipt.payer?.email ?? receipt.customer.email,
+            receipt.payer?.phone ?? receipt.customer.phone,
+          ]
             .filter(Boolean)
             .map((value, index) => (
               <p className="receipt-contact" key={index}>
                 {value}
               </p>
             ))}
+          {receipt.payer && (
+            <div className="mt-4">
+              <h3>Deliver to</h3>
+              <p className="receipt-customer-name">{receipt.customer.name}</p>
+              {[receipt.customer.phone, receipt.customer.address].filter(Boolean).map((value, index) => (
+                <p className="receipt-contact" key={index}>{value}</p>
+              ))}
+            </div>
+          )}
         </section>
       </div>
       <table className="receipt-items">

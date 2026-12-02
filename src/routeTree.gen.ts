@@ -13,11 +13,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BuyFromAbroadRouteImport } from './routes/buy-from-abroad'
 import { Route as CareStudioRouteImport } from './routes/care-studio'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
+import { Route as RequestPrescriptionRouteImport } from './routes/request-prescription'
 import { Route as ShippingPolicyRouteImport } from './routes/shipping-policy'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -27,6 +29,7 @@ import { Route as HealthTipsIndexRouteImport } from './routes/health-tips.index'
 import { Route as HealthTipsSlugRouteImport } from './routes/health-tips.$slug'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
+import { Route as ServicesServiceRouteImport } from './routes/services.$service'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin_.orders.$id'
 import { Route as HealthTipsPreviewIdRouteImport } from './routes/health-tips.preview.$id'
 
@@ -48,6 +51,11 @@ const AccountRoute = AccountRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuyFromAbroadRoute = BuyFromAbroadRouteImport.update({
+  id: '/buy-from-abroad',
+  path: '/buy-from-abroad',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CareStudioRoute = CareStudioRouteImport.update({
@@ -73,6 +81,11 @@ const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
 const RefundPolicyRoute = RefundPolicyRouteImport.update({
   id: '/refund-policy',
   path: '/refund-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RequestPrescriptionRoute = RequestPrescriptionRouteImport.update({
+  id: '/request-prescription',
+  path: '/request-prescription',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShippingPolicyRoute = ShippingPolicyRouteImport.update({
@@ -120,6 +133,11 @@ const ProductsSlugRoute = ProductsSlugRouteImport.update({
   path: '/products/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServicesServiceRoute = ServicesServiceRouteImport.update({
+  id: '/services/$service',
+  path: '/services/$service',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminOrdersIdRoute = AdminOrdersIdRouteImport.update({
   id: '/admin_/orders/$id',
   path: '/admin/orders/$id',
@@ -136,11 +154,13 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
+  '/buy-from-abroad': typeof BuyFromAbroadRoute
   '/care-studio': typeof CareStudioRoute
   '/contact': typeof ContactRoute
   '/marketplace': typeof MarketplaceRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
+  '/request-prescription': typeof RequestPrescriptionRoute
   '/shipping-policy': typeof ShippingPolicyRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -149,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/health-tips/$slug': typeof HealthTipsSlugRoute
   '/orders/$id': typeof OrdersIdRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/services/$service': typeof ServicesServiceRoute
   '/health-tips/': typeof HealthTipsIndexRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/health-tips/preview/$id': typeof HealthTipsPreviewIdRoute
@@ -158,11 +179,13 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
+  '/buy-from-abroad': typeof BuyFromAbroadRoute
   '/care-studio': typeof CareStudioRoute
   '/contact': typeof ContactRoute
   '/marketplace': typeof MarketplaceRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
+  '/request-prescription': typeof RequestPrescriptionRoute
   '/shipping-policy': typeof ShippingPolicyRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -171,6 +194,7 @@ export interface FileRoutesByTo {
   '/health-tips/$slug': typeof HealthTipsSlugRoute
   '/orders/$id': typeof OrdersIdRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/services/$service': typeof ServicesServiceRoute
   '/health-tips': typeof HealthTipsIndexRoute
   '/admin/orders/$id': typeof AdminOrdersIdRoute
   '/health-tips/preview/$id': typeof HealthTipsPreviewIdRoute
@@ -181,11 +205,13 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
+  '/buy-from-abroad': typeof BuyFromAbroadRoute
   '/care-studio': typeof CareStudioRoute
   '/contact': typeof ContactRoute
   '/marketplace': typeof MarketplaceRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
+  '/request-prescription': typeof RequestPrescriptionRoute
   '/shipping-policy': typeof ShippingPolicyRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -194,6 +220,7 @@ export interface FileRoutesById {
   '/health-tips/$slug': typeof HealthTipsSlugRoute
   '/orders/$id': typeof OrdersIdRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/services/$service': typeof ServicesServiceRoute
   '/health-tips/': typeof HealthTipsIndexRoute
   '/admin_/orders/$id': typeof AdminOrdersIdRoute
   '/health-tips/preview/$id': typeof HealthTipsPreviewIdRoute
@@ -205,11 +232,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/buy-from-abroad'
     | '/care-studio'
     | '/contact'
     | '/marketplace'
     | '/privacy-policy'
     | '/refund-policy'
+    | '/request-prescription'
     | '/shipping-policy'
     | '/shop'
     | '/sitemap.xml'
@@ -218,6 +247,7 @@ export interface FileRouteTypes {
     | '/health-tips/$slug'
     | '/orders/$id'
     | '/products/$slug'
+    | '/services/$service'
     | '/health-tips/'
     | '/admin/orders/$id'
     | '/health-tips/preview/$id'
@@ -227,11 +257,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/buy-from-abroad'
     | '/care-studio'
     | '/contact'
     | '/marketplace'
     | '/privacy-policy'
     | '/refund-policy'
+    | '/request-prescription'
     | '/shipping-policy'
     | '/shop'
     | '/sitemap.xml'
@@ -240,6 +272,7 @@ export interface FileRouteTypes {
     | '/health-tips/$slug'
     | '/orders/$id'
     | '/products/$slug'
+    | '/services/$service'
     | '/health-tips'
     | '/admin/orders/$id'
     | '/health-tips/preview/$id'
@@ -249,11 +282,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/buy-from-abroad'
     | '/care-studio'
     | '/contact'
     | '/marketplace'
     | '/privacy-policy'
     | '/refund-policy'
+    | '/request-prescription'
     | '/shipping-policy'
     | '/shop'
     | '/sitemap.xml'
@@ -262,6 +297,7 @@ export interface FileRouteTypes {
     | '/health-tips/$slug'
     | '/orders/$id'
     | '/products/$slug'
+    | '/services/$service'
     | '/health-tips/'
     | '/admin_/orders/$id'
     | '/health-tips/preview/$id'
@@ -272,11 +308,13 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRoute
+  BuyFromAbroadRoute: typeof BuyFromAbroadRoute
   CareStudioRoute: typeof CareStudioRoute
   ContactRoute: typeof ContactRoute
   MarketplaceRoute: typeof MarketplaceRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   RefundPolicyRoute: typeof RefundPolicyRoute
+  RequestPrescriptionRoute: typeof RequestPrescriptionRoute
   ShippingPolicyRoute: typeof ShippingPolicyRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -285,6 +323,7 @@ export interface RootRouteChildren {
   HealthTipsSlugRoute: typeof HealthTipsSlugRoute
   OrdersIdRoute: typeof OrdersIdRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
+  ServicesServiceRoute: typeof ServicesServiceRoute
   HealthTipsIndexRoute: typeof HealthTipsIndexRoute
   AdminOrdersIdRoute: typeof AdminOrdersIdRoute
   HealthTipsPreviewIdRoute: typeof HealthTipsPreviewIdRoute
@@ -320,6 +359,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/buy-from-abroad': {
+      id: '/buy-from-abroad'
+      path: '/buy-from-abroad'
+      fullPath: '/buy-from-abroad'
+      preLoaderRoute: typeof BuyFromAbroadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/care-studio': {
       id: '/care-studio'
       path: '/care-studio'
@@ -353,6 +399,13 @@ declare module '@tanstack/react-router' {
       path: '/refund-policy'
       fullPath: '/refund-policy'
       preLoaderRoute: typeof RefundPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/request-prescription': {
+      id: '/request-prescription'
+      path: '/request-prescription'
+      fullPath: '/request-prescription'
+      preLoaderRoute: typeof RequestPrescriptionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shipping-policy': {
@@ -418,6 +471,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/services/$service': {
+      id: '/services/$service'
+      path: '/services/$service'
+      fullPath: '/services/$service'
+      preLoaderRoute: typeof ServicesServiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin_/orders/$id': {
       id: '/admin_/orders/$id'
       path: '/admin/orders/$id'
@@ -440,11 +500,13 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
   AdminRoute: AdminRoute,
+  BuyFromAbroadRoute: BuyFromAbroadRoute,
   CareStudioRoute: CareStudioRoute,
   ContactRoute: ContactRoute,
   MarketplaceRoute: MarketplaceRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   RefundPolicyRoute: RefundPolicyRoute,
+  RequestPrescriptionRoute: RequestPrescriptionRoute,
   ShippingPolicyRoute: ShippingPolicyRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
@@ -453,6 +515,7 @@ const rootRouteChildren: RootRouteChildren = {
   HealthTipsSlugRoute: HealthTipsSlugRoute,
   OrdersIdRoute: OrdersIdRoute,
   ProductsSlugRoute: ProductsSlugRoute,
+  ServicesServiceRoute: ServicesServiceRoute,
   HealthTipsIndexRoute: HealthTipsIndexRoute,
   AdminOrdersIdRoute: AdminOrdersIdRoute,
   HealthTipsPreviewIdRoute: HealthTipsPreviewIdRoute,

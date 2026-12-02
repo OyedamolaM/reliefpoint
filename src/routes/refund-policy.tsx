@@ -6,8 +6,8 @@ export const Route = createFileRoute("/refund-policy")({
   loader: () => loadContent({ data: { kind: "settings" } }),
   head: () => ({
     meta: pageMeta(
-      "Refund policy | ReliefPoint Pharmacy",
-      "Refund policy at Relief Point Pharmacy.",
+      "Refund Policy | ReliefPoint Pharmacy",
+      "Read ReliefPoint Pharmacy’s refund and payment terms for orders placed through our website.",
       "/refund-policy",
     ),
   }),

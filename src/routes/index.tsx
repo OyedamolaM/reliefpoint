@@ -6,8 +6,8 @@ import { pageMeta } from "@/lib/seo";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: pageMeta(
-      "ReliefPoint Pharmacy | A little more care, every day",
-      "Everyday wellness, personal care and pharmacy essentials in Nigeria. Discover ReliefPoint Pharmacy and chat with our pharmacy team.",
+      "Genuine Medicines Online in Nigeria | ReliefPoint",
+      "Shop medicines, vitamins, skincare and health essentials online. ReliefPoint Pharmacy delivers across Nigeria and helps families abroad send care home.",
       "/",
     ),
   }),

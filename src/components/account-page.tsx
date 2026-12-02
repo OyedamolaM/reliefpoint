@@ -38,7 +38,7 @@ export function AuthForm({ initialMode = "signin" }: { initialMode?: "signin" | 
   return (
     <section className="mx-auto w-full max-w-md">
       <div className="mb-5 flex items-center gap-3">
-        <img src="/reliefpoint-email-logo.png" alt="" className="h-10 w-10" />
+        <img src="/reliefpoint-logo.png" alt="" className="h-10 w-20 object-contain" />
         <div>
           <p className="text-sm font-bold text-brand">ReliefPoint Pharmacy</p>
           <p className="text-xs text-slate-500">Your everyday care, together.</p>

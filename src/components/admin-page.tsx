@@ -834,9 +834,17 @@ export function AdminPage({
                           )}
                         </div>
                         {row.contact && (
-                          <p className="mt-3 text-sm">
-                            {row.contact.name} · {row.contact.email} · {row.contact.phone}
-                          </p>
+                          <div className="mt-3 space-y-1 text-sm">
+                            <p>
+                              {row.contact.name} · {row.contact.email} · {row.contact.phone}
+                            </p>
+                            {row.contact.payer && (
+                              <p className="text-slate-600">
+                                Paid by {row.contact.payer.name} · {row.contact.payer.email} ·{" "}
+                                {row.contact.payer.phone}
+                              </p>
+                            )}
+                          </div>
                         )}
                         {row.message && (
                           <p className="mt-3 whitespace-pre-wrap text-sm">{row.message}</p>
@@ -2050,7 +2058,7 @@ function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
         e.preventDefault();
         setBusy(true);
         const d = Object.fromEntries(new FormData(e.currentTarget));
-        const public_data = Object.fromEntries(
+        const public_data: Record<string, FormDataEntryValue | number> = Object.fromEntries(
           [
             "address",
             "opening_hours",
