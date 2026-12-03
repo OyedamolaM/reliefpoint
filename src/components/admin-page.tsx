@@ -261,6 +261,7 @@ export function AdminPage({
   const [bulk, setBulk] = useState(false);
   const [stockProduct, setStockProduct] = useState<any>(null);
   const [deleteDraft, setDeleteDraft] = useState<any>(null);
+  const [deleteCategory, setDeleteCategory] = useState<any>(null);
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -764,6 +765,14 @@ export function AdminPage({
                                 >
                                   Manage products
                                 </button>
+                                {user?.roles.some((role) => ["owner", "admin"].includes(role)) && (
+                                  <button
+                                    className="font-semibold text-red-700"
+                                    onClick={() => setDeleteCategory(row)}
+                                  >
+                                    Delete
+                                  </button>
+                                )}
                               </>
                             )}
                             {["products", "shipping_zones", "blog_posts", "store_reviews"].includes(
@@ -1119,6 +1128,32 @@ export function AdminPage({
                     }}
                   >
                     Delete draft
+                  </button>
+                </WorkspaceModal>
+                <WorkspaceModal
+                  open={!!deleteCategory}
+                  onClose={() => setDeleteCategory(null)}
+                  title={`Delete ${deleteCategory?.name ?? "category"}?`}
+                  description="Products will be removed from this category."
+                  size="compact"
+                >
+                  <button
+                    className="action-button"
+                    onClick={async () => {
+                      try {
+                        await send("admin/actions/delete-category", { id: deleteCategory.id });
+                        setDeleteCategory(null);
+                        refresh();
+                        void queryClient.invalidateQueries({
+                          queryKey: ["private", "product-category-options"],
+                        });
+                        toast.success("Category deleted.");
+                      } catch (error) {
+                        notifyError(error);
+                      }
+                    }}
+                  >
+                    Delete category
                   </button>
                 </WorkspaceModal>
                 <WorkspaceModal

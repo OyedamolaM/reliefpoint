@@ -943,6 +943,14 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
     invalidatePublic();
     return { message: "Category order saved." };
   }
+  if (action === "delete-category") {
+    const actor = await requireStaff(ctx, ["owner", "admin"]);
+    const id = z.string().uuid().parse((body as { id?: unknown } | null)?.id);
+    await rate(ctx, "category-write", 30, 60, actor.id);
+    checkDb(await ctx.db.rpc("delete_category", { p_id: id, p_actor: actor.id }));
+    invalidatePublic();
+    return { message: "Category deleted." };
+  }
   const input = z
     .object({
       id: z.string().uuid(),

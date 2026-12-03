@@ -336,6 +336,46 @@ describe("international delivery zones", () => {
 });
 
 describe("database migrations and pharmacy transactions", () => {
+  it("deletes a category and unassigns its products without deleting them", async () => {
+    await db.exec("begin");
+    try {
+      const categoryId = (
+        await db.query<{ id: string }>(
+          "insert into categories(name) values('Temporary category') returning id",
+        )
+      ).rows[0]!.id;
+      const subcategory = (
+        await db.query<{ id: string }>(
+          "insert into category_subcategories(category_id,name) values($1,'Temporary subcategory') returning id",
+          [categoryId],
+        )
+      ).rows[0]!.id;
+      await db.query(
+        "update products set category='Temporary category',subcategory_id=$1 where id=$2",
+        [subcategory, product],
+      );
+
+      await db.exec("savepoint permission_check");
+      await expect(
+        db.query("select delete_category($1,$2)", [categoryId, pharmacist]),
+      ).rejects.toThrow("FORBIDDEN");
+      await db.exec("rollback to savepoint permission_check");
+      await db.query("select delete_category($1,$2)", [categoryId, owner]);
+      const retainedProduct = (
+        await db.query<{ category: string; subcategory_id: string | null }>(
+          "select category,subcategory_id from products where id=$1",
+          [product],
+        )
+      ).rows[0];
+      expect(retainedProduct).toEqual({ category: "", subcategory_id: null });
+      expect(
+        (await db.query("select id from categories where id=$1", [categoryId])).rows,
+      ).toHaveLength(0);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
   it("saves the updated pharmacy address in public business settings", async () => {
     const result = await db.query<{ address: string }>(
       "select public_data->>'address' as address from settings where id=true",
