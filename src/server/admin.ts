@@ -279,7 +279,7 @@ export async function adminList(
     resource === "blog_posts"
       ? "id,title,slug,summary,category,cover,status,author_name,reviewer_id,reviewed_at,published_at,updated_at"
       : resource === "products"
-        ? "id,name,slug,category,subcategory_id,brand,price_kobo,image,active,in_stock,prescription,deal,updated_at,available"
+        ? "id,name,slug,category,subcategory_id,brand,price_kobo,image,active,in_stock,prescription,deal,storefront_order,updated_at,available"
         : resource === "notification_outbox"
           ? "id,email,subject,status,attempts,next_attempt,created_at,order_id,provider_message_id"
           : "*";
@@ -305,6 +305,7 @@ export async function adminList(
   else if (resource === "store_reviews") query = query.order("created_at", { ascending: false });
   else if (resource === "staff_roles") query = query.order("user_id").order("role");
   else if (resource === "categories") query = query.order("navigation_order").order("name");
+  else if (resource === "products") query = query.order("storefront_order").order("id");
   else if (resource !== "settings") query = query.order("id");
   if (params.get("q")) {
     if (["products", "profiles", "categories"].includes(resource))
@@ -967,6 +968,20 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
   return { id, message: "Changes saved." };
 }
 export async function adminAction(ctx: Context, action: string, body: unknown) {
+  if (action === "move-product-order") {
+    const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
+    const input = z.object({ id: z.string().uuid(), direction: z.enum(["up", "down"]) }).parse(body);
+    await rate(ctx, "product-order", 60, 60, actor.id);
+    const moved = requireDb(
+      await ctx.db.rpc("move_product_order", {
+        p_id: input.id,
+        p_direction: input.direction,
+        p_actor: actor.id,
+      }),
+    );
+    if (moved) invalidatePublic();
+    return { moved: Boolean(moved), message: moved ? "Product order saved." : "" };
+  }
   if (action === "reorder-categories") {
     const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
     const ids = z.array(z.string().uuid()).min(1).max(1000).parse(

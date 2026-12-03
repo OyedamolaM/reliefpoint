@@ -135,7 +135,6 @@ export const checkoutSchema = z.object({
     })
     .optional(),
   zone_id: z.string().uuid(),
-  channel: z.enum(["card", "bank_transfer", "ussd"]).default("card"),
   request_id: z.string().uuid(),
   promo_code: z.string().trim().max(32).default(""),
   points_to_redeem: z.number().int().min(0).max(1000000).default(0),

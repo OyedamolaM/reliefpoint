@@ -17,7 +17,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="mt-12 bg-brand px-4 py-10 text-white sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
-          <div className="grid gap-8 border-b border-white/20 pb-8 md:grid-cols-[1.2fr_1fr_1fr]">
+          <div className="grid gap-8 border-b border-white/20 pb-8 sm:grid-cols-2 lg:grid-cols-[1.1fr_0.9fr_0.9fr_1.2fr]">
             <div>
               <Link to="/" className="text-lg font-extrabold">
                 ReliefPoint Pharmacy
@@ -57,38 +57,50 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 </button>
               </nav>
             </div>
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-blue-100">
+                Pharmacy information
+              </h2>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <img
+                  src={shop.settings.pcn_logo || "/pcn-logo.webp"}
+                  alt="Pharmacists Council of Nigeria"
+                  className="size-14 rounded-lg bg-white p-1 object-contain"
+                  width={80}
+                  height={80}
+                  loading="lazy"
+                />
+                <img
+                  src="/acpn-logo.jpg"
+                  alt="Association of Community Pharmacists of Nigeria"
+                  className="size-14 rounded-lg bg-white p-1 object-contain"
+                  width={80}
+                  height={80}
+                  loading="lazy"
+                />
+                <img
+                  src="/psn-logo.jpg"
+                  alt="Pharmaceutical Society of Nigeria"
+                  className="size-14 rounded-lg bg-white p-1 object-contain"
+                  width={80}
+                  height={80}
+                  loading="lazy"
+                />
+              </div>
+              <p className="mt-3 text-sm font-semibold">Pharm Chisom Onyejegbu</p>
+              {shop.settings.address && (
+                <p className="mt-2 text-sm leading-5 text-blue-100">{shop.settings.address}</p>
+              )}
+              {shop.settings.opening_hours && (
+                <p className="mt-2 text-sm text-blue-100">{shop.settings.opening_hours}</p>
+              )}
+            </div>
           </div>
           <div className="flex flex-col gap-4 pt-6 text-sm text-blue-100 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {shop.settings.address && <span>{shop.settings.address}</span>}
               <a href="mailto:support@reliefpointpharmacy.com">support@reliefpointpharmacy.com</a>
               <a href="tel:+2347065899908">+234 706 589 9908</a>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              {shop.settings.pcn_logo && (
-                <img
-                  src={shop.settings.pcn_logo}
-                  alt="Pharmacy Council of Nigeria"
-                  className="h-14 w-20 rounded-lg bg-white p-1 object-contain"
-                  loading="lazy"
-                />
-              )}
-              <img
-                src="/acpn-logo.jpg"
-                alt="Association of Community Pharmacists of Nigeria"
-                className="h-14 w-20 rounded-lg bg-white p-1 object-contain"
-                width={148}
-                height={148}
-                loading="lazy"
-              />
-              <img
-                src="/psn-logo.jpg"
-                alt="Pharmaceutical Society of Nigeria"
-                className="h-14 w-20 rounded-lg bg-white p-1 object-contain"
-                width={148}
-                height={148}
-                loading="lazy"
-              />
             </div>
           </div>
         </div>

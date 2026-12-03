@@ -139,10 +139,8 @@ export async function handleApi(request: Request) {
       else if (path === "checkout/start" && method === "POST")
         result = await beginCheckout(ctx, await body());
       else if (path === "payments/initialize" && method === "POST") {
-        const input = z
-          .object({ id: z.string().uuid(), channel: z.enum(["card", "bank_transfer", "ussd"]) })
-          .parse(await body());
-        result = await initializePayment(ctx, input.id, input.channel);
+        const input = z.object({ id: z.string().uuid() }).parse(await body());
+        result = await initializePayment(ctx, input.id);
       } else if (path === "payments/webhook" && method === "POST") result = await webhook(ctx);
       else if (path === "payments/callback" && method === "GET") {
         const reference = url.searchParams.get("reference") ?? "";
@@ -150,12 +148,17 @@ export async function handleApi(request: Request) {
           await ctx.db.from("orders").select("id").eq("reference", reference).single(),
         );
         await ownedOrder(ctx, order.id);
+        let paymentStatus = "pending";
         try {
-          await reconcile(ctx, reference);
+          paymentStatus = (await reconcile(ctx, reference)).status;
         } catch {
           /* The order page shows a pending state and allows safe reconciliation. */
         }
-        ctx.headers.set("Location", `${ctx.origin}/orders/${order.id}`);
+        const retryable = ["pending", "failed", "abandoned", "reversed", "ongoing", "processing"].includes(paymentStatus);
+        ctx.headers.set(
+          "Location",
+          `${ctx.origin}/orders/${order.id}${retryable ? "?payment=not-completed" : ""}`,
+        );
         return new Response(null, { status: 303, headers: ctx.headers });
       } else if (path.startsWith("customer/") && method === "POST")
         result = await customerAction(ctx, path.slice(9), await body());

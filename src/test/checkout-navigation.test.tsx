@@ -114,8 +114,8 @@ describe("completed checkout navigation", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("We're checking your payment"),
     );
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "1. Cart" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "2. Delivery" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "1. Cart" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "2. Delivery" })).toBeEnabled();
     });
     const draft = JSON.parse(localStorage.getItem(DELIVERY_STORAGE_KEY)!);
     expect(draft.contact.email).toBe("amina@example.com");

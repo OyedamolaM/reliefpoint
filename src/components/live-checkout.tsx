@@ -27,6 +27,7 @@ export function LiveCheckout({
   onReadyChange,
   onLockedChange,
   onBusyChange,
+  resumeOrder,
 }: {
   cart: CartItem[];
   onBack: () => void;
@@ -35,6 +36,7 @@ export function LiveCheckout({
   onReadyChange?: (ready: boolean) => void;
   onLockedChange?: (locked: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
+  resumeOrder?: { order: any; items: any[] } | null;
 }) {
   const account = useAccount();
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
@@ -60,7 +62,6 @@ export function LiveCheckout({
   const [file, setFile] = useState<File | null>(null);
   const prescriptionFileInput = useRef<HTMLInputElement>(null);
   const prescriptionCameraInput = useRef<HTMLInputElement>(null);
-  const [channel, setChannel] = useState<CheckoutInput["channel"]>("card");
   const [promoCode, setPromoCode] = useState("");
   const [pointsToRedeem, setPointsToRedeem] = useState(0);
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -96,6 +97,60 @@ export function LiveCheckout({
     }));
   }, [account.user]);
   useEffect(() => {
+    if (!resumeOrder) return;
+    const saved = resumeOrder.order;
+    const savedContact = saved.contact ?? {};
+    const isInternationalBuyer = Boolean(savedContact.international_buyer || savedContact.payer);
+    setContact({
+      name: savedContact.name ?? "",
+      email: savedContact.email ?? "",
+      phone: savedContact.phone ?? "",
+      address: savedContact.address ?? "",
+      country: savedContact.country ?? saved.zone_snapshot?.country ?? "Nigeria",
+      postal_code: savedContact.postal_code ?? "",
+      note: savedContact.note ?? "",
+    });
+    setState(
+      (savedContact.country ?? saved.zone_snapshot?.country ?? "Nigeria").toLowerCase() === "nigeria"
+        ? deliveryState(saved.zone_snapshot?.state ?? "")
+        : saved.zone_snapshot?.state ?? "",
+    );
+    setZone(saved.zone_snapshot?.id ?? "");
+    setPayer(savedContact.payer ?? {
+      name: account.user?.name ?? "",
+      email: savedContact.email ?? account.user?.email ?? "",
+      phone: "",
+    });
+    setInternationalBuyer(isInternationalBuyer);
+    setFulfillment(saved.zone_snapshot?.fulfillment_method === "pickup" ? "pickup" : "delivery");
+    setPromoCode(saved.promo_code ?? "");
+    setPointsToRedeem(saved.loyalty_points_redeemed ?? 0);
+    setOrder({
+      id: saved.id,
+      reference: saved.reference,
+      public_reference: saved.public_reference,
+      needs_prescription: Boolean(saved.needs_prescription),
+    });
+    setQuote({
+      subtotal: Number(saved.subtotal),
+      delivery: Number(saved.delivery),
+      processing: Number(saved.processing),
+      total: Number(saved.total),
+      prescription: Boolean(saved.needs_prescription),
+      eta: saved.zone_snapshot?.estimate ?? "",
+      promo_code: saved.promo_code,
+      promo_discount: Number(saved.promo_discount ?? 0),
+      points_redeemed: Number(saved.loyalty_points_redeemed ?? 0),
+      loyalty_discount: Number(saved.loyalty_discount ?? 0),
+    });
+    setUploaded(!saved.needs_prescription || saved.prescription_status !== "awaiting_upload");
+    setPaymentStarted(false);
+    setError("");
+    setStep(saved.needs_prescription ? 3 : 2);
+    onReadyChange?.(true);
+    onLockedChange?.(false);
+  }, [resumeOrder]);
+  useEffect(() => {
     if (error && typeof errorRef.current?.scrollIntoView === "function")
       errorRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [error]);
@@ -127,11 +182,15 @@ export function LiveCheckout({
   const pickupZones = activeZones.filter((z) => z.fulfillment_method === "pickup");
   const deliveryZones = activeZones.filter((z) => z.fulfillment_method !== "pickup");
   const pickup = fulfillment === "pickup" || pickupZones.some((z) => z.id === zone);
-  const destinationCountry = contact.country || "Nigeria";
+  const destinationCountries = [...new Set(deliveryZones.map((z) => z.country || "Nigeria"))].sort();
+  const destinationCountry = destinationCountries.some(
+    (country) => country.toLowerCase() === (contact.country || "Nigeria").toLowerCase(),
+  )
+    ? contact.country || "Nigeria"
+    : destinationCountries.find((country) => country.toLowerCase() === "nigeria") ?? destinationCountries[0] ?? "Nigeria";
   const countryZones = deliveryZones.filter(
     (z) => (z.country || "Nigeria").toLowerCase() === destinationCountry.toLowerCase(),
   );
-  const destinationCountries = [...new Set(deliveryZones.map((z) => z.country || "Nigeria"))].sort();
   const stateZones = countryZones
     .filter((z) =>
       destinationCountry.toLowerCase() === "nigeria"
@@ -144,6 +203,12 @@ export function LiveCheckout({
     destinationCountry.toLowerCase() === "nigeria"
       ? [...new Set([...nigerianStates, ...countryZones.map((z) => deliveryState(z.state))])].sort()
       : [...new Set(countryZones.map((z) => z.state))].sort();
+  const stateOptionKey = stateOptions.join("|");
+  useEffect(() => {
+    if (!zones.isSuccess || !state || stateOptions.includes(state)) return;
+    setState("");
+    setZone("");
+  }, [zones.isSuccess, destinationCountry, state, stateOptionKey]);
   const selectPrescription = (selected: File | undefined) => {
     if (!selected) return;
     const supported = ["application/pdf", "image/jpeg", "image/png"].includes(selected.type);
@@ -198,7 +263,6 @@ export function LiveCheckout({
     international_buyer: internationalBuyer,
     ...(internationalBuyer ? { payer } : {}),
     zone_id: zone,
-    channel,
     request_id: requestId.current,
     promo_code: promoCode.trim(),
     points_to_redeem: pointsToRedeem,
@@ -310,7 +374,6 @@ export function LiveCheckout({
     setBusy(true);
     setError("");
     let current = order;
-    let paymentRequestStarted = false;
     try {
       if (!current) {
         const result = await send<{ order: NonNullable<typeof order>; quote: Quote }>(
@@ -342,20 +405,15 @@ export function LiveCheckout({
         setUploaded(true);
         void clearPrescriptionDraft(prescriptionOwner).catch(() => undefined);
       }
-      paymentRequestStarted = true;
       const result = await send<{ url: string }>("payments/initialize", {
         id: current.id,
-        channel,
       });
       if (!active.current) return;
       window.location.assign(result.url);
     } catch (issue) {
       if (!active.current) return;
-      // These steps use the same request/order on retry, so failures can be retried safely.
-      if (!paymentRequestStarted) {
-        setPaymentStarted(false);
-        onLockedChange?.(false);
-      }
+      setPaymentStarted(false);
+      onLockedChange?.(false);
       fail(issue);
     } finally {
       setBusy(false);
@@ -859,31 +917,6 @@ export function LiveCheckout({
             {!internationalBuyer && <p>{contact.email}</p>}
             <p className="mt-3">{quote?.eta}</p>
           </div>
-          <fieldset className="space-y-3">
-            <legend className="mb-3 font-bold">Payment method</legend>
-            {(["card", ...(!internationalBuyer ? ["bank_transfer", "ussd"] : [])] as const).map((value) => (
-              <label key={value} className="flex items-center gap-3 rounded-xl border p-3">
-                <input
-                  name="channel"
-                  type="radio"
-                  checked={channel === value}
-                  onChange={() => setChannel(value as typeof channel)}
-                />
-                {value === "card"
-                  ? internationalBuyer
-                    ? "Card payment in NGN"
-                    : "Card"
-                  : value === "bank_transfer"
-                    ? "Bank transfer"
-                    : "USSD"}
-              </label>
-            ))}
-            {internationalBuyer && (
-              <p className="text-xs text-slate-500">
-                International card acceptance depends on the payment account’s settings.
-              </p>
-            )}
-          </fieldset>
           <div className="space-y-3 rounded-xl border border-slate-200 p-4">
             <label className="block text-sm font-semibold">
               Promotion code
@@ -898,6 +931,7 @@ export function LiveCheckout({
             ) : <p className="text-xs text-slate-500">Sign in to use loyalty points.</p>}
           </div>
           {quote && (
+            <div className="space-y-3">
             <dl className="space-y-3 rounded-xl bg-secondary p-4">
               {[
                 ["Subtotal", quote.subtotal],
@@ -913,6 +947,12 @@ export function LiveCheckout({
                 </div>
               ))}
             </dl>
+            {internationalBuyer && (
+              <p className="text-xs leading-5 text-slate-600">
+                Paystack’s published estimate for an international NGN Visa, Mastercard or Verve payment is {formatNaira(Math.ceil(quote.total * 0.039 + 10_000) / 100)}. ReliefPoint’s Paystack setting decides who pays it; Paystack shows the final amount. This estimate is not added to your order total.
+              </p>
+            )}
+            </div>
           )}
           <p className="text-xs leading-6">
             By continuing, you agree to our{" "}

@@ -47,6 +47,7 @@ export function OrderView({
   const [openAction, setOpenAction] = useState("");
   const [previewMail, setPreviewMail] = useState<any | null>(null);
   const refundRequest = useRef(crypto.randomUUID());
+  const resumeHandled = useRef("");
   const deliveryConfirmationRequest = useRef(crypto.randomUUID());
   const [deliveryCode, setDeliveryCode] = useState("");
   const [deliveryCodeError, setDeliveryCodeError] = useState("");
@@ -66,6 +67,17 @@ export function OrderView({
   useEffect(() => {
     if (data.error) notifyError(data.error);
   }, [data.error]);
+  useEffect(() => {
+    if (
+      admin ||
+      typeof window === "undefined" ||
+      new URLSearchParams(window.location.search).get("payment") !== "not-completed" ||
+      !data.data?.can_resume ||
+      resumeHandled.current === id
+    ) return;
+    resumeHandled.current = id;
+    shop.resumeCheckout(data.data.order, data.data.items);
+  }, [admin, data.data, id, shop.resumeCheckout]);
   if (data.error)
     return (
       <div className="space-y-4">
@@ -333,7 +345,7 @@ export function OrderView({
               <div className="space-y-3">
                 <p className="text-sm text-slate-600">
                   {["failed", "abandoned", "reversed"].includes(payment?.provider_status)
-                    ? "The last payment attempt wasn’t completed."
+                    ? "Your payment wasn’t completed. Your checkout details are saved so you can try again."
                     : "Payment is awaiting confirmation."}
                 </p>
                 <button
@@ -383,10 +395,7 @@ export function OrderView({
                           toast.info("Your payment has an update. Please review this order.");
                           return;
                         }
-                        const result = await ownedSend<{ url: string }>("payments/initialize", {
-                          id,
-                          channel: "card",
-                        });
+                        const result = await ownedSend<{ url: string }>("payments/initialize", { id });
                         window.location.assign(result.url);
                       } catch (error) {
                         notifyError(error);

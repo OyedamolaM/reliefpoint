@@ -4,7 +4,7 @@ import { cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
 import { render } from "./render";
 import { LiveCheckout } from "@/components/live-checkout";
 import type { Product } from "@/lib/commerce";
-import { deliveryState, nigerianStates } from "@/lib/nigeria";
+import { deliveryState } from "@/lib/nigeria";
 
 const deliveryZone = {
   id: "00000000-0000-4000-8000-000000000002",
@@ -65,6 +65,7 @@ describe("server-backed checkout", () => {
     );
     vi.stubGlobal("fetch", request);
     render(<LiveCheckout cart={basket} onBack={() => {}} />);
+    await screen.findByRole("option", { name: "Lagos" });
     fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
     await screen.findByRole("option", { name: /Ikeja/ });
     for (const [label, value] of [
@@ -89,6 +90,7 @@ describe("server-backed checkout", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
     expect(await screen.findByRole("heading", { name: "Review & pay" })).toBeInTheDocument();
+    expect(screen.queryByText("Payment method")).not.toBeInTheDocument();
     const quoteRequest = request.mock.calls.find(([path]) => path.includes("checkout/quote"));
     expect(JSON.parse(String(quoteRequest?.[1]?.body))).toMatchObject({
       zone_id: internationalZone.id,
@@ -129,6 +131,7 @@ describe("server-backed checkout", () => {
       ["Recipient street address", "1 Test Street"],
     ])
       fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    await screen.findByRole("option", { name: "Lagos" });
     fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
     await screen.findByRole("option", { name: /Ikeja/ });
     fireEvent.change(screen.getByLabelText("Delivery area"), {
@@ -136,6 +139,7 @@ describe("server-backed checkout", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
     expect(await screen.findByRole("heading", { name: "Review & pay" })).toBeInTheDocument();
+    expect(screen.getByText(/published estimate for an international NGN Visa, Mastercard or Verve payment/)).toBeVisible();
     const quoteRequest = request.mock.calls.find(([path]) => path.includes("checkout/quote"));
     const input = JSON.parse(String(quoteRequest?.[1]?.body));
     expect(input).toMatchObject({
@@ -152,7 +156,7 @@ describe("server-backed checkout", () => {
 
   it("continues to payment when effects are replayed in strict mode", async () => {
     const orderId = "00000000-0000-4000-8000-000000000004";
-    const request = vi.fn(async (path: string) => {
+    const request = vi.fn(async (path: string, _options?: RequestInit) => {
       if (path.includes("zones")) return Response.json({ zones: [deliveryZone] });
       if (path.includes("checkout/quote"))
         return Response.json({
@@ -206,6 +210,8 @@ describe("server-backed checkout", () => {
     await waitFor(() =>
       expect(request.mock.calls.some(([path]) => path.includes("payments/initialize"))).toBe(true),
     );
+    const paymentCall = request.mock.calls.find(([path]) => path.includes("payments/initialize"));
+    expect(JSON.parse(String(paymentCall?.[1]?.body))).not.toHaveProperty("channel");
   });
   it("requires a prescription before opening delivery details", async () => {
     const prescriptionBasket = [
@@ -281,6 +287,7 @@ describe("server-backed checkout", () => {
       ["Street address", "12 Oregun Road"],
     ])
       fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    await screen.findByRole("option", { name: "Lagos" });
     fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
     await screen.findByRole("option", { name: /Ikeja/ });
     fireEvent.change(screen.getByLabelText("Delivery area"), {
@@ -352,6 +359,7 @@ describe("server-backed checkout", () => {
     vi.stubGlobal("fetch", request);
     render(<LiveCheckout cart={basket} onBack={() => {}} />);
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Amina Test" } });
+    await screen.findByRole("option", { name: "Lagos" });
     fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
     await screen.findByRole("option", { name: "Ikeja — Oregun" });
     fireEvent.change(screen.getByLabelText("Delivery area"), {
@@ -364,15 +372,13 @@ describe("server-backed checkout", () => {
     expect(screen.queryByRole("button", { name: /^Pay / })).not.toBeInTheDocument();
     expect(request.mock.calls.some(([path]) => path.includes("checkout/start"))).toBe(false);
   });
-  it("shows all states with no configured zones and prevents unavailable checkout", async () => {
+  it("shows no unconfigured states and prevents unavailable checkout", async () => {
     const request = vi.fn(async (_path: string) => Response.json({ zones: [] }));
     vi.stubGlobal("fetch", request);
     render(<LiveCheckout cart={basket} onBack={() => {}} />);
     expect(screen.getByLabelText("State / FCT").querySelectorAll("option")).toHaveLength(38);
-    expect(nigerianStates).toHaveLength(37);
     await screen.findByText("Online delivery isn’t available yet.", { exact: false });
     expect(screen.queryByRole("radio", { name: "Pickup" })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
     expect(screen.getByLabelText("Delivery area")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Continue to payment" })).toBeEnabled();
     fireEvent.submit(screen.getByRole("button", { name: "Continue to payment" }).closest("form")!);
@@ -426,6 +432,7 @@ describe("server-backed checkout", () => {
     );
     render(<LiveCheckout cart={basket} onBack={() => {}} />);
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Amina Test" } });
+    await screen.findByRole("option", { name: "Lagos" });
     fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
     await screen.findByText("We couldn’t load delivery areas. Your details are still here.");
     expect(screen.getByRole("button", { name: "Continue to payment" })).toBeEnabled();

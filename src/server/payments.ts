@@ -146,8 +146,7 @@ export async function beginCheckout(ctx: Context, input: unknown) {
     },
   };
 }
-export async function initializePayment(ctx: Context, id: string, channel: string) {
-  z.enum(["card", "bank_transfer", "ussd"]).parse(channel);
+export async function initializePayment(ctx: Context, id: string) {
   await rate(ctx, "payment-init", 5, 60, ctx.guestHash);
   const order = await ownedOrder(ctx, id);
   if (order.payment_method && order.payment_method !== "paystack")
@@ -205,7 +204,6 @@ export async function initializePayment(ctx: Context, id: string, channel: strin
     amount: String(order.total),
     currency: "NGN",
     reference: order.reference,
-    channels: [channel],
     callback_url: `${ctx.origin}/api/payments/callback`,
     metadata: { order_id: order.id },
   });

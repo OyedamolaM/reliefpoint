@@ -1424,6 +1424,25 @@ describe("database migrations and pharmacy transactions", () => {
     expect(result.payment_status).toBe("review");
     expect(result.fulfillment_status).toBe("exception");
   });
+  it("settles Paystack payments when the verified provider fee was passed to the customer", async () => {
+    const o = await begin(crypto.randomUUID());
+    const providerFee = 20000;
+    const chargedAmount = o.total + providerFee;
+    const result = (
+      await db.query<{ o: any }>(
+        `select settle_payment($1,$2,'NGN','passed-fee', $3,true) o`,
+        [o.reference, chargedAmount, providerFee],
+      )
+    ).rows[0]!.o;
+    expect(result.payment_status).toBe("paid");
+    const recorded = (
+      await db.query<{ received_amount: number; provider_fee: number }>(
+        "select received_amount,provider_fee from payments where reference=$1",
+        [o.reference],
+      )
+    ).rows[0]!;
+    expect(recorded).toEqual({ received_amount: chargedAmount, provider_fee: providerFee });
+  });
   it("settles a payment once and holds a prescription order", async () => {
     const o = await begin(crypto.randomUUID());
     await db.query(`select attach_prescription($1,'private/prescription.pdf','application/pdf')`, [
@@ -1601,6 +1620,28 @@ describe("ranked partial catalog search", () => {
     expect(first).toHaveLength(21);
     expect(next).toHaveLength(5);
     expect(next.some((row) => first.slice(0, 20).some((item) => item.id === row.id))).toBe(false);
+  });
+});
+describe("storefront product order", () => {
+  it("moves products within their category and returns them in the saved storefront order", async () => {
+    const products = (
+      await db.query<{ id: string; name: string }>(
+        `insert into products(name,slug,category,price_kobo,image,image_alt,directions,storage,active)
+         values ('Order item one','order-item-one','Order test category',100,'photo','Photo','','',true),
+                ('Order item two','order-item-two','Order test category',100,'photo','Photo','','',true)
+         returning id,name`,
+      )
+    ).rows;
+    const [first, second] = products;
+    const moved = await db.query<{ move_product_order: boolean }>(
+      "select move_product_order($1,'up',$2)",
+      [second!.id, owner],
+    );
+    expect(moved.rows[0]!.move_product_order).toBe(true);
+    const ordered = await db.query<{ name: string }>(
+      "select name from catalog where category='Order test category' and active order by storefront_order,id",
+    );
+    expect(ordered.rows.map((row) => row.name)).toEqual([second!.name, first!.name]);
   });
 });
 describe("category subcategory filtering", () => {

@@ -86,6 +86,7 @@ type Commerce = {
   toggleWishlist: (id: string) => void;
   openWishlist: () => void;
   openPanel: (panel: CustomerPanel, service?: string) => void;
+  resumeCheckout: (order: any, items: any[]) => void;
 };
 const Context = createContext<Commerce | null>(null);
 export function useCommerce() {
@@ -141,6 +142,7 @@ export function CommerceProvider({
   const deliveryDraft = useDeliveryDraft(account, !backendEnabled);
   const { state, setState, area: lga, setArea: setLga, contact, setContact } = deliveryDraft;
   const [deliveryStarted, setDeliveryStarted] = useState(false);
+  const [resumeOrder, setResumeOrder] = useState<{ order: any; items: any[] } | null>(null);
   const [deliveryComplete, setDeliveryComplete] = useState(false);
   const [checkoutLocked, setCheckoutLocked] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
@@ -328,6 +330,7 @@ export function CommerceProvider({
     setFile(null);
     setConsent(false);
     setDeliveryStarted(false);
+    setResumeOrder(null);
     setDeliveryComplete(false);
     setCheckoutLocked(false);
     setCheckoutBusy(false);
@@ -338,6 +341,7 @@ export function CommerceProvider({
     setFile(null);
     setConsent(false);
     setDeliveryStarted(false);
+    setResumeOrder(null);
     setDeliveryComplete(false);
     setCheckoutLocked(false);
     setCheckoutBusy(false);
@@ -391,6 +395,7 @@ export function CommerceProvider({
     );
   };
   const startDelivery = () => {
+    setResumeOrder(null);
     setDeliveryStarted(true);
     if (profile) setContact((c) => ({ ...c, name: profile.name, email: profile.email }));
     setStep(1);
@@ -452,6 +457,47 @@ export function CommerceProvider({
         openPanel: (nextPanel, service) => {
           setServiceRequest(nextPanel === "service" ? service : undefined);
           setPanel(nextPanel);
+        },
+        resumeCheckout: (order, items) => {
+          const resumed = items
+            .map((item) => {
+              const quantity = Math.max(0, Number(item.quantity) - Number(item.cancelled_quantity ?? 0));
+              if (!quantity) return null;
+              const product = catalog.find((candidate) => candidate.id === item.product_id) ?? {
+                id: item.product_id,
+                name: item.name,
+                detail: "",
+                category: "",
+                price: Number(item.price_kobo) / 100,
+                image: "",
+                inStock: true,
+                prescription: Boolean(item.prescription),
+                deal: false,
+                live: true,
+              };
+              return { product, quantity };
+            })
+            .filter((item): item is CartItem => item !== null);
+          setCart(resumed);
+          setContact({
+            name: order.contact?.name ?? "",
+            email: order.contact?.email ?? "",
+            phone: order.contact?.phone ?? "",
+            address: order.contact?.address ?? "",
+            country: order.contact?.country ?? order.zone_snapshot?.country ?? "Nigeria",
+            postal_code: order.contact?.postal_code ?? "",
+            note: order.contact?.note ?? "",
+          });
+          setState(order.zone_snapshot?.state ?? "");
+          setLga(order.zone_snapshot?.lga ?? "");
+          setResumeOrder({ order, items });
+          setDeliveryStarted(true);
+          setDeliveryComplete(true);
+          setCheckoutLocked(false);
+          setCheckoutBusy(false);
+          setStep(order.needs_prescription ? 3 : 2);
+          setCartOpen(true);
+          setError("");
         },
       }}
     >
@@ -719,6 +765,7 @@ export function CommerceProvider({
                 onReadyChange={setDeliveryComplete}
                 onLockedChange={setCheckoutLocked}
                 onBusyChange={setCheckoutBusy}
+                resumeOrder={resumeOrder}
               />
             </div>
           )}

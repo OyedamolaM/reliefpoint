@@ -7,8 +7,8 @@ import { pageMeta } from "@/lib/seo";
 export const Route = createFileRoute("/buy-from-abroad")({
   head: () => ({
     meta: pageMeta(
-      "Send Medicines to Nigeria From Abroad | ReliefPoint Pharmacy",
-      "Order from the UK, US, Canada or anywhere worldwide. Send medicines and health essentials to your loved ones in Nigeria.",
+      "Shop from Abroad | ReliefPoint Pharmacy",
+      "Order medicines and health essentials for delivery to supported addresses in Nigeria and other configured countries.",
       "/buy-from-abroad",
     ),
   }),
@@ -30,16 +30,19 @@ function BuyFromAbroadPage() {
           <p className="mt-6 text-xs font-bold tracking-[.18em] text-primary">FOR FAMILY ABROAD</p>
           <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Send care to Nigeria.</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">
-            Shop from abroad and have your order delivered to loved ones in Nigeria.
+            Shop from abroad and send medicines and health essentials to supported delivery areas. International destinations appear at checkout when available.
           </p>
           <ol className="mt-8 grid gap-4 sm:grid-cols-3">
-            {["Choose your products", "Enter their Nigeria delivery address", "Select ordering from abroad at checkout"].map((step, index) => (
+            {["Choose your products", "Select a configured delivery country and area", "Choose ordering from abroad at checkout and pay securely through Paystack"].map((step, index) => (
               <li key={step} className="rounded-2xl border border-slate-200 p-4">
                 <span className="flex size-8 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{index + 1}</span>
                 <p className="mt-3 text-sm font-semibold leading-6 text-slate-800">{step}</p>
               </li>
             ))}
           </ol>
+          <p className="mt-5 text-sm leading-6 text-slate-600">
+            Paystack shows the payment methods available for your order. Supported international cards appear when enabled for ReliefPoint; Paystack calculates and displays any applicable payment fee before you pay.
+          </p>
           <Button asChild className="mt-8 h-12 rounded-lg px-6 font-bold">
             <Link to="/shop" search={{ category: "All", q: "", deals: false, subcategory: "" }}>Shop products <ArrowRight size={18} /></Link>
           </Button>

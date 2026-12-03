@@ -104,7 +104,7 @@ async function readCatalog(params: URLSearchParams) {
           ? query.order("name")
           : sort?.startsWith("price")
             ? query.order("price_kobo", { ascending: sort === "price-low" })
-            : query.order("deal", { ascending: false });
+            : query.order("storefront_order");
       return await query
         .returns<CatalogRow[]>()
         .order("id")

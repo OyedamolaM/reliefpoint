@@ -267,8 +267,10 @@ export function AdminPage({
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [productCategory, setProductCategory] = useState("");
   const [draggedCategoryId, setDraggedCategoryId] = useState<string | null>(null);
   const [savingCategoryOrder, setSavingCategoryOrder] = useState(false);
+  const [savingProductOrder, setSavingProductOrder] = useState(false);
   const debouncedSearch = useDebouncedSearch(search);
   useEffect(() => {
     setQuery(debouncedSearch);
@@ -327,15 +329,21 @@ export function AdminPage({
   const enabled = !!user && hasMfaAccess(user) && accessible.some((s) => s.key === active);
   const activeDateFilter = dateFilteredSections.includes(active) ? listFilter : "period=all";
   const data = useQuery({
-    queryKey: ["private", "admin", active, page, query, user?.id, activeDateFilter],
+    queryKey: ["private", "admin", active, page, query, user?.id, activeDateFilter, productCategory],
     queryFn: () =>
       api<{ rows: any[]; more: boolean }>(
-        `admin/${active === "pending_orders" ? "orders" : active}?page=${page}&q=${encodeURIComponent(query)}${active === "pending_orders" ? "&view=pending" : ""}${activeDateFilter === "period=all" ? "" : `&${activeDateFilter}`}`,
+        `admin/${active === "pending_orders" ? "orders" : active}?page=${page}&q=${encodeURIComponent(query)}${active === "products" && productCategory ? `&category=${encodeURIComponent(productCategory)}` : ""}${active === "pending_orders" ? "&view=pending" : ""}${activeDateFilter === "period=all" ? "" : `&${activeDateFilter}`}`,
         orderReadOptions,
       ),
     enabled: enabled && !selectedOrderId && active !== "newsletter",
     refetchInterval: group === "orders" ? orderRefreshInterval : false,
     refetchIntervalInBackground: false,
+    retry: false,
+  });
+  const productCategories = useQuery({
+    queryKey: ["private", "admin-product-categories", user?.id],
+    queryFn: () => api<{ rows: any[] }>("admin/categories?page=0", orderReadOptions),
+    enabled: enabled && active === "products" && !selectedOrderId,
     retry: false,
   });
   const summary = useQuery({
@@ -386,6 +394,27 @@ export function AdminPage({
       await data.refetch();
     } finally {
       setSavingCategoryOrder(false);
+    }
+  };
+  const moveProductOrder = async (id: string, direction: "up" | "down") => {
+    if (active !== "products" || !productCategory || query || savingProductOrder) return;
+    setSavingProductOrder(true);
+    try {
+      const result = await send<{ moved: boolean }>("admin/actions/move-product-order", {
+        id,
+        direction,
+      });
+      if (result.moved) {
+        toast.success("Product order saved.");
+        await Promise.all([
+          data.refetch(),
+          queryClient.invalidateQueries({ queryKey: ["public"] }),
+        ]);
+      }
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setSavingProductOrder(false);
     }
   };
   const canWriteBlog = !!user?.roles.some((r) => ["owner", "admin", "editor"].includes(r));
@@ -677,6 +706,27 @@ export function AdminPage({
                     Drag categories to change their order in Shop by category. Use arrows on touch screens.
                   </p>
                 )}
+                {active === "products" && (
+                  <div className="mb-4 flex flex-wrap items-center gap-3">
+                    <label htmlFor="product-order-category" className="text-sm font-semibold text-slate-700">
+                      Arrange products in
+                    </label>
+                    <select
+                      id="product-order-category"
+                      value={productCategory}
+                      onChange={(event) => {
+                        setProductCategory(event.target.value);
+                        setPage(0);
+                      }}
+                      className="commerce-input min-w-52 max-w-full"
+                    >
+                      <option value="">Select a category</option>
+                      {(productCategories.data?.rows ?? []).map((category: any) => (
+                        <option key={category.id} value={category.name}>{category.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 {data.isLoading ? (
                   <SectionLoading label="Loading records" />
                 ) : active === "newsletter" ? (
@@ -745,6 +795,26 @@ export function AdminPage({
                             </strong>
                           </div>
                           <div className="flex gap-3 text-sm">
+                            {active === "products" && productCategory && !query && (
+                              <div className="flex items-center gap-1" aria-label={`Reorder ${row.name}`}>
+                                <button
+                                  type="button"
+                                  aria-label={`Move ${row.name} up`}
+                                  title="Move up in this category"
+                                  disabled={savingProductOrder}
+                                  onClick={() => void moveProductOrder(row.id, "up")}
+                                  className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"
+                                ><ArrowUp size={16} aria-hidden="true" /></button>
+                                <button
+                                  type="button"
+                                  aria-label={`Move ${row.name} down`}
+                                  title="Move down in this category"
+                                  disabled={savingProductOrder}
+                                  onClick={() => void moveProductOrder(row.id, "down")}
+                                  className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"
+                                ><ArrowDown size={16} aria-hidden="true" /></button>
+                              </div>
+                            )}
                             {active === "categories" && (
                               <>
                                 {!query && page === 0 && !data.data?.more && (
