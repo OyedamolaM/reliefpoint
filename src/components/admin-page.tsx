@@ -43,6 +43,9 @@ import {
   CalendarDays,
   ImagePlus,
   Upload,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceModal, EmptyWorkspace } from "./workspace-shell";
 
@@ -261,6 +264,8 @@ export function AdminPage({
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [draggedCategoryId, setDraggedCategoryId] = useState<string | null>(null);
+  const [savingCategoryOrder, setSavingCategoryOrder] = useState(false);
   const debouncedSearch = useDebouncedSearch(search);
   useEffect(() => {
     setQuery(debouncedSearch);
@@ -352,6 +357,32 @@ export function AdminPage({
       refresh();
     } catch (error) {
       notifyError(error);
+    }
+  };
+  const moveCategory = async (categoryId: string, targetIndex: number) => {
+    const rows = data.data?.rows;
+    if (active !== "categories" || !rows || savingCategoryOrder) return;
+    const fromIndex = rows.findIndex((row) => row.id === categoryId);
+    if (fromIndex < 0 || targetIndex < 0 || targetIndex >= rows.length || fromIndex === targetIndex)
+      return;
+    const reordered = [...rows];
+    const [moved] = reordered.splice(fromIndex, 1);
+    reordered.splice(targetIndex, 0, moved);
+    const queryKey = ["private", "admin", active, page, query, user?.id, activeDateFilter];
+    queryClient.setQueryData(queryKey, { ...data.data, rows: reordered });
+    setSavingCategoryOrder(true);
+    try {
+      await send("admin/actions/reorder-categories", { ids: reordered.map((row) => row.id) });
+      toast.success("Category order saved.");
+      await Promise.all([
+        data.refetch(),
+        queryClient.invalidateQueries({ queryKey: ["public"] }),
+      ]);
+    } catch (error) {
+      notifyError(error);
+      await data.refetch();
+    } finally {
+      setSavingCategoryOrder(false);
     }
   };
   const canWriteBlog = !!user?.roles.some((r) => ["owner", "admin", "editor"].includes(r));
@@ -638,6 +669,11 @@ export function AdminPage({
                     Awaiting confirmation or payment review. These are not confirmed orders.
                   </p>
                 )}
+                {active === "categories" && !query && page === 0 && !data.data?.more && (
+                  <p className="mb-4 text-sm text-slate-600">
+                    Drag categories to change their order in Shop by category. Use arrows on touch screens.
+                  </p>
+                )}
                 {data.isLoading ? (
                   <SectionLoading label="Loading records" />
                 ) : active === "newsletter" ? (
@@ -663,6 +699,12 @@ export function AdminPage({
                     {data.data?.rows.map((row, index) => (
                       <article
                         key={row.id ?? `${row.user_id}-${row.role}-${index}`}
+                        onDragOver={active === "categories" && !query && page === 0 ? (event) => event.preventDefault() : undefined}
+                        onDrop={active === "categories" && !query && page === 0 && draggedCategoryId ? (event) => {
+                          event.preventDefault();
+                          void moveCategory(draggedCategoryId, index);
+                          setDraggedCategoryId(null);
+                        } : undefined}
                         className={`rounded-2xl border bg-white p-5 shadow-sm transition hover:border-slate-300 hover:shadow-md ${active === "prescriptions" ? "border-slate-200" : "border-slate-100"}`}
                       >
                         <div className="flex flex-wrap justify-between gap-3">
@@ -699,12 +741,30 @@ export function AdminPage({
                           </div>
                           <div className="flex gap-3 text-sm">
                             {active === "categories" && (
-                              <button
-                                className="font-semibold text-brand"
-                                onClick={() => setEditing({ ...row, pickProducts: true })}
-                              >
-                                Manage products
-                              </button>
+                              <>
+                                {!query && page === 0 && !data.data?.more && (
+                                  <div className="flex items-center gap-1" aria-label={`Reorder ${row.name}`}>
+                                    <button
+                                      type="button"
+                                      draggable={!savingCategoryOrder}
+                                      aria-label={`Drag ${row.name} to reorder`}
+                                      title="Drag to reorder"
+                                      onDragStart={() => setDraggedCategoryId(row.id)}
+                                      onDragEnd={() => setDraggedCategoryId(null)}
+                                      className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-50"
+                                      disabled={savingCategoryOrder}
+                                    ><GripVertical size={17} aria-hidden="true" /></button>
+                                    <button type="button" aria-label={`Move ${row.name} up`} disabled={index === 0 || savingCategoryOrder} onClick={() => void moveCategory(row.id, index - 1)} className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"><ArrowUp size={16} aria-hidden="true" /></button>
+                                    <button type="button" aria-label={`Move ${row.name} down`} disabled={index === (data.data?.rows.length ?? 0) - 1 || savingCategoryOrder} onClick={() => void moveCategory(row.id, index + 1)} className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"><ArrowDown size={16} aria-hidden="true" /></button>
+                                  </div>
+                                )}
+                                <button
+                                  className="font-semibold text-brand"
+                                  onClick={() => setEditing({ ...row, pickProducts: true })}
+                                >
+                                  Manage products
+                                </button>
+                              </>
                             )}
                             {["products", "shipping_zones", "blog_posts", "store_reviews"].includes(
                               active,

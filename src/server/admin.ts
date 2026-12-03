@@ -299,6 +299,7 @@ export async function adminList(
   if (resource === "blog_posts") query = query.order("updated_at", { ascending: false });
   else if (resource === "store_reviews") query = query.order("created_at", { ascending: false });
   else if (resource === "staff_roles") query = query.order("user_id").order("role");
+  else if (resource === "categories") query = query.order("navigation_order").order("name");
   else if (resource !== "settings") query = query.order("id");
   if (params.get("q")) {
     if (["products", "profiles", "categories"].includes(resource))
@@ -314,10 +315,13 @@ export async function adminList(
     if (status === "waiting") query = query.in("status", ["pending", "processing"]);
     if (status === "failed") query = query.eq("status", "failed");
   }
+  const pageSize = resource === "categories" ? 1000 : 24;
   const rows = requireAdminData(
     ctx,
     resource,
-    await query.range(page * 24, page * 24 + 24).returns<Record<string, unknown>[]>(),
+    await query
+      .range(page * pageSize, page * pageSize + pageSize)
+      .returns<Record<string, unknown>[]>(),
   );
   if (resource === "notification_outbox")
     return {
@@ -343,13 +347,13 @@ export async function adminList(
         )
       : [];
     return {
-      rows: rows.slice(0, 24).map((row) => ({
+      rows: rows.slice(0, 1000).map((row) => ({
         ...row,
         subcategories: subcategories
           .filter((subcategory) => subcategory.category_id === row["id"])
           .map((subcategory) => ({ id: subcategory.id, name: subcategory.name })),
       })),
-      more: rows.length > 24,
+      more: rows.length > 1000,
     };
   }
   if (resource === "staff_roles") {
@@ -925,6 +929,16 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
   return { id, message: "Changes saved." };
 }
 export async function adminAction(ctx: Context, action: string, body: unknown) {
+  if (action === "reorder-categories") {
+    const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
+    const ids = z.array(z.string().uuid()).min(1).max(1000).parse(
+      (body as { ids?: unknown } | null)?.ids,
+    );
+    await rate(ctx, "category-write", 30, 60, actor.id);
+    checkDb(await ctx.db.rpc("reorder_categories", { p_ids: ids, p_actor: actor.id }));
+    invalidatePublic();
+    return { message: "Category order saved." };
+  }
   const input = z
     .object({
       id: z.string().uuid(),
