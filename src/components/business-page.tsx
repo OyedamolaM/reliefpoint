@@ -173,15 +173,32 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
               </p>
             </section>
             <InfoCard icon={<ShieldCheck size={20} />} title="Pharmacy team">
-              {settings.pcn_logo && (
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                {settings.pcn_logo && (
+                  <img
+                    src={settings.pcn_logo}
+                    alt="Pharmacy Council of Nigeria"
+                    className="h-20 w-24 rounded-lg bg-slate-50 p-2 object-contain"
+                  />
+                )}
                 <img
-                  src={settings.pcn_logo}
-                  alt="Pharmacy Council of Nigeria"
-                  className="mb-3 h-20 w-auto rounded-lg bg-slate-50 p-2 object-contain"
+                  src="/acpn-logo.jpg"
+                  alt="Association of Community Pharmacists of Nigeria"
+                  className="h-20 w-24 object-contain"
+                  width={148}
+                  height={148}
+                  loading="lazy"
                 />
-              )}
-              <p className="font-semibold text-brand-ink">Pharm Chisom Onyejegbu</p>
-              <p>Pharmacist registration (PCN) 020327</p>
+                <img
+                  src="/psn-logo.jpg"
+                  alt="Pharmaceutical Society of Nigeria"
+                  className="h-20 w-24 object-contain"
+                  width={148}
+                  height={148}
+                  loading="lazy"
+                />
+              </div>
+              <p className="font-semibold text-brand-ink">Pharm. Chisom Onyejegbu</p>
             </InfoCard>
             <InfoCard icon={<MapPin size={20} />} title="Visit or contact us">
               {settings.address && <p>{settings.address}</p>}
