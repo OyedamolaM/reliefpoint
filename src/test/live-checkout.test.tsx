@@ -406,7 +406,7 @@ describe("server-backed checkout", () => {
     const request = vi.fn(async (_path: string) => Response.json({ zones: [] }));
     vi.stubGlobal("fetch", request);
     render(<LiveCheckout cart={basket} onBack={() => {}} />);
-    expect(screen.getByLabelText("State / FCT").querySelectorAll("option")).toHaveLength(38);
+    expect(screen.getByLabelText("State / FCT").querySelectorAll("option")).toHaveLength(1);
     await screen.findByText("Online delivery isn’t available yet.", { exact: false });
     expect(screen.queryByRole("radio", { name: "Pickup" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Delivery area")).toBeDisabled();
@@ -432,6 +432,7 @@ describe("server-backed checkout", () => {
       ),
     );
     render(<LiveCheckout cart={basket} onBack={() => {}} />);
+    await screen.findByRole("option", { name: "Lagos" });
     expect(screen.getByLabelText("State / FCT")).toHaveValue("Lagos");
     await screen.findByRole("option", { name: "Ikeja — Oregun" });
     fireEvent.change(screen.getByLabelText("Delivery area"), {
@@ -443,9 +444,7 @@ describe("server-backed checkout", () => {
     expect(screen.getByLabelText("Delivery area")).toHaveValue("");
     expect(screen.getByRole("option", { name: "AMAC — Wuse" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue to payment" })).toBeEnabled();
-    fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Ogun" } });
-    expect(screen.getByLabelText("Delivery area")).toBeDisabled();
-    expect(screen.getByText(/Online delivery isn’t available in Ogun yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Ogun" })).not.toBeInTheDocument();
   });
   it("retries loading delivery areas while preserving contact details and the selected state", async () => {
     let available = false;
@@ -462,8 +461,6 @@ describe("server-backed checkout", () => {
     );
     render(<LiveCheckout cart={basket} onBack={() => {}} />);
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Amina Test" } });
-    await screen.findByRole("option", { name: "Lagos" });
-    fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
     await screen.findByText("We couldn’t load delivery areas. Your details are still here.");
     expect(screen.getByRole("button", { name: "Continue to payment" })).toBeEnabled();
     available = true;

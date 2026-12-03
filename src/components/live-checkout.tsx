@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { api, send, notifyError } from "@/lib/api";
 import type { Quote, ShippingZone, CheckoutInput } from "@/lib/contracts";
 import { formatNaira, whatsapp, type CartItem } from "@/lib/commerce";
-import { nigerianStates, deliveryState } from "@/lib/nigeria";
+import { deliveryState } from "@/lib/nigeria";
 import { useAccount } from "./auth-provider";
 import { Field } from "./account-page";
 import { useDeliveryDraft } from "@/hooks/use-delivery-draft";
@@ -207,7 +207,7 @@ export function LiveCheckout({
   const selectedZone = (pickup ? pickupZones : stateZones).find((z) => z.id === zone);
   const stateOptions =
     destinationCountry.toLowerCase() === "nigeria"
-      ? [...new Set([...nigerianStates, ...countryZones.map((z) => deliveryState(z.state))])].sort()
+      ? [...new Set(countryZones.map((z) => deliveryState(z.state)))].sort()
       : [...new Set(countryZones.map((z) => z.state))].sort();
   const stateOptionKey = stateOptions.join("|");
   useEffect(() => {
