@@ -27,10 +27,9 @@ function BuyFromAbroadPage() {
           <div className="mt-8 flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-primary">
             <Globe2 size={28} />
           </div>
-          <p className="mt-6 text-xs font-bold tracking-[.18em] text-primary">FOR FAMILY ABROAD</p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Shop from abroad.</h1>
+         <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Shop from abroad.</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">
-            Shop from abroad and send medicines and health essentials to supported delivery areas. International destinations appear at checkout when available.
+            Shop from abroad and send medicines and health essentials within and outside Nigeria.
           </p>
           <ol className="mt-8 grid gap-4 sm:grid-cols-3">
             {["Choose your products", "Select a configured delivery country and area", "Choose ordering from abroad at checkout and pay securely through Paystack"].map((step, index) => (
@@ -40,9 +39,6 @@ function BuyFromAbroadPage() {
               </li>
             ))}
           </ol>
-          <p className="mt-5 text-sm leading-6 text-slate-600">
-            Paystack shows the payment methods available for your order. Supported international cards appear when enabled for ReliefPoint; Paystack calculates and displays any applicable payment fee before you pay.
-          </p>
           <Button asChild className="mt-8 h-12 rounded-lg px-6 font-bold">
             <Link to="/shop" search={{ category: "All", q: "", deals: false, subcategory: "" }}>Shop products <ArrowRight size={18} /></Link>
           </Button>
