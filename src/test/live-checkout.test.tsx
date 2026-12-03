@@ -102,6 +102,36 @@ describe("server-backed checkout", () => {
     });
   });
 
+  it("requires an overseas order to choose its destination country before its region", async () => {
+    const internationalZone = {
+      ...deliveryZone,
+      id: "00000000-0000-4000-8000-000000000005",
+      country: "United Kingdom",
+      state: "England",
+      lga: "London",
+      area: "SW1A",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        Response.json(path.includes("zones") ? { zones: [deliveryZone, internationalZone] } : {}),
+      ),
+    );
+    render(<LiveCheckout cart={basket} onBack={() => {}} />);
+    await screen.findByRole("option", { name: "United Kingdom" });
+    fireEvent.click(screen.getByRole("checkbox", { name: /ordering from abroad/ }));
+
+    const country = screen.getByLabelText("Delivery country");
+    const region = screen.getByLabelText("State / province / region");
+    expect(country).toHaveValue("");
+    expect(region).toBeDisabled();
+    expect(screen.getByRole("option", { name: "Select a country first" })).toBeInTheDocument();
+
+    fireEvent.change(country, { target: { value: "United Kingdom" } });
+    expect(region).toBeEnabled();
+    expect(screen.getByRole("option", { name: "England" })).toBeInTheDocument();
+  });
+
   it("sends overseas payer and Nigerian recipient details as separate fields", async () => {
     const request = vi.fn(async (path: string, options?: RequestInit) =>
       Response.json(

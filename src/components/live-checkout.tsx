@@ -183,11 +183,17 @@ export function LiveCheckout({
   const deliveryZones = activeZones.filter((z) => z.fulfillment_method !== "pickup");
   const pickup = fulfillment === "pickup" || pickupZones.some((z) => z.id === zone);
   const destinationCountries = [...new Set(deliveryZones.map((z) => z.country || "Nigeria"))].sort();
-  const destinationCountry = destinationCountries.some(
-    (country) => country.toLowerCase() === (contact.country || "Nigeria").toLowerCase(),
-  )
-    ? contact.country || "Nigeria"
-    : destinationCountries.find((country) => country.toLowerCase() === "nigeria") ?? destinationCountries[0] ?? "Nigeria";
+  const hasInternationalDestinations = destinationCountries.some(
+    (country) => country.toLowerCase() !== "nigeria",
+  );
+  const needsDestinationCountryChoice = internationalBuyer && hasInternationalDestinations && !contact.country;
+  const destinationCountry = needsDestinationCountryChoice
+    ? ""
+    : destinationCountries.some(
+          (country) => country.toLowerCase() === (contact.country || "Nigeria").toLowerCase(),
+        )
+      ? contact.country || "Nigeria"
+      : destinationCountries.find((country) => country.toLowerCase() === "nigeria") ?? destinationCountries[0] ?? "Nigeria";
   const countryZones = deliveryZones.filter(
     (z) => (z.country || "Nigeria").toLowerCase() === destinationCountry.toLowerCase(),
   );
@@ -477,6 +483,7 @@ export function LiveCheckout({
             if (busy) return;
             setFieldErrors({});
             const errors: Record<string, string> = {};
+            if (needsDestinationCountryChoice) errors["country"] = "Choose a delivery country first.";
             if (!selectedZone || zones.isError || zones.isPending) {
               const field = pickup ? "pickup" : "area";
               const message = zones.isPending
@@ -560,6 +567,8 @@ export function LiveCheckout({
                   if (event.target.checked) {
                     setFulfillment("delivery");
                     setZone("");
+                    if (hasInternationalDestinations)
+                      setContact((current) => ({ ...current, country: "", postal_code: "" }));
                   }
                   setFieldErrors({});
                   setError("");
@@ -693,12 +702,13 @@ export function LiveCheckout({
             )}
             {!pickup && (
               <>
-                {destinationCountries.some((country) => country.toLowerCase() !== "nigeria") && (
+                {hasInternationalDestinations && (
                   <label className="block text-sm font-semibold">
                     Delivery country
                     <select
                       aria-label="Delivery country"
                       className="commerce-input mt-2"
+                      required={internationalBuyer}
                       value={destinationCountry}
                       onChange={(event) => {
                         setContact((current) => ({
@@ -710,13 +720,18 @@ export function LiveCheckout({
                         setZone("");
                         setQuote(null);
                         setError("");
+                        clearFieldError("country");
                       }}
                     >
+                      {needsDestinationCountryChoice && <option value="">Select delivery country</option>}
                       {destinationCountries.map((country) => (
                         <option key={country} value={country}>{country}</option>
                       ))}
                     </select>
                   </label>
+                )}
+                {fieldErrors["country"] && (
+                  <p className="-mt-3 text-xs font-medium text-red-700">{fieldErrors["country"]}</p>
                 )}
                 {" "}
                 <label className="block text-sm font-semibold">
@@ -727,6 +742,7 @@ export function LiveCheckout({
                     aria-invalid={!!fieldErrors["state"]}
                     aria-describedby={fieldErrors["state"] ? "checkout-state-error" : undefined}
                     required
+                    disabled={needsDestinationCountryChoice}
                     value={state}
                     onChange={(e) => {
                       clearFieldError("state");
@@ -737,7 +753,11 @@ export function LiveCheckout({
                       setQuote(null);
                     }}
                   >
-                    <option value="">Select {destinationCountry.toLowerCase() === "nigeria" ? "state" : "region"}</option>
+                    <option value="">
+                      {needsDestinationCountryChoice
+                        ? "Select a country first"
+                        : `Select ${destinationCountry.toLowerCase() === "nigeria" ? "state" : "region"}`}
+                    </option>
                     {stateOptions.map((s) => (
                       <option key={s}>{s}</option>
                     ))}
