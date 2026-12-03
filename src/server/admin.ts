@@ -698,11 +698,14 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         "This page name is already in use. Choose another one.",
         409,
       );
-    assertMedia(
-      resource === "products"
-        ? (input as z.infer<typeof productSchema>).image
-        : (input as z.infer<typeof postSchema>).cover,
-    );
+    if (resource === "products") {
+      const productInput = input as z.infer<typeof productSchema>;
+      // Existing catalog photos may use external URLs. Allow them to remain
+      // unchanged during edits, but require uploaded media for replacements.
+      if (!old || productInput.image !== old.image) assertMedia(productInput.image);
+    } else {
+      assertMedia((input as z.infer<typeof postSchema>).cover);
+    }
     let values: Record<string, unknown> = { ...fields, updated_at: new Date().toISOString() };
     if (resource === "products") {
       const productInput = input as z.infer<typeof productSchema>;
