@@ -72,6 +72,7 @@ const healthServiceNavigation = [
   { title: "Laboratory request", slug: "laboratory-request" },
   { title: "Health checks", slug: "health-checks" },
   { title: "Vaccination", slug: "vaccination" },
+  { title: "Shop from abroad", href: "/buy-from-abroad" },
 ] as const;
 
 function HealthServicesDropdown({
@@ -91,14 +92,20 @@ function HealthServicesDropdown({
       </summary>
       <div className="health-services-menu">
         {healthServiceNavigation.map((service) => (
-          <Link
-            key={service.slug}
-            to="/services/$service"
-            params={{ service: service.slug }}
-            onClick={onNavigate}
-          >
-            {service.title}
-          </Link>
+          "slug" in service ? (
+            <Link
+              key={service.slug}
+              to="/services/$service"
+              params={{ service: service.slug }}
+              onClick={onNavigate}
+            >
+              {service.title}
+            </Link>
+          ) : (
+            <Link key={service.href} to={service.href} onClick={onNavigate}>
+              {service.title}
+            </Link>
+          )
         ))}
       </div>
     </details>

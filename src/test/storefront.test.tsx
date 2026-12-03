@@ -130,6 +130,20 @@ describe("retail storefront", () => {
     expect(screen.getByText("Sensodyne Daily Care")).toBeInTheDocument();
     expect(screen.queryByText("Omron M2 BP Monitor")).not.toBeInTheDocument();
   });
+  it("lists Shop from abroad under Health services", () => {
+    render(
+      <CommerceProvider>
+        <PharmacyStorefront design="flagship" />
+      </CommerceProvider>,
+    );
+    fireEvent.click(
+      document.querySelector(".health-services-dropdown:not(.health-services-dropdown-mobile) summary") as HTMLElement,
+    );
+    expect(screen.getByRole("link", { name: "Shop from abroad" })).toHaveAttribute(
+      "href",
+      "/buy-from-abroad",
+    );
+  });
   it("moves through the four homepage offers and links to their destinations", () => {
     render(
       <CommerceProvider>
