@@ -1,7 +1,14 @@
 import { validSocialUrl } from "@/lib/contact-links";
 import { randomBytes, randomInt } from "node:crypto";
 import { z } from "zod";
-import { checkoutSchema, postSchema, productSchema, roles, slugify, type StaffRole } from "@/lib/contracts";
+import {
+  checkoutSchema,
+  postSchema,
+  productSchema,
+  roles,
+  slugify,
+  type StaffRole,
+} from "@/lib/contracts";
 import { AppError, checkDb, requireDb } from "./errors";
 import { audit, requireStaff, rate, type Context, type Identity } from "./session";
 import { assertMedia } from "./uploads";
@@ -218,22 +225,61 @@ export async function adminList(
     .replace(/[%_\\,()]/g, "")
     .slice(0, 100);
   if (resource === "promotions") {
-    const result = requireAdminData(ctx, resource, await ctx.db.from("promotion_campaigns").select("*").order("created_at", { ascending: false }).range(page * 24, page * 24 + 24));
+    const result = requireAdminData(
+      ctx,
+      resource,
+      await ctx.db
+        .from("promotion_campaigns")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .range(page * 24, page * 24 + 24),
+    );
     return { rows: result.slice(0, 24), more: result.length > 24 };
   }
   if (resource === "loyalty") {
     const [program, customers] = await Promise.all([
       ctx.db.from("loyalty_program").select("*").eq("id", true).single(),
-      ctx.db.rpc("admin_customer_directory", { p_query: term, p_from: null, p_to: null, p_offset: 0 }),
+      ctx.db.rpc("admin_customer_directory", {
+        p_query: term,
+        p_from: null,
+        p_to: null,
+        p_offset: 0,
+      }),
     ]);
-    return { rows: [{ ...(requireAdminData(ctx, resource, program) as Record<string, unknown>), customers: requireAdminData(ctx, resource, customers).rows ?? [] }], more: false };
+    return {
+      rows: [
+        {
+          ...(requireAdminData(ctx, resource, program) as Record<string, unknown>),
+          customers: requireAdminData(ctx, resource, customers).rows ?? [],
+        },
+      ],
+      more: false,
+    };
   }
   if (resource === "doctors") {
-    const result = requireAdminData(ctx, resource, await ctx.db.from("service_doctors").select("id,name,phone,specialty,service_type,active,created_at,updated_at").order("name").range(page * 24, page * 24 + 24));
+    const result = requireAdminData(
+      ctx,
+      resource,
+      await ctx.db
+        .from("service_doctors")
+        .select("id,name,phone,specialty,service_type,active,created_at,updated_at")
+        .order("name")
+        .range(page * 24, page * 24 + 24),
+    );
     return { rows: result.slice(0, 24), more: result.length > 24 };
   }
   if (resource === "digital_resources") {
-    const result = requireAdminData(ctx, resource, await ctx.db.from(resource).select("id,title,slug,description,access_mode,price_kobo,file_path,active,created_at,updated_at").order("created_at", { ascending: false }).range(page * 24, page * 24 + 24));
+    const result = requireAdminData(
+      ctx,
+      resource,
+      await ctx.db
+        .from(resource)
+        .select(
+          "id,title,slug,description,access_mode,price_kobo,file_path,active,created_at,updated_at",
+        )
+        .order("created_at", { ascending: false })
+        .range(page * 24, page * 24 + 24),
+    );
     return { rows: result.slice(0, 24), more: result.length > 24 };
   }
   let range = { from: null as string | null, to: null as string | null };
@@ -348,7 +394,10 @@ export async function adminList(
           await ctx.db
             .from("category_subcategories")
             .select("category_id,id,name")
-            .in("category_id", rows.map((row) => String(row["id"])))
+            .in(
+              "category_id",
+              rows.map((row) => String(row["id"])),
+            )
             .order("name"),
         )
       : [];
@@ -571,7 +620,14 @@ export async function inviteStaff(ctx: Context, body: unknown) {
 }
 export async function adminRecord(ctx: Context, resource: string, id: string) {
   if (
-    !["products", "blog_posts", "categories", "shipping_zones", "store_reviews", "digital_resources"].includes(resource)
+    ![
+      "products",
+      "blog_posts",
+      "categories",
+      "shipping_zones",
+      "store_reviews",
+      "digital_resources",
+    ].includes(resource)
   )
     throw new AppError("NOT_FOUND", "This section couldn’t be found.", 404);
   await requireStaff(ctx, permissions[resource]!);
@@ -586,42 +642,183 @@ export async function adminWrite(ctx: Context, resource: string, body: unknown) 
     resource === "blog_posts" ? ["owner", "admin", "editor"] : allowed,
   );
   if (resource === "digital_resources") {
-    const input = z.object({ id: z.string().uuid().optional(), title: z.string().trim().min(2).max(120), description: z.string().trim().max(500).default(""), access_mode: z.enum(["free", "paid"]), price_kobo: z.number().int().min(0).max(100000000), file_path: z.string().min(5).max(300), active: z.boolean().default(false) }).parse(body);
-    if ((input.access_mode === "free" && input.price_kobo !== 0) || (input.access_mode === "paid" && input.price_kobo < 100)) throw new AppError("RESOURCE_PRICE_INVALID", "Set a price for paid resources or choose free.");
-    const old = input.id ? requireDb(await ctx.db.from(resource).select("id,file_path").eq("id", input.id).single()) : null;
-    if (!input.file_path.startsWith(`${actor.id}/`) && input.file_path !== old?.file_path) throw new AppError("RESOURCE_FILE_INVALID", "Upload the PDF again before saving.");
-    const values = { title: input.title, slug: slugify(input.title), description: input.description, access_mode: input.access_mode, price_kobo: input.price_kobo, file_path: input.file_path, active: input.active, updated_at: new Date().toISOString() };
-    const saved = requireDb(await (input.id ? ctx.db.from(resource).update(values).eq("id", input.id) : ctx.db.from(resource).insert({ ...values, created_by: actor.id })).select("id,file_path").single());
-    if (old && old.file_path !== saved.file_path) await ctx.db.storage.from("digital-resources").remove([old.file_path]);
-    await audit(ctx, actor.id, input.id ? "digital_resource_updated" : "digital_resource_created", resource, saved.id);
+    const input = z
+      .object({
+        id: z.string().uuid().optional(),
+        title: z.string().trim().min(2).max(120),
+        description: z.string().trim().max(500).default(""),
+        access_mode: z.enum(["free", "paid"]),
+        price_kobo: z.number().int().min(0).max(100000000),
+        file_path: z.string().min(5).max(300),
+        active: z.boolean().default(false),
+      })
+      .parse(body);
+    if (
+      (input.access_mode === "free" && input.price_kobo !== 0) ||
+      (input.access_mode === "paid" && input.price_kobo < 100)
+    )
+      throw new AppError(
+        "RESOURCE_PRICE_INVALID",
+        "Set a price for paid resources or choose free.",
+      );
+    const old = input.id
+      ? requireDb(await ctx.db.from(resource).select("id,file_path").eq("id", input.id).single())
+      : null;
+    if (!input.file_path.startsWith(`${actor.id}/`) && input.file_path !== old?.file_path)
+      throw new AppError("RESOURCE_FILE_INVALID", "Upload the PDF again before saving.");
+    const values = {
+      title: input.title,
+      slug: slugify(input.title),
+      description: input.description,
+      access_mode: input.access_mode,
+      price_kobo: input.price_kobo,
+      file_path: input.file_path,
+      active: input.active,
+      updated_at: new Date().toISOString(),
+    };
+    const saved = requireDb(
+      await (
+        input.id
+          ? ctx.db.from(resource).update(values).eq("id", input.id)
+          : ctx.db.from(resource).insert({ ...values, created_by: actor.id })
+      )
+        .select("id,file_path")
+        .single(),
+    );
+    if (old && old.file_path !== saved.file_path)
+      await ctx.db.storage.from("digital-resources").remove([old.file_path]);
+    await audit(
+      ctx,
+      actor.id,
+      input.id ? "digital_resource_updated" : "digital_resource_created",
+      resource,
+      saved.id,
+    );
     invalidatePublic();
     return { saved: true, id: saved.id };
   }
   if (resource === "promotions") {
-    const input = z.object({ id: z.string().uuid().optional(), code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/), description: z.string().max(200).default(""), discount_type: z.enum(["percent", "fixed"]), discount_value: z.number().int().positive(), minimum_subtotal: z.number().int().nonnegative().default(0), maximum_discount: z.number().int().positive().nullable().default(null), usage_limit: z.number().int().positive().nullable().default(null), starts_at: z.string().datetime(), ends_at: z.string().datetime().nullable().default(null), active: z.boolean().default(false) }).parse(body);
-    if (input.discount_type === "percent" && input.discount_value > 10000) throw new AppError("PROMO_INVALID", "Percentage discounts must be 100% or less.");
+    const input = z
+      .object({
+        id: z.string().uuid().optional(),
+        code: z
+          .string()
+          .trim()
+          .toUpperCase()
+          .regex(/^[A-Z0-9_-]{3,32}$/),
+        description: z.string().max(200).default(""),
+        discount_type: z.enum(["percent", "fixed"]),
+        discount_value: z.number().int().positive(),
+        minimum_subtotal: z.number().int().nonnegative().default(0),
+        maximum_discount: z.number().int().positive().nullable().default(null),
+        usage_limit: z.number().int().positive().nullable().default(null),
+        starts_at: z.string().datetime(),
+        ends_at: z.string().datetime().nullable().default(null),
+        active: z.boolean().default(false),
+      })
+      .parse(body);
+    if (input.discount_type === "percent" && input.discount_value > 10000)
+      throw new AppError("PROMO_INVALID", "Percentage discounts must be 100% or less.");
     const { id, ...fields } = input;
-    const saved = requireDb(await (id ? ctx.db.from("promotion_campaigns").update(fields).eq("id", id) : ctx.db.from("promotion_campaigns").insert({ ...fields, created_by: actor.id })).select("id").single());
+    const saved = requireDb(
+      await (
+        id
+          ? ctx.db.from("promotion_campaigns").update(fields).eq("id", id)
+          : ctx.db.from("promotion_campaigns").insert({ ...fields, created_by: actor.id })
+      )
+        .select("id")
+        .single(),
+    );
     await audit(ctx, actor.id, "promotion_saved", "promotion_campaigns", saved.id);
     return { saved: true, id: saved.id };
   }
   if (resource === "doctors") {
-    const input = z.object({ id: z.string().uuid().optional(), name: z.string().trim().min(2).max(120), phone: z.string().trim().min(7).max(40), specialty: z.string().trim().min(2).max(120).default("Doctor"), service_type: z.enum(["doctor", "pharmacist"]).default("doctor"), active: z.boolean().default(true) }).parse(body);
+    const input = z
+      .object({
+        id: z.string().uuid().optional(),
+        name: z.string().trim().min(2).max(120),
+        phone: z.string().trim().min(7).max(40),
+        specialty: z.string().trim().min(2).max(120).default("Doctor"),
+        service_type: z.enum(["doctor", "pharmacist"]).default("doctor"),
+        active: z.boolean().default(true),
+      })
+      .parse(body);
     const values = { ...input, updated_at: new Date().toISOString() };
-    const saved = requireDb(await (input.id ? ctx.db.from("service_doctors").update(values).eq("id", input.id) : ctx.db.from("service_doctors").insert(values)).select("id").single());
-    await audit(ctx, actor.id, input.id ? "service_doctor_updated" : "service_doctor_created", "service_doctors", saved.id);
+    const saved = requireDb(
+      await (
+        input.id
+          ? ctx.db.from("service_doctors").update(values).eq("id", input.id)
+          : ctx.db.from("service_doctors").insert(values)
+      )
+        .select("id")
+        .single(),
+    );
+    await audit(
+      ctx,
+      actor.id,
+      input.id ? "service_doctor_updated" : "service_doctor_created",
+      "service_doctors",
+      saved.id,
+    );
     return { saved: true, id: saved.id };
   }
   if (resource === "loyalty") {
-    const input = z.object({ action: z.enum(["settings", "adjust"]), enabled: z.boolean().optional(), earn_spend_kobo: z.number().int().nonnegative().optional(), earn_points: z.number().int().nonnegative().optional(), redeem_points: z.number().int().nonnegative().optional(), redeem_value_kobo: z.number().int().nonnegative().optional(), max_redeem_percent: z.number().int().min(0).max(100).optional(), expiry_days: z.number().int().min(1).max(3650).nullable().optional(), customer_id: z.string().uuid().optional(), points: z.number().int().min(-1000000).max(1000000).optional(), reason: z.string().trim().max(250).optional(), request_id: z.string().uuid().optional() }).parse(body);
+    const input = z
+      .object({
+        action: z.enum(["settings", "adjust"]),
+        enabled: z.boolean().optional(),
+        earn_spend_kobo: z.number().int().nonnegative().optional(),
+        earn_points: z.number().int().nonnegative().optional(),
+        redeem_points: z.number().int().nonnegative().optional(),
+        redeem_value_kobo: z.number().int().nonnegative().optional(),
+        max_redeem_percent: z.number().int().min(0).max(100).optional(),
+        expiry_days: z.number().int().min(1).max(3650).nullable().optional(),
+        customer_id: z.string().uuid().optional(),
+        points: z.number().int().min(-1000000).max(1000000).optional(),
+        reason: z.string().trim().max(250).optional(),
+        request_id: z.string().uuid().optional(),
+      })
+      .parse(body);
     if (input.action === "settings") {
-      const settings = z.object({ enabled: z.boolean(), earn_spend_kobo: z.number().int().nonnegative(), earn_points: z.number().int().nonnegative(), redeem_points: z.number().int().nonnegative(), redeem_value_kobo: z.number().int().nonnegative(), max_redeem_percent: z.number().int().min(0).max(100), expiry_days: z.number().int().min(1).max(3650).nullable() }).parse(input);
-      checkDb(await ctx.db.from("loyalty_program").upsert({ id: true, ...settings, updated_at: new Date().toISOString() }));
+      const settings = z
+        .object({
+          enabled: z.boolean(),
+          earn_spend_kobo: z.number().int().nonnegative(),
+          earn_points: z.number().int().nonnegative(),
+          redeem_points: z.number().int().nonnegative(),
+          redeem_value_kobo: z.number().int().nonnegative(),
+          max_redeem_percent: z.number().int().min(0).max(100),
+          expiry_days: z.number().int().min(1).max(3650).nullable(),
+        })
+        .parse(input);
+      checkDb(
+        await ctx.db
+          .from("loyalty_program")
+          .upsert({ id: true, ...settings, updated_at: new Date().toISOString() }),
+      );
     } else {
-      if (!input.customer_id || !input.points || !input.reason || !input.request_id) throw new AppError("LOYALTY_ADJUSTMENT_INVALID", "Enter a customer, a non-zero points amount, and a reason.");
-      checkDb(await ctx.db.rpc("admin_adjust_loyalty", { p_actor: actor.id, p_customer: input.customer_id, p_points: input.points, p_reason: input.reason, p_request: input.request_id }));
+      if (!input.customer_id || !input.points || !input.reason || !input.request_id)
+        throw new AppError(
+          "LOYALTY_ADJUSTMENT_INVALID",
+          "Enter a customer, a non-zero points amount, and a reason.",
+        );
+      checkDb(
+        await ctx.db.rpc("admin_adjust_loyalty", {
+          p_actor: actor.id,
+          p_customer: input.customer_id,
+          p_points: input.points,
+          p_reason: input.reason,
+          p_request: input.request_id,
+        }),
+      );
     }
-    await audit(ctx, actor.id, input.action === "settings" ? "loyalty_settings_updated" : "loyalty_adjusted", "loyalty_program", input.customer_id ?? "program");
+    await audit(
+      ctx,
+      actor.id,
+      input.action === "settings" ? "loyalty_settings_updated" : "loyalty_adjusted",
+      "loyalty_program",
+      input.customer_id ?? "program",
+    );
     return { saved: true };
   }
   return writeAdminRecord(ctx, resource, body, actor);
@@ -722,7 +919,10 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
           await db.from("categories").select("name").eq("id", subcategory.category_id).single(),
         );
         if (parent.name !== input.category)
-          throw new AppError("SUBCATEGORY_CATEGORY_MISMATCH", "Choose a subcategory in this category.");
+          throw new AppError(
+            "SUBCATEGORY_CATEGORY_MISMATCH",
+            "Choose a subcategory in this category.",
+          );
       }
     }
     if (resource === "blog_posts") {
@@ -839,9 +1039,13 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
       .object({
         id: z.string().uuid().optional(),
         fulfillment_method: z.enum(["delivery", "pickup"]).default("delivery"),
-        country: z.string().trim().min(2).max(100).default("Nigeria").transform((country) =>
-          country.toLowerCase() === "nigeria" ? "Nigeria" : country,
-        ),
+        country: z
+          .string()
+          .trim()
+          .min(2)
+          .max(100)
+          .default("Nigeria")
+          .transform((country) => (country.toLowerCase() === "nigeria" ? "Nigeria" : country)),
         state: z.string().trim().min(2).max(80),
         lga: z.string().trim().min(2).max(80),
         area: z.string().trim().max(100),
@@ -973,7 +1177,9 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
 export async function adminAction(ctx: Context, action: string, body: unknown) {
   if (action === "move-product-order") {
     const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
-    const input = z.object({ id: z.string().uuid(), direction: z.enum(["up", "down"]) }).parse(body);
+    const input = z
+      .object({ id: z.string().uuid(), direction: z.enum(["up", "down"]) })
+      .parse(body);
     await rate(ctx, "product-order", 60, 60, actor.id);
     const moved = requireDb(
       await ctx.db.rpc("move_product_order", {
@@ -987,9 +1193,11 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
   }
   if (action === "reorder-categories") {
     const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
-    const ids = z.array(z.string().uuid()).min(1).max(1000).parse(
-      (body as { ids?: unknown } | null)?.ids,
-    );
+    const ids = z
+      .array(z.string().uuid())
+      .min(1)
+      .max(1000)
+      .parse((body as { ids?: unknown } | null)?.ids);
     await rate(ctx, "category-write", 30, 60, actor.id);
     checkDb(await ctx.db.rpc("reorder_categories", { p_ids: ids, p_actor: actor.id }));
     invalidatePublic();
@@ -997,7 +1205,10 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
   }
   if (action === "delete-category") {
     const actor = await requireStaff(ctx, ["owner", "admin"]);
-    const id = z.string().uuid().parse((body as { id?: unknown } | null)?.id);
+    const id = z
+      .string()
+      .uuid()
+      .parse((body as { id?: unknown } | null)?.id);
     await rate(ctx, "category-write", 30, 60, actor.id);
     checkDb(await ctx.db.rpc("delete_category", { p_id: id, p_actor: actor.id }));
     invalidatePublic();
@@ -1237,6 +1448,18 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
       }),
     );
     await audit(ctx, actor.id, "adjust", "inventory", input.id);
+  } else if (action === "archive-product") {
+    const actor = await requireStaff(ctx, ["owner", "admin"]);
+    const archived = requireDb(
+      await db
+        .from("products")
+        .update({ active: false, updated_at: new Date().toISOString() })
+        .eq("id", input.id)
+        .select("id")
+        .maybeSingle(),
+    );
+    if (!archived) throw new AppError("NOT_FOUND", "This product is no longer available.", 404);
+    await audit(ctx, actor.id, "archive", "product", input.id);
   } else if (action === "delete-draft") {
     const actor = await requireStaff(ctx, ["owner", "admin"]);
     const product = requireDb(

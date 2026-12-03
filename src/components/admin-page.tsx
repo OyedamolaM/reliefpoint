@@ -329,7 +329,16 @@ export function AdminPage({
   const enabled = !!user && hasMfaAccess(user) && accessible.some((s) => s.key === active);
   const activeDateFilter = dateFilteredSections.includes(active) ? listFilter : "period=all";
   const data = useQuery({
-    queryKey: ["private", "admin", active, page, query, user?.id, activeDateFilter, productCategory],
+    queryKey: [
+      "private",
+      "admin",
+      active,
+      page,
+      query,
+      user?.id,
+      activeDateFilter,
+      productCategory,
+    ],
     queryFn: () =>
       api<{ rows: any[]; more: boolean }>(
         `admin/${active === "pending_orders" ? "orders" : active}?page=${page}&q=${encodeURIComponent(query)}${active === "products" && productCategory ? `&category=${encodeURIComponent(productCategory)}` : ""}${active === "pending_orders" ? "&view=pending" : ""}${activeDateFilter === "period=all" ? "" : `&${activeDateFilter}`}`,
@@ -385,10 +394,7 @@ export function AdminPage({
     try {
       await send("admin/actions/reorder-categories", { ids: reordered.map((row) => row.id) });
       toast.success("Category order saved.");
-      await Promise.all([
-        data.refetch(),
-        queryClient.invalidateQueries({ queryKey: ["public"] }),
-      ]);
+      await Promise.all([data.refetch(), queryClient.invalidateQueries({ queryKey: ["public"] })]);
     } catch (error) {
       notifyError(error);
       await data.refetch();
@@ -703,12 +709,16 @@ export function AdminPage({
                 )}
                 {active === "categories" && !query && page === 0 && !data.data?.more && (
                   <p className="mb-4 text-sm text-slate-600">
-                    Drag categories to change their order in Shop by category. Use arrows on touch screens.
+                    Drag categories to change their order in Shop by category. Use arrows on touch
+                    screens.
                   </p>
                 )}
                 {active === "products" && (
                   <div className="mb-4 flex flex-wrap items-center gap-3">
-                    <label htmlFor="product-order-category" className="text-sm font-semibold text-slate-700">
+                    <label
+                      htmlFor="product-order-category"
+                      className="text-sm font-semibold text-slate-700"
+                    >
                       Arrange products in
                     </label>
                     <select
@@ -722,7 +732,9 @@ export function AdminPage({
                     >
                       <option value="">Select a category</option>
                       {(productCategories.data?.rows ?? []).map((category: any) => (
-                        <option key={category.id} value={category.name}>{category.name}</option>
+                        <option key={category.id} value={category.name}>
+                          {category.name}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -754,12 +766,20 @@ export function AdminPage({
                     {data.data?.rows.map((row, index) => (
                       <article
                         key={row.id ?? `${row.user_id}-${row.role}-${index}`}
-                        onDragOver={active === "categories" && !query && page === 0 ? (event) => event.preventDefault() : undefined}
-                        onDrop={active === "categories" && !query && page === 0 && draggedCategoryId ? (event) => {
-                          event.preventDefault();
-                          void moveCategory(draggedCategoryId, index);
-                          setDraggedCategoryId(null);
-                        } : undefined}
+                        onDragOver={
+                          active === "categories" && !query && page === 0
+                            ? (event) => event.preventDefault()
+                            : undefined
+                        }
+                        onDrop={
+                          active === "categories" && !query && page === 0 && draggedCategoryId
+                            ? (event) => {
+                                event.preventDefault();
+                                void moveCategory(draggedCategoryId, index);
+                                setDraggedCategoryId(null);
+                              }
+                            : undefined
+                        }
                         className={`rounded-2xl border bg-white p-5 shadow-sm transition hover:border-slate-300 hover:shadow-md ${active === "prescriptions" ? "border-slate-200" : "border-slate-100"}`}
                       >
                         <div className="flex flex-wrap justify-between gap-3">
@@ -786,7 +806,9 @@ export function AdminPage({
                                     row.action ??
                                     row.role ??
                                     (active === "shipping_zones"
-                                      ? [row.country || "Nigeria", row.state, row.lga, row.area].filter(Boolean).join(" · ")
+                                      ? [row.country || "Nigeria", row.state, row.lga, row.area]
+                                          .filter(Boolean)
+                                          .join(" · ")
                                       : active === "prescriptions"
                                         ? "Prescription"
                                         : active === "refunds"
@@ -796,7 +818,10 @@ export function AdminPage({
                           </div>
                           <div className="flex gap-3 text-sm">
                             {active === "products" && productCategory && !query && (
-                              <div className="flex items-center gap-1" aria-label={`Reorder ${row.name}`}>
+                              <div
+                                className="flex items-center gap-1"
+                                aria-label={`Reorder ${row.name}`}
+                              >
                                 <button
                                   type="button"
                                   aria-label={`Move ${row.name} up`}
@@ -804,7 +829,9 @@ export function AdminPage({
                                   disabled={savingProductOrder}
                                   onClick={() => void moveProductOrder(row.id, "up")}
                                   className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"
-                                ><ArrowUp size={16} aria-hidden="true" /></button>
+                                >
+                                  <ArrowUp size={16} aria-hidden="true" />
+                                </button>
                                 <button
                                   type="button"
                                   aria-label={`Move ${row.name} down`}
@@ -812,13 +839,18 @@ export function AdminPage({
                                   disabled={savingProductOrder}
                                   onClick={() => void moveProductOrder(row.id, "down")}
                                   className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"
-                                ><ArrowDown size={16} aria-hidden="true" /></button>
+                                >
+                                  <ArrowDown size={16} aria-hidden="true" />
+                                </button>
                               </div>
                             )}
                             {active === "categories" && (
                               <>
                                 {!query && page === 0 && !data.data?.more && (
-                                  <div className="flex items-center gap-1" aria-label={`Reorder ${row.name}`}>
+                                  <div
+                                    className="flex items-center gap-1"
+                                    aria-label={`Reorder ${row.name}`}
+                                  >
                                     <button
                                       type="button"
                                       draggable={!savingCategoryOrder}
@@ -828,9 +860,30 @@ export function AdminPage({
                                       onDragEnd={() => setDraggedCategoryId(null)}
                                       className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-50"
                                       disabled={savingCategoryOrder}
-                                    ><GripVertical size={17} aria-hidden="true" /></button>
-                                    <button type="button" aria-label={`Move ${row.name} up`} disabled={index === 0 || savingCategoryOrder} onClick={() => void moveCategory(row.id, index - 1)} className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"><ArrowUp size={16} aria-hidden="true" /></button>
-                                    <button type="button" aria-label={`Move ${row.name} down`} disabled={index === (data.data?.rows.length ?? 0) - 1 || savingCategoryOrder} onClick={() => void moveCategory(row.id, index + 1)} className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"><ArrowDown size={16} aria-hidden="true" /></button>
+                                    >
+                                      <GripVertical size={17} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Move ${row.name} up`}
+                                      disabled={index === 0 || savingCategoryOrder}
+                                      onClick={() => void moveCategory(row.id, index - 1)}
+                                      className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"
+                                    >
+                                      <ArrowUp size={16} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Move ${row.name} down`}
+                                      disabled={
+                                        index === (data.data?.rows.length ?? 0) - 1 ||
+                                        savingCategoryOrder
+                                      }
+                                      onClick={() => void moveCategory(row.id, index + 1)}
+                                      className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-brand disabled:opacity-40"
+                                    >
+                                      <ArrowDown size={16} aria-hidden="true" />
+                                    </button>
                                   </div>
                                 )}
                                 <button
@@ -864,6 +917,16 @@ export function AdminPage({
                                   }
                                 >
                                   Edit
+                                </button>
+                              )}
+                            {active === "products" &&
+                              user.roles.some((role) => ["owner", "admin"].includes(role)) && (
+                                <button
+                                  type="button"
+                                  className="inline-flex min-h-10 items-center rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+                                  onClick={() => setDeleteDraft(row)}
+                                >
+                                  Delete
                                 </button>
                               )}
                             {row.order_id && (
@@ -1060,16 +1123,6 @@ export function AdminPage({
                             Add stock
                           </button>
                         )}
-                        {active === "products" &&
-                          !row.active &&
-                          user.roles.some((r) => ["owner", "admin"].includes(r)) && (
-                            <button
-                              className="mt-3 text-sm underline"
-                              onClick={() => setDeleteDraft(row)}
-                            >
-                              Delete unused draft
-                            </button>
-                          )}
                         {active === "prescriptions" && (
                           <div className="mt-4 flex flex-wrap gap-2">
                             <button
@@ -1185,23 +1238,39 @@ export function AdminPage({
                 <WorkspaceModal
                   open={!!deleteDraft}
                   onClose={() => setDeleteDraft(null)}
-                  title="Delete unused draft?"
-                  description="Products with stock or purchase history will stay archived."
+                  title={
+                    deleteDraft?.active
+                      ? `Archive ${deleteDraft?.name ?? "product"}?`
+                      : `Delete ${deleteDraft?.name ?? "product"}?`
+                  }
+                  description={
+                    deleteDraft?.active
+                      ? "This product is visible in the store. Archive it first; deletion is permanent, and products with stock or order history cannot be deleted."
+                      : "Permanently removes this archived product. This cannot be undone, and products with stock or order history cannot be deleted."
+                  }
+                  size="compact"
                 >
                   <button
-                    className="action-button"
+                    className={
+                      deleteDraft?.active
+                        ? "action-button"
+                        : "inline-flex min-h-11 items-center justify-center rounded-lg bg-red-700 px-5 py-2.5 font-bold text-white hover:bg-red-800"
+                    }
                     onClick={async () => {
                       try {
-                        await send("admin/actions/delete-draft", { id: deleteDraft.id });
+                        const actionName = deleteDraft.active ? "archive-product" : "delete-draft";
+                        await send(`admin/actions/${actionName}`, { id: deleteDraft.id });
                         setDeleteDraft(null);
                         refresh();
-                        toast.success("Draft deleted.");
+                        toast.success(
+                          deleteDraft.active ? "Product archived." : "Product deleted.",
+                        );
                       } catch (error) {
                         notifyError(error);
                       }
                     }}
                   >
-                    Delete draft
+                    {deleteDraft?.active ? "Archive product" : "Delete permanently"}
                   </button>
                 </WorkspaceModal>
                 <WorkspaceModal
@@ -1514,7 +1583,11 @@ function AdminEditor({
     staleTime: 0,
     retry: false,
     queryFn: async () => {
-      const categoryOptions: { id: string; name: string; subcategories: { id: string; name: string }[] }[] = [];
+      const categoryOptions: {
+        id: string;
+        name: string;
+        subcategories: { id: string; name: string }[];
+      }[] = [];
       let page = 0;
       let more: boolean;
       do {
@@ -1540,7 +1613,10 @@ function AdminEditor({
       const created = await send<{ id: string }>("admin/categories", { name });
       queryClient.setQueryData<NonNullable<typeof categories.data>>(
         ["private", "product-category-options"],
-        (current = []) => [...current, { id: created.id, name, subcategories: [] }].sort((a, b) => a.name.localeCompare(b.name)),
+        (current = []) =>
+          [...current, { id: created.id, name, subcategories: [] }].sort((a, b) =>
+            a.name.localeCompare(b.name),
+          ),
       );
       setSelectedCategory(name);
       setNewCategory("");
@@ -1684,7 +1760,8 @@ function AdminEditor({
                     </option>
                     {[
                       ...(categories.data ?? []),
-                      ...(selectedCategory && !categories.data?.some((item) => item.name === selectedCategory)
+                      ...(selectedCategory &&
+                      !categories.data?.some((item) => item.name === selectedCategory)
                         ? [{ id: "", name: selectedCategory, subcategories: [] }]
                         : []),
                     ].map((item) => (
@@ -1715,10 +1792,14 @@ function AdminEditor({
                     onChange={(event) => setSelectedSubcategory(event.target.value)}
                   >
                     <option value="">None</option>
-                    {(categories.data?.find((item) => item.name === selectedCategory)?.subcategories ?? [])
-                      .map((item) => (
-                        <option key={item.id} value={item.id}>{item.name}</option>
-                      ))}
+                    {(
+                      categories.data?.find((item) => item.name === selectedCategory)
+                        ?.subcategories ?? []
+                    ).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
                   </select>
                 </label>
               </div>
@@ -1958,11 +2039,24 @@ function AdminEditor({
             </label>
             {fulfillmentMethod === "delivery" && (
               <>
-                <Field label="Country" name="country" defaultValue={row.country ?? "Nigeria"} required maxLength={100} />
-                <Field label="State / province / region" name="state" defaultValue={row.state ?? ""} required maxLength={80} />
+                <Field
+                  label="Country"
+                  name="country"
+                  defaultValue={row.country ?? "Nigeria"}
+                  required
+                  maxLength={100}
+                />
+                <Field
+                  label="State / province / region"
+                  name="state"
+                  defaultValue={row.state ?? ""}
+                  required
+                  maxLength={80}
+                />
                 <Field label="LGA / city" name="lga" defaultValue={row.lga ?? ""} required />
                 <p className="text-xs leading-5 text-slate-500 md:col-span-2">
-                  Checkout offers only active destinations here. Add the confirmed delivery fee and estimate before enabling a country.
+                  Checkout offers only active destinations here. Add the confirmed delivery fee and
+                  estimate before enabling a country.
                 </p>
               </>
             )}
@@ -2232,15 +2326,29 @@ function AdminDigitalResources({ rows, onSaved }: { rows: any[]; onSaved: () => 
   const [busy, setBusy] = useState(false);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft?.file_path) { toast.error("Upload a PDF before saving."); return; }
+    if (!draft?.file_path) {
+      toast.error("Upload a PDF before saving.");
+      return;
+    }
     setBusy(true);
     try {
-      await send("admin/digital_resources", { id: draft.id, title: draft.title, description: draft.description, access_mode: draft.access_mode, price_kobo: draft.access_mode === "paid" ? Math.round(Number(draft.price) * 100) : 0, file_path: draft.file_path, active: draft.active });
+      await send("admin/digital_resources", {
+        id: draft.id,
+        title: draft.title,
+        description: draft.description,
+        access_mode: draft.access_mode,
+        price_kobo: draft.access_mode === "paid" ? Math.round(Number(draft.price) * 100) : 0,
+        file_path: draft.file_path,
+        active: draft.active,
+      });
       toast.success("Ebook saved.");
       setDraft(null);
       onSaved();
-    } catch (error) { notifyError(error); }
-    finally { setBusy(false); }
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setBusy(false);
+    }
   }
   async function chooseFile(file?: File) {
     if (!file || !draft) return;
@@ -2248,24 +2356,159 @@ function AdminDigitalResources({ rows, onSaved }: { rows: any[]; onSaved: () => 
     try {
       const uploaded = await uploadFile<{ path: string }>("ebook", file);
       setDraft((current: any) => ({ ...current, file_path: uploaded.path, filename: file.name }));
-    } catch (error) { notifyError(error); }
-    finally { setBusy(false); }
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setBusy(false);
+    }
   }
-  return <section className="space-y-4">
-    <div className="flex justify-end"><button className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white" onClick={() => setDraft({ title: "", description: "", access_mode: "free", price: "", file_path: "", active: false })}><Plus size={16} />Add ebook</button></div>
-    {rows.length ? <div className="grid gap-3 md:grid-cols-2">{rows.map((row) => <article key={row.id} className="rounded-xl border bg-white p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-bold">{row.title}</h3><p className="mt-1 text-sm text-slate-600">{row.access_mode === "paid" ? formatNaira(Number(row.price_kobo) / 100) : "Free"}</p></div><span className={`rounded-full px-2 py-1 text-xs font-semibold ${row.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{row.active ? "Published" : "Hidden"}</span></div>{row.description && <p className="mt-2 text-sm text-slate-600">{row.description}</p>}<button className="mt-4 rounded-lg border px-3 py-2 text-sm font-semibold text-brand" onClick={() => setDraft({ ...row, price: (Number(row.price_kobo) / 100).toString(), filename: "Current PDF" })}>Edit</button></article>)}</div> : <EmptyWorkspace title="No ebooks yet" description="Upload a PDF to add your first resource." />}
-    <WorkspaceModal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? "Edit ebook" : "Add ebook"} size="medium">
-      {draft && <form className="mt-5 space-y-4" onSubmit={(event) => void save(event)}>
-        <label className="block text-sm font-semibold">Title<input className="commerce-input mt-1" required minLength={2} maxLength={120} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label>
-        <label className="block text-sm font-semibold">Description<textarea className="commerce-input mt-1" rows={3} maxLength={500} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
-        <label className="block text-sm font-semibold">PDF<input className="commerce-input mt-1" type="file" accept="application/pdf,.pdf" required={!draft.file_path} onChange={(event) => void chooseFile(event.target.files?.[0])} />{draft.filename && <span className="mt-1 block text-xs text-slate-500">{draft.filename}</span>}</label>
-        <label className="block text-sm font-semibold">Access<select className="commerce-input mt-1" value={draft.access_mode} onChange={(event) => setDraft({ ...draft, access_mode: event.target.value })}><option value="free">Free</option><option value="paid">Paid</option></select></label>
-        {draft.access_mode === "paid" && <label className="block text-sm font-semibold">Price (NGN)<input className="commerce-input mt-1" type="number" min="1" step="0.01" required value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} /></label>}
-        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.target.checked })} />Publish in resources</label>
-        <button disabled={busy} className="min-h-11 w-full rounded-lg bg-brand px-4 py-2 font-bold text-white disabled:opacity-60">{busy ? "Saving…" : "Save ebook"}</button>
-      </form>}
-    </WorkspaceModal>
-  </section>;
+  return (
+    <section className="space-y-4">
+      <div className="flex justify-end">
+        <button
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white"
+          onClick={() =>
+            setDraft({
+              title: "",
+              description: "",
+              access_mode: "free",
+              price: "",
+              file_path: "",
+              active: false,
+            })
+          }
+        >
+          <Plus size={16} />
+          Add ebook
+        </button>
+      </div>
+      {rows.length ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {rows.map((row) => (
+            <article key={row.id} className="rounded-xl border bg-white p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-bold">{row.title}</h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {row.access_mode === "paid"
+                      ? formatNaira(Number(row.price_kobo) / 100)
+                      : "Free"}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-2 py-1 text-xs font-semibold ${row.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}
+                >
+                  {row.active ? "Published" : "Hidden"}
+                </span>
+              </div>
+              {row.description && <p className="mt-2 text-sm text-slate-600">{row.description}</p>}
+              <button
+                className="mt-4 rounded-lg border px-3 py-2 text-sm font-semibold text-brand"
+                onClick={() =>
+                  setDraft({
+                    ...row,
+                    price: (Number(row.price_kobo) / 100).toString(),
+                    filename: "Current PDF",
+                  })
+                }
+              >
+                Edit
+              </button>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <EmptyWorkspace
+          title="No ebooks yet"
+          description="Upload a PDF to add your first resource."
+        />
+      )}
+      <WorkspaceModal
+        open={!!draft}
+        onClose={() => setDraft(null)}
+        title={draft?.id ? "Edit ebook" : "Add ebook"}
+        size="medium"
+      >
+        {draft && (
+          <form className="mt-5 space-y-4" onSubmit={(event) => void save(event)}>
+            <label className="block text-sm font-semibold">
+              Title
+              <input
+                className="commerce-input mt-1"
+                required
+                minLength={2}
+                maxLength={120}
+                value={draft.title}
+                onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Description
+              <textarea
+                className="commerce-input mt-1"
+                rows={3}
+                maxLength={500}
+                value={draft.description}
+                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              PDF
+              <input
+                className="commerce-input mt-1"
+                type="file"
+                accept="application/pdf,.pdf"
+                required={!draft.file_path}
+                onChange={(event) => void chooseFile(event.target.files?.[0])}
+              />
+              {draft.filename && (
+                <span className="mt-1 block text-xs text-slate-500">{draft.filename}</span>
+              )}
+            </label>
+            <label className="block text-sm font-semibold">
+              Access
+              <select
+                className="commerce-input mt-1"
+                value={draft.access_mode}
+                onChange={(event) => setDraft({ ...draft, access_mode: event.target.value })}
+              >
+                <option value="free">Free</option>
+                <option value="paid">Paid</option>
+              </select>
+            </label>
+            {draft.access_mode === "paid" && (
+              <label className="block text-sm font-semibold">
+                Price (NGN)
+                <input
+                  className="commerce-input mt-1"
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  required
+                  value={draft.price}
+                  onChange={(event) => setDraft({ ...draft, price: event.target.value })}
+                />
+              </label>
+            )}
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={draft.active}
+                onChange={(event) => setDraft({ ...draft, active: event.target.checked })}
+              />
+              Publish in resources
+            </label>
+            <button
+              disabled={busy}
+              className="min-h-11 w-full rounded-lg bg-brand px-4 py-2 font-bold text-white disabled:opacity-60"
+            >
+              {busy ? "Saving…" : "Save ebook"}
+            </button>
+          </form>
+        )}
+      </WorkspaceModal>
+    </section>
+  );
 }
 
 function AdminDoctors({ rows, onSaved }: { rows: any[]; onSaved: () => void }) {
@@ -2296,19 +2539,130 @@ function AdminDoctors({ rows, onSaved }: { rows: any[]; onSaved: () => void }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">Manage the doctors customers can select when they request an appointment.</p>
-        <button className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white" onClick={() => setDraft({ name: "", phone: "", specialty: "Doctor", service_type: "doctor", active: true })}><Plus size={16} />Add care team member</button>
+        <p className="text-sm text-slate-600">
+          Manage the doctors customers can select when they request an appointment.
+        </p>
+        <button
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white"
+          onClick={() =>
+            setDraft({
+              name: "",
+              phone: "",
+              specialty: "Doctor",
+              service_type: "doctor",
+              active: true,
+            })
+          }
+        >
+          <Plus size={16} />
+          Add care team member
+        </button>
       </div>
-      {rows.length ? <div className="grid gap-3 md:grid-cols-2">{rows.map((row) => <article key={row.id} className="rounded-xl border bg-white p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-bold">{row.name}</h3><p className="mt-1 text-sm text-slate-600">{row.specialty}</p><p className="mt-1 text-sm text-slate-600">{row.phone}</p></div><span className={`rounded-full px-2 py-1 text-xs font-semibold ${row.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{row.active ? "Active" : "Inactive"}</span></div><button className="mt-4 rounded-lg border px-3 py-2 text-sm font-semibold text-brand" onClick={() => setDraft({ ...row })}>Edit</button></article>)}</div> : <EmptyWorkspace title="No doctors added yet" description="Add a doctor to make them available in the appointment request form." />}
-      <WorkspaceModal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? "Edit care team member" : "Add care team member"} description="Add a doctor or pharmacist and choose whether customers can select them." size="medium">
-        {draft && <form className="mt-5 space-y-4" onSubmit={(event) => void save(event)}>
-          <label className="block text-sm font-semibold">Clinician type<select className="commerce-input mt-1" value={draft.service_type} onChange={(event) => setDraft({ ...draft, service_type: event.target.value, specialty: event.target.value === "doctor" ? "Doctor" : "Pharmacist" })}><option value="doctor">Doctor</option><option value="pharmacist">Pharmacist</option></select></label>
-          <label className="block text-sm font-semibold">Full name *<input className="commerce-input mt-1" required maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
-          <label className="block text-sm font-semibold">Phone number *<input className="commerce-input mt-1" type="tel" required maxLength={40} value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} /></label>
-          <label className="block text-sm font-semibold">Specialty<input className="commerce-input mt-1" maxLength={120} value={draft.specialty} onChange={(event) => setDraft({ ...draft, specialty: event.target.value })} /></label>
-          {draft.id && <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.target.checked })} />Available for customer selection</label>}
-          <button disabled={busy} className="min-h-11 w-full rounded-lg bg-brand px-4 py-2 font-bold text-white disabled:opacity-60">{busy ? "Saving…" : "Save doctor"}</button>
-        </form>}
+      {rows.length ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {rows.map((row) => (
+            <article key={row.id} className="rounded-xl border bg-white p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-bold">{row.name}</h3>
+                  <p className="mt-1 text-sm text-slate-600">{row.specialty}</p>
+                  <p className="mt-1 text-sm text-slate-600">{row.phone}</p>
+                </div>
+                <span
+                  className={`rounded-full px-2 py-1 text-xs font-semibold ${row.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}
+                >
+                  {row.active ? "Active" : "Inactive"}
+                </span>
+              </div>
+              <button
+                className="mt-4 rounded-lg border px-3 py-2 text-sm font-semibold text-brand"
+                onClick={() => setDraft({ ...row })}
+              >
+                Edit
+              </button>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <EmptyWorkspace
+          title="No doctors added yet"
+          description="Add a doctor to make them available in the appointment request form."
+        />
+      )}
+      <WorkspaceModal
+        open={!!draft}
+        onClose={() => setDraft(null)}
+        title={draft?.id ? "Edit care team member" : "Add care team member"}
+        description="Add a doctor or pharmacist and choose whether customers can select them."
+        size="medium"
+      >
+        {draft && (
+          <form className="mt-5 space-y-4" onSubmit={(event) => void save(event)}>
+            <label className="block text-sm font-semibold">
+              Clinician type
+              <select
+                className="commerce-input mt-1"
+                value={draft.service_type}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    service_type: event.target.value,
+                    specialty: event.target.value === "doctor" ? "Doctor" : "Pharmacist",
+                  })
+                }
+              >
+                <option value="doctor">Doctor</option>
+                <option value="pharmacist">Pharmacist</option>
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">
+              Full name *
+              <input
+                className="commerce-input mt-1"
+                required
+                maxLength={120}
+                value={draft.name}
+                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Phone number *
+              <input
+                className="commerce-input mt-1"
+                type="tel"
+                required
+                maxLength={40}
+                value={draft.phone}
+                onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Specialty
+              <input
+                className="commerce-input mt-1"
+                maxLength={120}
+                value={draft.specialty}
+                onChange={(event) => setDraft({ ...draft, specialty: event.target.value })}
+              />
+            </label>
+            {draft.id && (
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={draft.active}
+                  onChange={(event) => setDraft({ ...draft, active: event.target.checked })}
+                />
+                Available for customer selection
+              </label>
+            )}
+            <button
+              disabled={busy}
+              className="min-h-11 w-full rounded-lg bg-brand px-4 py-2 font-bold text-white disabled:opacity-60"
+            >
+              {busy ? "Saving…" : "Save doctor"}
+            </button>
+          </form>
+        )}
       </WorkspaceModal>
     </section>
   );

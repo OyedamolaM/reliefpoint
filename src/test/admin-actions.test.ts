@@ -12,6 +12,22 @@ vi.mock("@/server/session", () => ({
 }));
 import { adminAction } from "@/server/admin";
 describe("successful administrative mutations", () => {
+  it("archives a product before it can be permanently deleted", async () => {
+    const maybeSingle = vi
+      .fn()
+      .mockResolvedValue({ data: { id: "00000000-0000-4000-8000-000000000002" }, error: null });
+    const select = vi.fn(() => ({ maybeSingle }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    const ctx = { db: { from: () => ({ update }) } } as unknown as Context;
+
+    await expect(
+      adminAction(ctx, "archive-product", { id: "00000000-0000-4000-8000-000000000002" }),
+    ).resolves.toEqual({ message: "Changes saved." });
+    expect(update).toHaveBeenCalledWith({ active: false, updated_at: expect.any(String) });
+    expect(eq).toHaveBeenCalledWith("id", "00000000-0000-4000-8000-000000000002");
+  });
+
   it.each(["prescription-review", "delivery", "inventory-adjust"])(
     "accepts the empty PostgreSQL response from %s",
     async (action) => {

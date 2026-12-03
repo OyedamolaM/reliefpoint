@@ -67,7 +67,7 @@ export default {
         : "";
       headers.set(
         "Content-Security-Policy",
-        `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; frame-src 'self' ${storageOrigin}; connect-src 'self' ${storageOrigin}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
+        `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; frame-src 'self' ${storageOrigin} https://www.google.com https://maps.google.com; connect-src 'self' ${storageOrigin}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
       );
       if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-store");
       if (process.env["APP_ORIGIN"]?.startsWith("https://"))
