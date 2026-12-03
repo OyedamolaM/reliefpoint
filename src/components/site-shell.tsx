@@ -64,13 +64,32 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <a href="mailto:support@reliefpointpharmacy.com">support@reliefpointpharmacy.com</a>
               <a href="tel:+2347065899908">+234 706 589 9908</a>
             </div>
-            {shop.settings.pcn_logo && (
+            <div className="flex flex-wrap items-center gap-3">
+              {shop.settings.pcn_logo && (
+                <img
+                  src={shop.settings.pcn_logo}
+                  alt="Pharmacy Council of Nigeria"
+                  className="h-14 w-20 rounded-lg bg-white p-1 object-contain"
+                  loading="lazy"
+                />
+              )}
               <img
-                src={shop.settings.pcn_logo}
-                alt="Pharmacy Council of Nigeria"
-                className="h-14 w-auto rounded-lg bg-white p-1 object-contain"
+                src="/acpn-logo.jpg"
+                alt="Association of Community Pharmacists of Nigeria"
+                className="h-14 w-20 rounded-lg bg-white p-1 object-contain"
+                width={148}
+                height={148}
+                loading="lazy"
               />
-            )}
+              <img
+                src="/psn-logo.jpg"
+                alt="Pharmaceutical Society of Nigeria"
+                className="h-14 w-20 rounded-lg bg-white p-1 object-contain"
+                width={148}
+                height={148}
+                loading="lazy"
+              />
+            </div>
           </div>
         </div>
       </footer>
