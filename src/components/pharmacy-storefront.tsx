@@ -1882,16 +1882,34 @@ export function PharmacyStorefront({
           </div>
           <div className="footer-pharmacy-info">
             <h3>Pharmacy information</h3>
-            <img
-              src={shop.settings.pcn_logo || "/pcn-logo.webp"}
-              alt="Pharmacists Council of Nigeria logo"
-              className="mb-3 h-20 w-auto rounded bg-white p-1 object-contain"
-              loading="lazy"
-            />
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+              <img
+                src={shop.settings.pcn_logo || "/pcn-logo.webp"}
+                alt="Pharmacists Council of Nigeria logo"
+                className="h-20 w-20 rounded bg-white p-1 object-contain"
+                width={80}
+                height={80}
+                loading="lazy"
+              />
+              <img
+                src="/acpn-logo.jpg"
+                alt="Association of Community Pharmacists of Nigeria logo"
+                className="h-20 w-20 rounded bg-white p-1 object-contain"
+                width={80}
+                height={80}
+                loading="lazy"
+              />
+              <img
+                src="/psn-logo.jpg"
+                alt="Pharmaceutical Society of Nigeria logo"
+                className="h-20 w-20 rounded bg-white p-1 object-contain"
+                width={80}
+                height={80}
+                loading="lazy"
+              />
+            </div>
             <p className="text-sm">
               Pharm Chisom Onyejegbu
-              <br />
-              Pharmacist registration (PCN) 020327
             </p>
             {shop.settings.address && <p className="text-sm">{shop.settings.address}</p>}
             {shop.settings.opening_hours && (

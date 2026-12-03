@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Clock3, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { Clock3, Mail, MapPin, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { openCookieSettings } from "@/lib/cookie-preferences";
 import { send, notifyError } from "@/lib/api";
@@ -172,19 +172,26 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
                 everyday wellness and informed choices about your health.
               </p>
             </section>
-            <InfoCard icon={<ShieldCheck size={20} />} title="Pharmacy team">
+            <InfoCard icon={<UserRound size={20} />} title="Founder">
+              <p className="font-semibold text-brand-ink">Pharm. Chisom Onyejegbu</p>
+              <p>Founder, ReliefPoint Pharmacy</p>
+            </InfoCard>
+            <InfoCard icon={<ShieldCheck size={20} />} title="Licenses & memberships">
               <div className="mb-4 flex flex-wrap items-center gap-3">
                 {settings.pcn_logo && (
                   <img
                     src={settings.pcn_logo}
                     alt="Pharmacy Council of Nigeria"
                     className="h-20 w-24 rounded-lg bg-slate-50 p-2 object-contain"
+                    width={96}
+                    height={80}
+                    loading="lazy"
                   />
                 )}
                 <img
                   src="/acpn-logo.jpg"
                   alt="Association of Community Pharmacists of Nigeria"
-                  className="h-20 w-24 object-contain"
+                  className="h-20 w-24 rounded-lg bg-slate-50 p-2 object-contain"
                   width={148}
                   height={148}
                   loading="lazy"
@@ -192,31 +199,44 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
                 <img
                   src="/psn-logo.jpg"
                   alt="Pharmaceutical Society of Nigeria"
-                  className="h-20 w-24 object-contain"
+                  className="h-20 w-24 rounded-lg bg-slate-50 p-2 object-contain"
                   width={148}
                   height={148}
                   loading="lazy"
                 />
               </div>
-              <p className="font-semibold text-brand-ink">Pharm. Chisom Onyejegbu</p>
             </InfoCard>
-            <InfoCard icon={<MapPin size={20} />} title="Visit or contact us">
-              {settings.address && <p>{settings.address}</p>}
-              <a
-                className="inline-flex items-center gap-2 font-semibold text-brand underline underline-offset-4"
-                href="mailto:support@reliefpointpharmacy.com"
-              >
-                <Mail size={15} />
-                support@reliefpointpharmacy.com
-              </a>
-              <a
-                className="inline-flex items-center gap-2 font-semibold text-brand underline underline-offset-4"
-                href="tel:+2347065899908"
-              >
-                <Phone size={15} />
-                +234 706 589 9908
-              </a>
-            </InfoCard>
+            <div className="md:col-span-2">
+              <InfoCard icon={<MapPin size={20} />} title="Visit or contact us">
+                {settings.address && <p>{settings.address}</p>}
+                {settings.address && (
+                  <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
+                    <iframe
+                      title={`Map to ReliefPoint Pharmacy at ${settings.address}`}
+                      src={`https://www.google.com/maps?q=${encodeURIComponent(settings.address)}&output=embed`}
+                      className="h-64 w-full border-0 sm:h-80"
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+                <a
+                  className="inline-flex items-center gap-2 font-semibold text-brand underline underline-offset-4"
+                  href="mailto:support@reliefpointpharmacy.com"
+                >
+                  <Mail size={15} />
+                  support@reliefpointpharmacy.com
+                </a>
+                <a
+                  className="inline-flex items-center gap-2 font-semibold text-brand underline underline-offset-4"
+                  href="tel:+2347065899908"
+                >
+                  <Phone size={15} />
+                  +234 706 589 9908
+                </a>
+              </InfoCard>
+            </div>
             {settings.opening_hours && (
               <InfoCard icon={<Clock3 size={20} />} title="Opening hours">
                 <p>{settings.opening_hours}</p>

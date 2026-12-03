@@ -1,19 +1,19 @@
 begin;
 
-create table public.category_subcategories (
+create table if not exists public.category_subcategories (
   id uuid primary key default gen_random_uuid(),
   category_id uuid not null references public.categories(id) on delete cascade,
   name text not null check (char_length(trim(name)) between 2 and 80),
   created_at timestamptz not null default now()
 );
-create unique index category_subcategories_unique_name
+create unique index if not exists category_subcategories_unique_name
   on public.category_subcategories(category_id, lower(name));
-create index category_subcategories_order
+create index if not exists category_subcategories_order
   on public.category_subcategories(category_id, lower(name));
 
 alter table public.products
-  add column subcategory_id uuid references public.category_subcategories(id) on delete set null;
-create index products_category_subcategory
+  add column if not exists subcategory_id uuid references public.category_subcategories(id) on delete set null;
+create index if not exists products_category_subcategory
   on public.products(category, subcategory_id) where active;
 
 alter table public.category_subcategories enable row level security;
@@ -63,18 +63,18 @@ end $$;
 revoke all on function public.save_category_subcategories(uuid,text[],uuid) from public,anon,authenticated;
 grant execute on function public.save_category_subcategories(uuid,text[],uuid) to service_role;
 
-drop function public.search_catalog(text,text,bigint,boolean,boolean,text,integer);
+drop function if exists public.search_catalog(text,text,bigint,boolean,boolean,text,integer);
 
 create or replace view public.catalog with(security_invoker=true) as
  select p.id,p.name,p.slug,p.detail,p.category,p.brand,
  coalesce(p.discount_price_kobo,p.price_kobo) as price_kobo,
  p.image,p.image_alt,p.directions,p.storage,p.prescription,p.deal,p.active,p.created_at,p.updated_at,p.fts,
  coalesce((select sum(b.quantity-b.reserved) from public.inventory_batches b where b.product_id=p.id and b.expires_on>current_date),0)::integer as available,
- p.price_kobo as regular_price_kobo,p.in_stock,p.subcategory_id,s.name as subcategory
+ p.price_kobo as regular_price_kobo,p.in_stock,s.name as subcategory,p.subcategory_id
  from public.products p
  left join public.category_subcategories s on s.id=p.subcategory_id;
 
-create function public.search_catalog(
+create or replace function public.search_catalog(
   p_query text,
   p_category text default 'All',
   p_max bigint default null,
