@@ -949,7 +949,7 @@ export function LiveCheckout({
             </dl>
             {internationalBuyer && (
               <p className="text-xs leading-5 text-slate-600">
-                Paystack’s published estimate for an international NGN Visa, Mastercard or Verve payment is {formatNaira(Math.ceil(quote.total * 0.039 + 10_000) / 100)}. ReliefPoint’s Paystack setting decides who pays it; Paystack shows the final amount. This estimate is not added to your order total.
+                For an international NGN Visa, Mastercard or Verve payment, Paystack’s published pricing implies an estimated fee of {formatNaira((Math.ceil((quote.total + 10_000) / (1 - 0.039) + 1) - quote.total) / 100)} if fees are passed on. ReliefPoint’s Paystack setting decides who pays it; Paystack shows the final amount. This estimate is not added to your order total.
               </p>
             )}
             </div>

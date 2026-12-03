@@ -139,7 +139,7 @@ describe("server-backed checkout", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
     expect(await screen.findByRole("heading", { name: "Review & pay" })).toBeInTheDocument();
-    expect(screen.getByText(/published estimate for an international NGN Visa, Mastercard or Verve payment/)).toBeVisible();
+    expect(screen.getByText(/estimated fee of ₦231\.8 if fees are passed on/)).toBeVisible();
     const quoteRequest = request.mock.calls.find(([path]) => path.includes("checkout/quote"));
     const input = JSON.parse(String(quoteRequest?.[1]?.body));
     expect(input).toMatchObject({
