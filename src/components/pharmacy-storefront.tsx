@@ -1646,7 +1646,7 @@ export function PharmacyStorefront({
                   title: "Book a pharmacist",
                   route: "talk-to-a-pharmacist",
                 },
-                { Icon: Globe2, title: "Shop for family", action: () => choose("All") },
+                { Icon: Globe2, title: "Shop from abroad", href: "/buy-from-abroad" },
                 {
                   Icon: Activity,
                   title: "Health checks",
@@ -1668,8 +1668,16 @@ export function PharmacyStorefront({
                   title: "Prescription refill",
                   action: () => shop.openPanel("prescription"),
                 },
-              ].map(({ Icon, title, action, route }) =>
-                route ? (
+              ].map(({ Icon, title, action, route, href }) =>
+                href ? (
+                  <Link key={title} to={href}>
+                    <span>
+                      <Icon size={24} />
+                    </span>
+                    <strong>{title}</strong>
+                    <small>Find out more</small>
+                  </Link>
+                ) : route ? (
                   <Link key={title} to="/services/$service" params={{ service: route }}>
                     <span>
                       <Icon size={24} />
