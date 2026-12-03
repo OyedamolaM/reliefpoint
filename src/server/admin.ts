@@ -801,7 +801,10 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
       .object({
         id: z.string().uuid().optional(),
         fulfillment_method: z.enum(["delivery", "pickup"]).default("delivery"),
-        state: z.string().trim().min(2).max(80).transform(deliveryState),
+        country: z.string().trim().min(2).max(100).default("Nigeria").transform((country) =>
+          country.toLowerCase() === "nigeria" ? "Nigeria" : country,
+        ),
+        state: z.string().trim().min(2).max(80),
         lga: z.string().trim().min(2).max(80),
         area: z.string().trim().max(100),
         fee_kobo: z.number().int().min(0).max(10000000),
@@ -810,6 +813,7 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         active: z.boolean(),
       })
       .parse(body);
+    if (input.country.toLowerCase() === "nigeria") input.state = deliveryState(input.state);
     if (
       input.fulfillment_method === "pickup" &&
       (input.fee_kobo !== 0 || input.free_over_kobo !== null || input.area.length < 3)

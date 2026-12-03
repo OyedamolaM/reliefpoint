@@ -731,7 +731,7 @@ export function AdminPage({
                                     row.action ??
                                     row.role ??
                                     (active === "shipping_zones"
-                                      ? [row.state, row.lga, row.area].filter(Boolean).join(" · ")
+                                      ? [row.country || "Nigeria", row.state, row.lga, row.area].filter(Boolean).join(" · ")
                                       : active === "prescriptions"
                                         ? "Prescription"
                                         : active === "refunds"
@@ -1492,6 +1492,7 @@ function AdminEditor({
       input = {
         ...input,
         fulfillment_method: fulfillmentMethod,
+        country: fulfillmentMethod === "pickup" ? "Nigeria" : d["country"],
         state: fulfillmentMethod === "pickup" ? "Pickup" : d["state"],
         lga: fulfillmentMethod === "pickup" ? "Pharmacy" : d["lga"],
         fee_kobo: fulfillmentMethod === "pickup" ? 0 : Math.round(Number(d["fee"]) * 100),
@@ -1848,22 +1849,12 @@ function AdminEditor({
             </label>
             {fulfillmentMethod === "delivery" && (
               <>
-                <label className="block text-sm font-semibold">
-                  State / FCT
-                  <select
-                    aria-label="State / FCT"
-                    className="commerce-input mt-2"
-                    name="state"
-                    defaultValue={deliveryState(row.state ?? "")}
-                    required
-                  >
-                    <option value="">Select state</option>
-                    {nigerianStates.map((state) => (
-                      <option key={state}>{state}</option>
-                    ))}
-                  </select>
-                </label>
+                <Field label="Country" name="country" defaultValue={row.country ?? "Nigeria"} required maxLength={100} />
+                <Field label="State / province / region" name="state" defaultValue={row.state ?? ""} required maxLength={80} />
                 <Field label="LGA / city" name="lga" defaultValue={row.lga ?? ""} required />
+                <p className="text-xs leading-5 text-slate-500 md:col-span-2">
+                  Checkout offers only active destinations here. Add the confirmed delivery fee and estimate before enabling a country.
+                </p>
               </>
             )}
             <Field

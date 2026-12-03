@@ -513,9 +513,11 @@ export function OrderView({
                       ...new Set(
                         [
                           order.contact.address,
+                          order.contact.postal_code,
                           order.zone_snapshot.area,
                           order.zone_snapshot.lga,
                           order.zone_snapshot.state,
+                          order.zone_snapshot.country,
                         ].filter(Boolean),
                       ),
                     ].join(", "),

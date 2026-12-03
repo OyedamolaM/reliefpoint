@@ -127,13 +127,23 @@ export function LiveCheckout({
   const pickupZones = activeZones.filter((z) => z.fulfillment_method === "pickup");
   const deliveryZones = activeZones.filter((z) => z.fulfillment_method !== "pickup");
   const pickup = fulfillment === "pickup" || pickupZones.some((z) => z.id === zone);
-  const stateZones = deliveryZones
-    .filter((z) => deliveryState(z.state) === state)
+  const destinationCountry = contact.country || "Nigeria";
+  const countryZones = deliveryZones.filter(
+    (z) => (z.country || "Nigeria").toLowerCase() === destinationCountry.toLowerCase(),
+  );
+  const destinationCountries = [...new Set(deliveryZones.map((z) => z.country || "Nigeria"))].sort();
+  const stateZones = countryZones
+    .filter((z) =>
+      destinationCountry.toLowerCase() === "nigeria"
+        ? deliveryState(z.state) === state
+        : z.state.toLowerCase() === state.toLowerCase(),
+    )
     .sort((a, b) => `${a.lga} ${a.area}`.localeCompare(`${b.lga} ${b.area}`));
   const selectedZone = (pickup ? pickupZones : stateZones).find((z) => z.id === zone);
-  const stateOptions = [
-    ...new Set([...nigerianStates, ...deliveryZones.map((z) => deliveryState(z.state))]),
-  ].sort();
+  const stateOptions =
+    destinationCountry.toLowerCase() === "nigeria"
+      ? [...new Set([...nigerianStates, ...countryZones.map((z) => deliveryState(z.state))])].sort()
+      : [...new Set(countryZones.map((z) => z.state))].sort();
   const selectPrescription = (selected: File | undefined) => {
     if (!selected) return;
     const supported = ["application/pdf", "image/jpeg", "image/png"].includes(selected.type);
@@ -181,6 +191,7 @@ export function LiveCheckout({
     items: cart.map(({ product, quantity }) => ({ id: product.id, quantity })),
     contact: {
       ...contact,
+      country: destinationCountry,
       email: internationalBuyer ? payer.email : contact.email,
       address: pickup ? "Pharmacy pickup" : contact.address,
     },
@@ -496,12 +507,12 @@ export function LiveCheckout({
                   setError("");
                 }}
               />
-              I’m ordering from abroad for someone in Nigeria
+              I’m ordering from abroad
             </label>
             {internationalBuyer && (
               <div className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
                 <p className="text-sm text-slate-600">
-                  Delivery is within Nigeria. Enter your details as the payer and the recipient’s Nigerian delivery details below.
+                  Enter your details as the payer and the recipient’s delivery details below.
                 </p>
                 {(["name", "email", "phone"] as const).map((key) => (
                   <Field
@@ -529,7 +540,7 @@ export function LiveCheckout({
                 )}
               </div>
             )}
-            {!pickup && addresses.data?.rows.length ? (
+            {!pickup && destinationCountry.toLowerCase() === "nigeria" && addresses.data?.rows.length ? (
               <label className="block text-sm font-semibold">
                 Saved address
                 <select
@@ -624,11 +635,36 @@ export function LiveCheckout({
             )}
             {!pickup && (
               <>
+                {destinationCountries.some((country) => country.toLowerCase() !== "nigeria") && (
+                  <label className="block text-sm font-semibold">
+                    Delivery country
+                    <select
+                      aria-label="Delivery country"
+                      className="commerce-input mt-2"
+                      value={destinationCountry}
+                      onChange={(event) => {
+                        setContact((current) => ({
+                          ...current,
+                          country: event.target.value,
+                          postal_code: "",
+                        }));
+                        setState("");
+                        setZone("");
+                        setQuote(null);
+                        setError("");
+                      }}
+                    >
+                      {destinationCountries.map((country) => (
+                        <option key={country} value={country}>{country}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 {" "}
                 <label className="block text-sm font-semibold">
-                  State / FCT
+                  {destinationCountry.toLowerCase() === "nigeria" ? "State / FCT" : "State / province / region"}
                   <select
-                    aria-label="State / FCT"
+                    aria-label={destinationCountry.toLowerCase() === "nigeria" ? "State / FCT" : "State / province / region"}
                     className={`commerce-input mt-2 ${fieldErrors["state"] ? "border-red-500 ring-1 ring-red-500" : ""}`}
                     aria-invalid={!!fieldErrors["state"]}
                     aria-describedby={fieldErrors["state"] ? "checkout-state-error" : undefined}
@@ -643,7 +679,7 @@ export function LiveCheckout({
                       setQuote(null);
                     }}
                   >
-                    <option value="">Select state</option>
+                    <option value="">Select {destinationCountry.toLowerCase() === "nigeria" ? "state" : "region"}</option>
                     {stateOptions.map((s) => (
                       <option key={s}>{s}</option>
                     ))}
@@ -655,7 +691,7 @@ export function LiveCheckout({
                   </p>
                 )}
                 <label className="block text-sm font-semibold">
-                  Delivery area
+                  {destinationCountry.toLowerCase() === "nigeria" ? "Delivery area" : "City / delivery area"}
                   <select
                     aria-label="Delivery area"
                     required
@@ -673,10 +709,12 @@ export function LiveCheckout({
                       {zones.isPending
                         ? "Loading delivery areas…"
                         : !state
-                          ? "Select a state first"
+                          ? `Select a ${destinationCountry.toLowerCase() === "nigeria" ? "state" : "region"} first`
                           : stateZones.length === 0
                             ? "No delivery areas available"
-                            : "Select LGA / area"}
+                            : destinationCountry.toLowerCase() === "nigeria"
+                              ? "Select LGA / area"
+                              : "Select city / delivery area"}
                     </option>
                     {stateZones.map((z) => (
                       <option value={z.id} key={z.id}>
@@ -692,6 +730,16 @@ export function LiveCheckout({
                   </p>
                 )}
               </>
+            )}
+            {!pickup && destinationCountry.toLowerCase() !== "nigeria" && (
+              <Field
+                label="Postal code (if applicable)"
+                value={contact.postal_code}
+                maxLength={24}
+                onChange={(event) =>
+                  setContact((current) => ({ ...current, postal_code: event.target.value }))
+                }
+              />
             )}
             {pickup && (
               <label className="block text-sm font-semibold">
@@ -798,7 +846,13 @@ export function LiveCheckout({
                 ? `Recipient: ${contact.name} · ${contact.phone}`
                 : `${contact.name} · ${contact.phone}`}
             </p>
-            <p>{pickup ? selectedZone?.area : contact.address}</p>
+            <p>
+              {pickup
+                ? selectedZone?.area
+                : [contact.address, contact.postal_code, selectedZone?.lga, selectedZone?.state, selectedZone?.country || destinationCountry]
+                    .filter(Boolean)
+                    .join(", ")}
+            </p>
             {internationalBuyer && (
               <p className="mt-2">Payer: {payer.name} · {payer.email} · {payer.phone}</p>
             )}

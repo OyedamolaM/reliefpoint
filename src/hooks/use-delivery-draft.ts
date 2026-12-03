@@ -12,6 +12,8 @@ const contactSchema = z.object({
   email: z.string().max(180),
   phone: z.string().max(24),
   address: z.string().max(500),
+  country: z.string().max(100).default("Nigeria"),
+  postal_code: z.string().max(24).default(""),
   note: z.string().max(1000),
 });
 const fieldsSchema = z.object({
@@ -39,6 +41,8 @@ export function useDeliveryDraft(account: Account, enabled = true) {
       email: account.user?.email ?? "",
       phone: account.user?.phone ?? "",
       address: "",
+      country: "Nigeria",
+      postal_code: "",
       note: "",
     },
     state: "Lagos",

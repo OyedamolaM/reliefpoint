@@ -300,6 +300,41 @@ describe("staff-controlled product availability", () => {
   });
 });
 
+describe("international delivery zones", () => {
+  it("quotes a configured country and preserves its address on the order", async () => {
+    await db.exec("begin");
+    try {
+      const internationalZone = (
+        await db.query<{ id: string }>(
+          `insert into shipping_zones(country,state,lga,area,fee_kobo,estimate)
+           values('United Kingdom','England','London','SW1A',125000,'3–5 business days') returning id`,
+        )
+      ).rows[0]!.id;
+      const internationalInput = {
+        ...input(crypto.randomUUID()),
+        zone_id: internationalZone,
+        contact: {
+          ...input(crypto.randomUUID()).contact,
+          country: "United Kingdom",
+          postal_code: "SW1A 1AA",
+        },
+      };
+      const order = (
+        await db.query<{ order: any }>(
+          `select begin_checkout($1::jsonb,$2::uuid,'international-guest',true) as order`,
+          [JSON.stringify(internationalInput), customer],
+        )
+      ).rows[0]!.order;
+      expect(order.zone_snapshot.country).toBe("United Kingdom");
+      expect(order.zone_snapshot.state).toBe("England");
+      expect(order.contact.postal_code).toBe("SW1A 1AA");
+      expect(Number(order.delivery)).toBe(125000);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+});
+
 describe("database migrations and pharmacy transactions", () => {
   it("saves the updated pharmacy address in public business settings", async () => {
     const result = await db.query<{ address: string }>(

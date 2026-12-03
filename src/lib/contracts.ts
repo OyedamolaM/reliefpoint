@@ -115,6 +115,8 @@ export const checkoutSchema = z.object({
         return count >= 10 && count <= 15;
       }, "Enter a valid phone number."),
     address: z.string().trim().min(5).max(500),
+    country: z.string().trim().min(2).max(100).default("Nigeria"),
+    postal_code: z.string().trim().max(24).default(""),
     note: z.string().max(1000).default(""),
   }),
   international_buyer: z.boolean().default(false),
@@ -172,6 +174,7 @@ export type PublicSettings = {
   terms_text?: string;
 };
 export type ShippingZone = {
+  country?: string;
   fulfillment_method?: "delivery" | "pickup";
   id: string;
   state: string;

@@ -37,6 +37,69 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("server-backed checkout", () => {
+  it("shows an international address only for configured delivery zones", async () => {
+    const internationalZone = {
+      ...deliveryZone,
+      id: "00000000-0000-4000-8000-000000000005",
+      country: "United Kingdom",
+      state: "England",
+      lga: "London",
+      area: "SW1A",
+      fee_kobo: 125000,
+    };
+    const request = vi.fn(async (path: string, _options?: RequestInit) =>
+      Response.json(
+        path.includes("zones")
+          ? { zones: [deliveryZone, internationalZone] }
+          : {
+              quote: {
+                subtotal: 100000,
+                delivery: 125000,
+                processing: 14721,
+                total: 239721,
+                prescription: false,
+                eta: "3–5 business days",
+              },
+            },
+      ),
+    );
+    vi.stubGlobal("fetch", request);
+    render(<LiveCheckout cart={basket} onBack={() => {}} />);
+    fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
+    await screen.findByRole("option", { name: /Ikeja/ });
+    for (const [label, value] of [
+      ["Full name", "Amina Abroad"],
+      ["Email", "amina@example.com"],
+      ["Phone number", "+447700900123"],
+      ["Street address", "1 Example Street"],
+    ])
+      fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    fireEvent.change(screen.getByLabelText("Delivery country"), {
+      target: { value: "United Kingdom" },
+    });
+    fireEvent.change(screen.getByLabelText("State / province / region"), {
+      target: { value: "England" },
+    });
+    await screen.findByRole("option", { name: /London/ });
+    fireEvent.change(screen.getByLabelText("City / delivery area"), {
+      target: { value: internationalZone.id },
+    });
+    fireEvent.change(screen.getByLabelText("Postal code (if applicable)"), {
+      target: { value: "SW1A 1AA" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+    expect(await screen.findByRole("heading", { name: "Review & pay" })).toBeInTheDocument();
+    const quoteRequest = request.mock.calls.find(([path]) => path.includes("checkout/quote"));
+    expect(JSON.parse(String(quoteRequest?.[1]?.body))).toMatchObject({
+      zone_id: internationalZone.id,
+      contact: {
+        country: "United Kingdom",
+        postal_code: "SW1A 1AA",
+        address: "1 Example Street",
+      },
+    });
+  });
+
   it("sends overseas payer and Nigerian recipient details as separate fields", async () => {
     const request = vi.fn(async (path: string, options?: RequestInit) =>
       Response.json(
@@ -134,7 +197,9 @@ describe("server-backed checkout", () => {
     await screen.findByRole("option", { name: /Ikeja/ });
     fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
     await screen.findByRole("option", { name: /Ikeja/ });
-    fireEvent.change(screen.getByLabelText("Delivery area"), { target: { value: deliveryZone.id } });
+    fireEvent.change(screen.getByLabelText("Delivery area"), {
+      target: { value: deliveryZone.id },
+    });
     fireEvent.submit(screen.getByText("Continue to payment").closest("form")!);
     await screen.findByRole("button", { name: /^Pay / });
     fireEvent.click(screen.getByRole("button", { name: /^Pay / }));
