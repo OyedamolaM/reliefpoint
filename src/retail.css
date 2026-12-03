@@ -467,11 +467,11 @@
 .hero-slide-4 { --hero-color: #176b59; }
 .hero-banner > img {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 0 0 auto;
+  width: 68%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: right center;
 }
 .hero-banner > .hero-image-current {
   opacity: 1;
@@ -488,6 +488,7 @@
   object-position: center;
 }
 .hero-slide-4 > img {
+  width: 72%;
   object-position: 62% center;
 }
 .hero-shade {
@@ -497,10 +498,10 @@
   background: linear-gradient(
     90deg,
     var(--hero-color) 0%,
-    color-mix(in srgb, var(--hero-color) 97%, transparent) 23%,
-    color-mix(in srgb, var(--hero-color) 82%, transparent) 43%,
-    color-mix(in srgb, var(--hero-color) 36%, transparent) 68%,
-    color-mix(in srgb, var(--hero-color) 8%, transparent) 100%
+    var(--hero-color) 30%,
+    color-mix(in srgb, var(--hero-color) 91%, transparent) 40%,
+    color-mix(in srgb, var(--hero-color) 52%, transparent) 61%,
+    color-mix(in srgb, var(--hero-color) 10%, transparent) 100%
   );
 }
 .hero-copy {
@@ -2861,12 +2862,15 @@
     letter-spacing: 1px;
   }
   .hero-banner > img {
+    inset: 0;
+    width: 100%;
     object-position: 72% center;
   }
   .hero-slide-1 > img {
     object-position: 72% center;
   }
   .hero-slide-4 > img {
+    width: 100%;
     object-position: 70% center;
   }
   .hero-shade {
