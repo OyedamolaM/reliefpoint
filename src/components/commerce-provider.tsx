@@ -60,6 +60,7 @@ import {
 
 type Commerce = {
   categories: string[];
+  categoryIcons: Record<string, string>;
   subcategories: Record<string, string[]>;
   navigationCategories: {
     name: string;
@@ -99,6 +100,7 @@ export function CommerceProvider({
   catalogUnavailable = false,
   businessSettings = {},
   categoryNames = [],
+  categoryIcons = {},
   categorySubcategories = {},
   navigationCategories = [],
 }: {
@@ -108,6 +110,7 @@ export function CommerceProvider({
   catalogUnavailable?: boolean;
   businessSettings?: PublicSettings;
   categoryNames?: string[];
+  categoryIcons?: Record<string, string>;
   categorySubcategories?: Record<string, string[]>;
   navigationCategories?: {
     name: string;
@@ -419,6 +422,7 @@ export function CommerceProvider({
         categories: backendEnabled
           ? [...new Set([...categoryNames, ...catalog.map((p) => p.category)])]
           : [...categories],
+        categoryIcons,
         subcategories: categorySubcategories,
         navigationCategories,
         hasModalOpen: cartOpen || wishlistOpen || !!panel || !!product,

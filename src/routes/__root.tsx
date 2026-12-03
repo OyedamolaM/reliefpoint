@@ -156,6 +156,7 @@ function RootComponent() {
           catalogUnavailable={data.catalogUnavailable}
           businessSettings={data.settings}
           categoryNames={data.categories}
+          categoryIcons={data.categoryIcons}
           categorySubcategories={data.subcategories}
           navigationCategories={data.navigationCategories}
         >

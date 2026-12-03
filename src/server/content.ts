@@ -149,7 +149,7 @@ async function readContent(kind: string, slug?: string, category = "") {
       await db
         .from("categories")
         .select(
-          "id,name,navigation_group,navigation_order,navigation_label,top_navigation_label,show_in_navigation,show_in_top_nav",
+          "id,name,icon,navigation_group,navigation_order,navigation_label,top_navigation_label,show_in_navigation,show_in_top_nav",
         )
         .order("navigation_order")
         .order("name")
@@ -172,6 +172,7 @@ async function readContent(kind: string, slug?: string, category = "") {
     );
     return {
       categories: rows.map((c) => c.name as string),
+      category_icons: Object.fromEntries(rows.map((c) => [c.name as string, c.icon as string])),
       subcategories: subcategoriesByCategory,
       navigation_categories: rows
         .filter((c) => c.show_in_navigation)

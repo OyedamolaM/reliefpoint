@@ -1,4 +1,4 @@
-﻿import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { SectionLoading } from "./section-loading";
 import { SocialLinks } from "./social-links";
 import { ProductPurchase } from "./product-purchase";
@@ -18,6 +18,7 @@ import {
   Heart,
   HeartHandshake,
   HeartPulse,
+  House,
   MapPin,
   Mail,
   Menu,
@@ -316,8 +317,24 @@ const categoryIcons: [string, LucideIcon][] = [
   ["oral", ShieldCheck],
   ["first aid", Stethoscope],
 ];
-function CategoryIcon({ category }: { category: string }) {
-  const Icon = categoryIcons.find(([key]) => category.toLowerCase().includes(key))?.[1] ?? Pill;
+const categoryIconChoices: Record<string, LucideIcon> = {
+  pill: Pill,
+  prescription: ClipboardPlus,
+  wellness: HeartPulse,
+  beauty: Heart,
+  baby: HeartHandshake,
+  devices: Activity,
+  drinks: CupSoda,
+  "personal-care": Sparkles,
+  "oral-care": ShieldCheck,
+  "first-aid": Stethoscope,
+  household: House,
+};
+function CategoryIcon({ category, icon }: { category: string; icon: string | undefined }) {
+  const Icon =
+    (icon ? categoryIconChoices[icon] : undefined) ??
+    categoryIcons.find(([key]) => category.toLowerCase().includes(key))?.[1] ??
+    Pill;
   return <Icon size={26} strokeWidth={1.8} />;
 }
 const slides: {
@@ -1285,7 +1302,7 @@ export function PharmacyStorefront({
                         className={`shop-category-icon shop-category-tone-${index % 3}`}
                         aria-hidden="true"
                       >
-                        <CategoryIcon category={item} />
+                        <CategoryIcon category={item} icon={shop.categoryIcons[item]} />
                       </span>
                       <span>{item}</span>
                     </button>

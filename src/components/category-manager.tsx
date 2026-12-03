@@ -13,6 +13,7 @@ import { Field, Pagination, Retry } from "./account-page";
 type Category = {
   id?: string;
   name?: string;
+  icon?: string;
   pickProducts?: boolean;
   navigation_group?: string;
   navigation_order?: number;
@@ -32,6 +33,7 @@ export function CategoryManager({
 }) {
   const client = useQueryClient();
   const [name, setName] = useState(row.name ?? "");
+  const [icon, setIcon] = useState(row.icon ?? "auto");
   const [subcategoryNames, setSubcategoryNames] = useState(
     () => row.subcategories?.map((subcategory) => subcategory.name) ?? [],
   );
@@ -83,6 +85,7 @@ export function CategoryManager({
             const result = await send<{ id: string }>("admin/categories", {
               ...(row.id ? { id: row.id } : {}),
               name: name.trim(),
+              icon,
               subcategory_names: subcategoryNames,
               product_ids: [...selected.keys()],
               navigation_group: navigationGroup,
@@ -163,6 +166,30 @@ export function CategoryManager({
                 <Plus className="size-4" /> Add
               </Button>
             </div>
+          </section>
+          <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+            <h3 className="font-semibold">Shop category</h3>
+            <label className="block text-sm font-semibold">
+              Category icon
+              <select
+                className="commerce-input mt-2"
+                value={icon}
+                onChange={(event) => setIcon(event.target.value)}
+              >
+                <option value="auto">Match category</option>
+                <option value="pill">Medicine</option>
+                <option value="prescription">Prescription</option>
+                <option value="wellness">Vitamins &amp; wellness</option>
+                <option value="beauty">Beauty &amp; skincare</option>
+                <option value="baby">Baby &amp; family</option>
+                <option value="devices">Medical devices</option>
+                <option value="drinks">Healthy drinks</option>
+                <option value="personal-care">Personal care</option>
+                <option value="oral-care">Oral care</option>
+                <option value="first-aid">First aid</option>
+                <option value="household">Household</option>
+              </select>
+            </label>
           </section>
           <section className="space-y-3 rounded-xl border border-slate-200 p-4">
             <h3 className="font-semibold">Store navigation</h3>

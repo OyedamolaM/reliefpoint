@@ -23,6 +23,7 @@ export const loadStorefront = createServerFn({ method: "GET" }).handler(async ()
     catalogUnavailable: catalogResult.status === "rejected",
     settings: business?.settings ?? {},
     categories: departments?.categories ?? [],
+    categoryIcons: departments?.category_icons ?? {},
     navigationCategories: departments?.navigation_categories ?? [],
     subcategories: departments?.subcategories ?? {},
   };

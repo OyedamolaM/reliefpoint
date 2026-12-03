@@ -773,6 +773,22 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
       .object({
         id: z.string().uuid().optional(),
         name: z.string().trim().min(2).max(80),
+        icon: z
+          .enum([
+            "auto",
+            "pill",
+            "prescription",
+            "wellness",
+            "beauty",
+            "baby",
+            "devices",
+            "drinks",
+            "personal-care",
+            "oral-care",
+            "first-aid",
+            "household",
+          ])
+          .default("auto"),
         product_ids: z.array(z.string().uuid()).max(500).default([]),
         navigation_group: z
           .enum(["Medicines & health", "Beauty & everyday care", "Other"])
@@ -797,6 +813,7 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
       await db
         .from("categories")
         .update({
+          icon: input.icon,
           navigation_group: input.navigation_group,
           navigation_order: input.navigation_order,
           navigation_label: input.navigation_label,
