@@ -28,7 +28,7 @@ function BuyFromAbroadPage() {
             <Globe2 size={28} />
           </div>
           <p className="mt-6 text-xs font-bold tracking-[.18em] text-primary">FOR FAMILY ABROAD</p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Send care to Nigeria.</h1>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Shop from abroad.</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">
             Shop from abroad and send medicines and health essentials to supported delivery areas. International destinations appear at checkout when available.
           </p>
