@@ -15,7 +15,7 @@ export function detectFile(bytes: Uint8Array) {
 export async function uploadTicket(ctx: Context, body: unknown) {
   const input = z
     .object({
-      kind: z.enum(["media", "prescription", "payment", "prescription_request"]),
+      kind: z.enum(["media", "prescription", "payment", "prescription_request", "ebook"]),
       size: z.number().int().positive().max(10485760),
       mime: z.enum(["application/pdf", "image/jpeg", "image/png"]),
       order_id: z.string().uuid().optional(),
@@ -36,10 +36,10 @@ export async function uploadTicket(ctx: Context, body: unknown) {
     })
     .parse(body);
   const staff =
-    input.kind === "media" || input.kind === "payment"
+    input.kind === "media" || input.kind === "payment" || input.kind === "ebook"
       ? await requireStaff(
           ctx,
-          input.kind === "payment"
+          input.kind === "payment" || input.kind === "ebook"
             ? ["owner", "admin"]
             : ["owner", "admin", "editor", "pharmacist"],
         )
@@ -47,7 +47,8 @@ export async function uploadTicket(ctx: Context, body: unknown) {
   await rate(ctx, "upload-ticket", staff ? 60 : 5, 600, staff?.id ?? ctx.guestHash);
   await rate(ctx, "upload-ip", staff ? 120 : 30, 600);
   if (
-    (!input.kind.startsWith("prescription") && input.mime === "application/pdf") ||
+    (!input.kind.startsWith("prescription") && input.kind !== "ebook" && input.mime === "application/pdf") ||
+    (input.kind === "ebook" && input.mime !== "application/pdf") ||
     (input.kind.startsWith("prescription") && input.size > 5242880)
   )
     throw new AppError("FILE_INVALID", "Choose a supported file within the upload limit.");
@@ -102,10 +103,10 @@ export async function finalizeUpload(ctx: Context, body: unknown) {
   if (!ticket)
     throw new AppError("UPLOAD_EXPIRED", "This upload has expired. Please select your file again.");
   const staff =
-    ticket.kind === "media" || ticket.kind === "payment"
+    ticket.kind === "media" || ticket.kind === "payment" || ticket.kind === "ebook"
       ? await requireStaff(
           ctx,
-          ticket.kind === "payment"
+          ticket.kind === "payment" || ticket.kind === "ebook"
             ? ["owner", "admin"]
             : ["owner", "admin", "editor", "pharmacist"],
         )
@@ -157,10 +158,12 @@ export async function finalizeUpload(ctx: Context, body: unknown) {
 }
 async function upload(ctx: Context, kind: string) {
   const staff =
-    kind === "media" || kind === "payment"
+    kind === "media" || kind === "payment" || kind === "ebook"
       ? await requireStaff(
           ctx,
-          kind === "payment" ? ["owner", "admin"] : ["owner", "admin", "editor", "pharmacist"],
+          kind === "payment" || kind === "ebook"
+            ? ["owner", "admin"]
+            : ["owner", "admin", "editor", "pharmacist"],
         )
       : null;
   await rate(ctx, "upload", staff ? 60 : 5, 600, staff?.id ?? ctx.guestHash);
@@ -177,14 +180,32 @@ async function upload(ctx: Context, kind: string) {
     );
   const bytes = Buffer.from(await file.arrayBuffer());
   const mime = detectFile(bytes);
-  if (!mime || (!kind.startsWith("prescription") && mime === "application/pdf"))
+  if (
+    !mime ||
+    (!kind.startsWith("prescription") && kind !== "ebook" && mime === "application/pdf") ||
+    (kind === "ebook" && mime !== "application/pdf")
+  )
     throw new AppError(
       "FILE_TYPE",
-      kind !== "prescription"
-        ? "Choose a JPEG or PNG photo."
-        : "Choose a PDF, JPEG or PNG prescription.",
+      kind === "ebook"
+        ? "Choose a PDF ebook."
+        : kind !== "prescription"
+          ? "Choose a JPEG or PNG photo."
+          : "Choose a PDF, JPEG or PNG prescription.",
     );
   const db = ctx.db;
+  if (kind === "ebook") {
+    const path = `${staff!.id}/${randomUUID()}.pdf`;
+    checkDb(
+      await db.storage.from("digital-resources").upload(path, bytes, {
+        contentType: "application/pdf",
+        cacheControl: "no-store",
+        upsert: false,
+      }),
+    );
+    await audit(ctx, staff!.id, "upload", "digital_resource", path);
+    return { path };
+  }
   if (kind === "payment") {
     const orderId = z.string().uuid().parse(form.get("order_id"));
     const order = requireDb(

@@ -1,7 +1,7 @@
 import { validSocialUrl } from "@/lib/contact-links";
 import { randomBytes, randomInt } from "node:crypto";
 import { z } from "zod";
-import { checkoutSchema, postSchema, productSchema, roles, type StaffRole } from "@/lib/contracts";
+import { checkoutSchema, postSchema, productSchema, roles, slugify, type StaffRole } from "@/lib/contracts";
 import { AppError, checkDb, requireDb } from "./errors";
 import { audit, requireStaff, rate, type Context, type Identity } from "./session";
 import { assertMedia } from "./uploads";
@@ -33,6 +33,7 @@ const permissions: Record<string, StaffRole[]> = {
   promotions: ["owner", "admin"],
   loyalty: ["owner", "admin"],
   doctors: ["owner", "admin"],
+  digital_resources: ["owner", "admin"],
 };
 export async function createAdminOrder(ctx: Context, body: unknown) {
   const actor = await requireStaff(ctx, ["owner", "admin"]);
@@ -229,6 +230,10 @@ export async function adminList(
   }
   if (resource === "doctors") {
     const result = requireAdminData(ctx, resource, await ctx.db.from("service_doctors").select("id,name,phone,specialty,service_type,active,created_at,updated_at").order("name").range(page * 24, page * 24 + 24));
+    return { rows: result.slice(0, 24), more: result.length > 24 };
+  }
+  if (resource === "digital_resources") {
+    const result = requireAdminData(ctx, resource, await ctx.db.from(resource).select("id,title,slug,description,access_mode,price_kobo,file_path,active,created_at,updated_at").order("created_at", { ascending: false }).range(page * 24, page * 24 + 24));
     return { rows: result.slice(0, 24), more: result.length > 24 };
   }
   let range = { from: null as string | null, to: null as string | null };
@@ -565,7 +570,7 @@ export async function inviteStaff(ctx: Context, body: unknown) {
 }
 export async function adminRecord(ctx: Context, resource: string, id: string) {
   if (
-    !["products", "blog_posts", "categories", "shipping_zones", "store_reviews"].includes(resource)
+    !["products", "blog_posts", "categories", "shipping_zones", "store_reviews", "digital_resources"].includes(resource)
   )
     throw new AppError("NOT_FOUND", "This section couldn’t be found.", 404);
   await requireStaff(ctx, permissions[resource]!);
@@ -579,6 +584,18 @@ export async function adminWrite(ctx: Context, resource: string, body: unknown) 
     ctx,
     resource === "blog_posts" ? ["owner", "admin", "editor"] : allowed,
   );
+  if (resource === "digital_resources") {
+    const input = z.object({ id: z.string().uuid().optional(), title: z.string().trim().min(2).max(120), description: z.string().trim().max(500).default(""), access_mode: z.enum(["free", "paid"]), price_kobo: z.number().int().min(0).max(100000000), file_path: z.string().min(5).max(300), active: z.boolean().default(false) }).parse(body);
+    if ((input.access_mode === "free" && input.price_kobo !== 0) || (input.access_mode === "paid" && input.price_kobo < 100)) throw new AppError("RESOURCE_PRICE_INVALID", "Set a price for paid resources or choose free.");
+    const old = input.id ? requireDb(await ctx.db.from(resource).select("id,file_path").eq("id", input.id).single()) : null;
+    if (!input.file_path.startsWith(`${actor.id}/`) && input.file_path !== old?.file_path) throw new AppError("RESOURCE_FILE_INVALID", "Upload the PDF again before saving.");
+    const values = { title: input.title, slug: slugify(input.title), description: input.description, access_mode: input.access_mode, price_kobo: input.price_kobo, file_path: input.file_path, active: input.active, updated_at: new Date().toISOString() };
+    const saved = requireDb(await (input.id ? ctx.db.from(resource).update(values).eq("id", input.id) : ctx.db.from(resource).insert({ ...values, created_by: actor.id })).select("id,file_path").single());
+    if (old && old.file_path !== saved.file_path) await ctx.db.storage.from("digital-resources").remove([old.file_path]);
+    await audit(ctx, actor.id, input.id ? "digital_resource_updated" : "digital_resource_created", resource, saved.id);
+    invalidatePublic();
+    return { saved: true, id: saved.id };
+  }
   if (resource === "promotions") {
     const input = z.object({ id: z.string().uuid().optional(), code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/), description: z.string().max(200).default(""), discount_type: z.enum(["percent", "fixed"]), discount_value: z.number().int().positive(), minimum_subtotal: z.number().int().nonnegative().default(0), maximum_discount: z.number().int().positive().nullable().default(null), usage_limit: z.number().int().positive().nullable().default(null), starts_at: z.string().datetime(), ends_at: z.string().datetime().nullable().default(null), active: z.boolean().default(false) }).parse(body);
     if (input.discount_type === "percent" && input.discount_value > 10000) throw new AppError("PROMO_INVALID", "Percentage discounts must be 100% or less.");

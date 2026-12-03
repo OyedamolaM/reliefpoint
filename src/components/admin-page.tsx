@@ -60,6 +60,7 @@ const sections: { key: string; label: string; roles: StaffRole[] }[] = [
   { key: "prescriptions", label: "Prescriptions", roles: ["owner", "admin", "pharmacist"] },
   { key: "shipping_zones", label: "Delivery zones", roles: ["owner", "admin", "fulfillment"] },
   { key: "blog_posts", label: "Health Tips", roles: ["owner", "admin", "editor", "pharmacist"] },
+  { key: "digital_resources", label: "Ebooks", roles: ["owner", "admin"] },
   { key: "store_reviews", label: "Customer reviews", roles: ["owner", "admin"] },
   { key: "contact_messages", label: "Enquiries", roles: ["owner", "admin", "support"] },
   { key: "profiles", label: "Customers", roles: ["owner", "admin", "support"] },
@@ -98,9 +99,9 @@ const workspaceGroups = [
   { key: "delivery", label: "Delivery", icon: Truck, resources: ["shipping_zones"] },
   {
     key: "content",
-    label: "Health Tips",
+    label: "Content",
     icon: BookOpen,
-    resources: ["blog_posts"],
+    resources: ["blog_posts", "digital_resources"],
   },
   {
     key: "settings",
@@ -132,6 +133,7 @@ const recordNames: Record<string, string> = {
   inventory_batches: "product stock",
   shipping_zones: "delivery zone",
   blog_posts: "tips",
+  digital_resources: "ebook",
   store_reviews: "customer review",
   staff_roles: "staff",
   profiles: "customer",
@@ -683,6 +685,8 @@ export function AdminPage({
                   <AdminRewards mode={active} rows={data.data?.rows ?? []} onSaved={refresh} />
                 ) : active === "doctors" ? (
                   <AdminDoctors rows={data.data?.rows ?? []} onSaved={refresh} />
+                ) : active === "digital_resources" ? (
+                  <AdminDigitalResources rows={data.data?.rows ?? []} onSaved={refresh} />
                 ) : active === "settings" && data.data?.rows[0] ? (
                   <SettingsForm value={data.data.rows[0]} onSaved={refresh} />
                 ) : active === "profiles" ? (
@@ -2151,6 +2155,47 @@ function StaffInvite({ onSaved, canGrantOwner }: { onSaved: () => void; canGrant
       </button>
     </form>
   );
+}
+
+function AdminDigitalResources({ rows, onSaved }: { rows: any[]; onSaved: () => void }) {
+  const [draft, setDraft] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft?.file_path) { toast.error("Upload a PDF before saving."); return; }
+    setBusy(true);
+    try {
+      await send("admin/digital_resources", { id: draft.id, title: draft.title, description: draft.description, access_mode: draft.access_mode, price_kobo: draft.access_mode === "paid" ? Math.round(Number(draft.price) * 100) : 0, file_path: draft.file_path, active: draft.active });
+      toast.success("Ebook saved.");
+      setDraft(null);
+      onSaved();
+    } catch (error) { notifyError(error); }
+    finally { setBusy(false); }
+  }
+  async function chooseFile(file?: File) {
+    if (!file || !draft) return;
+    setBusy(true);
+    try {
+      const uploaded = await uploadFile<{ path: string }>("ebook", file);
+      setDraft((current: any) => ({ ...current, file_path: uploaded.path, filename: file.name }));
+    } catch (error) { notifyError(error); }
+    finally { setBusy(false); }
+  }
+  return <section className="space-y-4">
+    <div className="flex justify-end"><button className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white" onClick={() => setDraft({ title: "", description: "", access_mode: "free", price: "", file_path: "", active: false })}><Plus size={16} />Add ebook</button></div>
+    {rows.length ? <div className="grid gap-3 md:grid-cols-2">{rows.map((row) => <article key={row.id} className="rounded-xl border bg-white p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-bold">{row.title}</h3><p className="mt-1 text-sm text-slate-600">{row.access_mode === "paid" ? formatNaira(Number(row.price_kobo) / 100) : "Free"}</p></div><span className={`rounded-full px-2 py-1 text-xs font-semibold ${row.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{row.active ? "Published" : "Hidden"}</span></div>{row.description && <p className="mt-2 text-sm text-slate-600">{row.description}</p>}<button className="mt-4 rounded-lg border px-3 py-2 text-sm font-semibold text-brand" onClick={() => setDraft({ ...row, price: (Number(row.price_kobo) / 100).toString(), filename: "Current PDF" })}>Edit</button></article>)}</div> : <EmptyWorkspace title="No ebooks yet" description="Upload a PDF to add your first resource." />}
+    <WorkspaceModal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? "Edit ebook" : "Add ebook"} size="medium">
+      {draft && <form className="mt-5 space-y-4" onSubmit={(event) => void save(event)}>
+        <label className="block text-sm font-semibold">Title<input className="commerce-input mt-1" required minLength={2} maxLength={120} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label>
+        <label className="block text-sm font-semibold">Description<textarea className="commerce-input mt-1" rows={3} maxLength={500} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
+        <label className="block text-sm font-semibold">PDF<input className="commerce-input mt-1" type="file" accept="application/pdf,.pdf" required={!draft.file_path} onChange={(event) => void chooseFile(event.target.files?.[0])} />{draft.filename && <span className="mt-1 block text-xs text-slate-500">{draft.filename}</span>}</label>
+        <label className="block text-sm font-semibold">Access<select className="commerce-input mt-1" value={draft.access_mode} onChange={(event) => setDraft({ ...draft, access_mode: event.target.value })}><option value="free">Free</option><option value="paid">Paid</option></select></label>
+        {draft.access_mode === "paid" && <label className="block text-sm font-semibold">Price (NGN)<input className="commerce-input mt-1" type="number" min="1" step="0.01" required value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} /></label>}
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.target.checked })} />Publish in resources</label>
+        <button disabled={busy} className="min-h-11 w-full rounded-lg bg-brand px-4 py-2 font-bold text-white disabled:opacity-60">{busy ? "Saving…" : "Save ebook"}</button>
+      </form>}
+    </WorkspaceModal>
+  </section>;
 }
 
 function AdminDoctors({ rows, onSaved }: { rows: any[]; onSaved: () => void }) {

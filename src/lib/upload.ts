@@ -1,6 +1,6 @@
 import { api, send, ClientError } from "./api";
 export async function uploadFile<T>(
-  kind: "media" | "prescription" | "payment" | "prescription_request",
+  kind: "media" | "prescription" | "payment" | "prescription_request" | "ebook",
   file: File,
   orderId?: string,
   trackingToken?: string,
@@ -13,14 +13,24 @@ export async function uploadFile<T>(
   },
 ): Promise<T> {
   const isPrescription = kind === "prescription" || kind === "prescription_request";
+  const isEbook = kind === "ebook";
   const limit = (isPrescription ? 5 : 10) * 1024 * 1024;
   if (!file.size || file.size > limit)
     throw new ClientError(`Choose a file up to ${isPrescription ? 5 : 10} MB.`, "FILE_SIZE", 400);
   if (
-    !["image/jpeg", "image/png", ...(isPrescription ? ["application/pdf"] : [])].includes(file.type)
+    ![
+      "image/jpeg",
+      "image/png",
+      ...(isPrescription || isEbook ? ["application/pdf"] : []),
+    ].includes(file.type) ||
+    (isEbook && file.type !== "application/pdf")
   )
     throw new ClientError(
-      !isPrescription ? "Choose a JPEG or PNG photo." : "Choose a PDF, JPEG or PNG prescription.",
+      isEbook
+        ? "Choose a PDF ebook."
+        : !isPrescription
+          ? "Choose a JPEG or PNG photo."
+          : "Choose a PDF, JPEG or PNG prescription.",
       "FILE_TYPE",
       400,
     );

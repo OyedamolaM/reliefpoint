@@ -121,6 +121,23 @@ export async function prepareNotification(ctx: Context, message: OutboxMessage) 
       },
     ];
   }
+  if (message.kind === "ebook_purchase") {
+    const purchase = requireDb(await ctx.db.from("digital_resource_purchases").select("id,name,status,resource_id").eq("id", message.body).single());
+    if (purchase.status !== "paid") throw new Error("The ebook payment is not confirmed.");
+    const resource = requireDb(await ctx.db.from("digital_resources").select("title,active").eq("id", purchase.resource_id).single());
+    if (!resource.active) throw new Error("The purchased resource is not currently available.");
+    let expires = message.link_expires_at;
+    if (!expires || Date.parse(expires) <= Date.now()) {
+      expires = new Date(Date.now() + 7 * 86400000).toISOString();
+      checkDb(await ctx.db.from("notification_outbox").update({ link_expires_at: expires }).eq("id", message.id));
+    }
+    const token = ctx.hash(`ebook-download:${message.id}:${purchase.id}:${expires}`);
+    checkDb(await ctx.db.from("digital_resource_download_tokens").upsert({ token_hash: ctx.hash(token), purchase_id: purchase.id, expires_at: expires, max_downloads: 5 }, { onConflict: "token_hash" }));
+    email.title = "Your ebook is ready";
+    email.greeting = purchase.name;
+    email.paragraphs = [`Your payment is confirmed for “${resource.title}”. Use the secure link below to download your PDF.`, "The download link expires in 7 days and allows up to 5 downloads."];
+    email.actions = [["Download ebook", `${ctx.origin}/api/resources/file?token=${token}`]];
+  }
   if (message.order_id) {
     const order = requireDb(
       await ctx.db

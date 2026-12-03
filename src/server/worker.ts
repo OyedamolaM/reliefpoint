@@ -2,6 +2,7 @@ import { prepareNotification } from "./notifications";
 import { config } from "./config";
 import { checkDb, timedFetch, requireDb, AppError } from "./errors";
 import { paystack, reconcile } from "./payments";
+import { reconcileResourcePayment } from "./resource-download";
 import type { Context } from "./session";
 export async function runWorker(ctx: Context) {
   const db = ctx.db;
@@ -19,8 +20,11 @@ export async function runWorker(ctx: Context) {
       continue;
     }
     try {
-      if (event.payload.event === "charge.success")
-        await reconcile(ctx, String(event.payload.data.reference));
+      if (event.payload.event === "charge.success") {
+        const reference = String(event.payload.data.reference);
+        if (reference.startsWith("ER-")) await reconcileResourcePayment(ctx, reference);
+        else await reconcile(ctx, reference);
+      }
       // Refund state is reconciled from the provider below, not trusted from event payload.
       checkDb(
         await db
@@ -62,6 +66,11 @@ export async function runWorker(ctx: Context) {
     } catch {
       /* Retry in the next bounded reconciliation pass. */
     }
+  }
+  const pendingResources = requireDb(await db.from("digital_resource_purchases").select("reference").eq("status", "pending").not("reference", "is", null).lt("created_at", new Date(Date.now() - 60000).toISOString()).gt("created_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("created_at").limit(10));
+  for (const purchase of pendingResources) {
+    if (Date.now() > deadline) break;
+    try { await reconcileResourcePayment(ctx, purchase.reference); } catch { /* Recheck next worker pass. */ }
   }
   const refunds = requireDb(
     await db
@@ -223,6 +232,7 @@ export async function runWorker(ctx: Context) {
     .delete()
     .lt("window_start", new Date(Date.now() - 86400000).toISOString());
   await db.from("tracking_tokens").delete().lt("expires_at", new Date().toISOString());
+  await db.from("digital_resource_download_tokens").delete().lt("expires_at", new Date().toISOString());
   checkDb(await db.from("mfa_browser_grants").delete().lt("expires_at", new Date().toISOString()));
   const oldUploads = requireDb(
     await db

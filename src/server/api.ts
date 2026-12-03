@@ -43,7 +43,7 @@ import {
   queueNewsletterCampaign,
   subscribeNewsletter,
 } from "./newsletter";
-import { downloadFreeResource } from "./resource-download";
+import { beginResourcePurchase, downloadFreeResource, downloadPaidResource, publicResources, resourcePaymentCallback } from "./resource-download";
 
 export async function handleApi(request: Request) {
   const requestId = crypto.randomUUID();
@@ -68,6 +68,7 @@ export async function handleApi(request: Request) {
     let result: unknown;
     // Public reads do not create cookies and may be cached independently of customer sessions.
     if (method === "GET" && path === "catalog") result = await catalog(url.searchParams);
+    else if (method === "GET" && path === "resources") result = await publicResources(requestContext(request));
     else if (method === "GET" && path === "services/doctors") {
       const ctx = requestContext(request);
       result = { doctors: requireDb(await ctx.db.from("service_doctors").select("id,name,specialty,service_type").eq("active", true).order("name")) };
@@ -95,8 +96,14 @@ export async function handleApi(request: Request) {
       };
       if (path === "newsletter/subscribe" && method === "POST")
         result = await subscribeNewsletter(ctx, await body());
+      else if (path === "resources/purchase" && method === "POST")
+        result = await beginResourcePurchase(ctx, await body());
       else if (path === "resources/download" && method === "POST")
         return await downloadFreeResource(ctx, await body());
+      else if (path === "resources/file" && method === "GET")
+        return await downloadPaidResource(ctx, url.searchParams.get("token") ?? "");
+      else if (path === "resources/callback" && method === "GET")
+        return await resourcePaymentCallback(ctx, url.searchParams.get("reference") ?? "");
       else if (path === "newsletter/confirm" && method === "GET")
         return await confirmNewsletter(ctx, url.searchParams.get("token") ?? "");
       else if (path === "newsletter/unsubscribe" && method === "GET")
@@ -342,7 +349,7 @@ export async function handleApi(request: Request) {
         result = await runWorker(ctx);
       } else throw new AppError("NOT_FOUND", "This service couldn’t be found.", 404);
     }
-    if (method === "GET" && ["catalog", "posts", "settings", "zones", "reviews"].includes(path))
+    if (method === "GET" && ["catalog", "posts", "settings", "zones", "reviews", "resources"].includes(path))
       responseHeaders.set(
         "Cache-Control",
         path === "zones"

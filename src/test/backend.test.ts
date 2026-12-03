@@ -1629,6 +1629,17 @@ describe("category subcategory filtering", () => {
   });
 });
 describe("payment, content and upload boundaries", () => {
+  it("limits ebook download links to paid purchases and five downloads", async () => {
+    const resource = (await db.query<{ id: string }>(`insert into digital_resources(slug,title,file_path,access_mode,price_kobo,active,created_by) values ('test-ebook','Test ebook','${owner}/test.pdf','paid',1000,true,'${owner}') returning id`)).rows[0]!.id;
+    const purchase = (await db.query<{ id: string }>(`insert into digital_resource_purchases(request_id,resource_id,reference,name,email,phone,amount_kobo,status) values ($1,$2,'ER-1234567890abcdef1234567890abcdef','Reader','reader@example.com','08012345678',1000,'paid') returning id`, [crypto.randomUUID(), resource])).rows[0]!.id;
+    const token = "a".repeat(64);
+    await db.query("insert into digital_resource_download_tokens(token_hash,purchase_id,expires_at,max_downloads) values ($1,$2,now()+interval '1 day',5)", [token, purchase]);
+    for (let i = 0; i < 5; i++) {
+      const result = await db.query<{ file_path: string }>("select * from consume_digital_resource_download($1)", [token]);
+      expect(result.rows[0]?.file_path).toBe(`${owner}/test.pdf`);
+    }
+    await expect(db.query("select * from consume_digital_resource_download($1)", [token])).rejects.toThrow("RESOURCE_LINK_UNAVAILABLE");
+  });
   it.each([0, 10000, 239999, 240000, 246249, 249999, 250000, 500000, 20000000])(
     "grosses up %i kobo without undercharging",
     (base) => {
