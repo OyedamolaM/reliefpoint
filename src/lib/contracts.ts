@@ -152,6 +152,7 @@ export type Quote = {
   delivery: number;
   processing: number;
   total: number;
+  paystack_fee_payer?: "business" | "customer";
   prescription: boolean;
   eta: string;
   promo_code?: string;
@@ -170,6 +171,8 @@ export type PublicSettings = {
   about_intro?: string;
   founder_name?: string;
   founder_title?: string;
+  founder_photo?: string;
+  pharmacy_photo?: string;
   acpn_logo?: string;
   psn_logo?: string;
   privacy_text?: string;
@@ -220,4 +223,18 @@ export function grossUp(base: number, rate = 150, fixed = 10000, threshold = 250
   }
   const total = search(Math.max(base, threshold), base + cap);
   return { total, processing: total - base };
+}
+
+export function estimatePaystackFee(base: number, internationalCard = false) {
+  if (!Number.isSafeInteger(base) || base < 0) throw new Error("Invalid payment amount");
+  if (!internationalCard) return grossUp(base, 150, 10000, 250000, 200000).processing;
+  const fee = (gross: number) => Math.ceil((gross * 390) / 10000) + 10000;
+  let low = base;
+  let high = base + Math.ceil(base * 0.05) + 20000;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (middle - fee(middle) >= base) high = middle;
+    else low = middle + 1;
+  }
+  return low - base;
 }

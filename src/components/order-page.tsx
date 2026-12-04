@@ -414,7 +414,9 @@ export function OrderView({
             {[
               ["Subtotal", order.subtotal],
               ["Delivery", order.delivery],
-              ["Processing fee", order.processing],
+              ...(Number(order.processing) > 0
+                ? [["Processing fee", order.processing] as [string, number]]
+                : []),
               ["Total", order.total],
             ].map(([label, amount]) => (
               <div
@@ -428,6 +430,12 @@ export function OrderView({
               </div>
             ))}
           </dl>
+          {order.paystack_fee_payer === "customer" && order.payment_status === "pending" && (
+            <p className="mt-3 text-sm text-slate-600">
+              Paystack will show and add its transaction fee in the secure payment window. It is not
+              included in this order total.
+            </p>
+          )}
           <OrderReceipt
             embedded
             document={data.data.receipt}

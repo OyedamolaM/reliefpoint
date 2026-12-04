@@ -188,7 +188,9 @@ export async function prepareNotification(ctx: Context, message: OutboxMessage) 
         ["Paid on", receiptDate(receipt.paid_at) + " WAT"],
         ["Subtotal", formatNaira(receipt.subtotal / 100)],
         ["Delivery", formatNaira(receipt.delivery / 100)],
-        ["Processing fee", formatNaira(receipt.processing / 100)],
+        ...(receipt.processing > 0
+          ? [["Processing fee", formatNaira(receipt.processing / 100)] as [string, string]]
+          : []),
         ["Total paid", formatNaira(receipt.total / 100)],
       );
       email.receiptUrl = `${url}#receipt`;

@@ -1116,6 +1116,8 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
           about_intro: z.string().trim().min(1).max(1000),
           founder_name: z.string().trim().min(2).max(120),
           founder_title: z.string().trim().max(160),
+          founder_photo: z.string().url().or(z.literal("")).optional(),
+          pharmacy_photo: z.string().url().or(z.literal("")).optional(),
           pcn_logo: z.string().url().or(z.literal("/pcn-logo.webp")).or(z.literal("")),
           acpn_logo: z.string().url().or(z.literal("/acpn-logo.jpg")).or(z.literal("")),
           psn_logo: z.string().url().or(z.literal("/psn-logo.jpg")).or(z.literal("")),
@@ -1128,15 +1130,18 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         launch_approved: z.boolean(),
         refund_fee_policy: z.enum(["refund", "retain"]).nullable(),
         prescription_retention_days: z.number().int().min(1).max(3650).nullable(),
-        fee_rate: z.number().int().min(0).max(9999),
-        fee_fixed: z.number().int().min(0).max(10000000),
-        fee_threshold: z.number().int().min(0).max(100000000),
-        fee_cap: z.number().int().min(0).max(10000000),
+        paystack_fee_payer: z.enum(["business", "customer"]),
+        fee_rate: z.literal(0),
+        fee_fixed: z.literal(0),
+        fee_threshold: z.literal(0),
+        fee_cap: z.literal(0),
       })
       .parse(body);
     if (input.public_data.pcn_logo) assertMedia(input.public_data.pcn_logo);
     if (input.public_data.acpn_logo) assertMedia(input.public_data.acpn_logo);
     if (input.public_data.psn_logo) assertMedia(input.public_data.psn_logo);
+    if (input.public_data.founder_photo) assertMedia(input.public_data.founder_photo);
+    if (input.public_data.pharmacy_photo) assertMedia(input.public_data.pharmacy_photo);
     if (
       input.launch_approved &&
       (!input.public_data.address ||
@@ -1182,6 +1187,36 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
   return { id, message: "Changes saved." };
 }
 export async function adminAction(ctx: Context, action: string, body: unknown) {
+  if (action === "save-about-photo") {
+    const actor = await requireStaff(ctx, ["owner", "admin"]);
+    const input = z
+      .object({
+        field: z.enum(["founder_photo", "pharmacy_photo", "pcn_logo", "acpn_logo", "psn_logo"]),
+        url: z.string().url().or(z.literal("")),
+      })
+      .parse(body);
+    await rate(ctx, "settings-photo", 30, 60, actor.id);
+    if (input.url) assertMedia(input.url);
+
+    const settings = requireDb(
+      await ctx.db.from("settings").select("public_data").eq("id", true).single(),
+    );
+    checkDb(
+      await ctx.db
+        .from("settings")
+        .update({
+          public_data: {
+            ...(settings.public_data ?? {}),
+            [input.field]: input.url,
+          },
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", true),
+    );
+    await audit(ctx, actor.id, "save", "settings", input.field);
+    invalidatePublic();
+    return { message: "Photo saved." };
+  }
   if (action === "move-product-order") {
     const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
     const input = z

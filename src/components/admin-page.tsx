@@ -144,11 +144,13 @@ export function PhotoUpload({
   value,
   onChange,
   label = "Photo",
+  successMessage = "Photo uploaded.",
   onUploadingChange,
 }: {
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string) => void | Promise<void>;
   label?: string;
+  successMessage?: string;
   onUploadingChange?: (uploading: boolean) => void;
 }) {
   const id = useId();
@@ -200,8 +202,8 @@ export function PhotoUpload({
               onUploadingChange?.(true);
               try {
                 const result = await uploadFile<{ images: { medium: string } }>("media", selected);
-                onChange(result.images.medium);
-                toast.success("Photo uploaded.");
+                await onChange(result.images.medium);
+                toast.success(successMessage);
               } catch (error) {
                 setFile(null);
                 setPreview("");
@@ -2672,6 +2674,8 @@ function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
   const [logo, setLogo] = useState(value.public_data?.pcn_logo ?? "/pcn-logo.webp");
   const [acpnLogo, setAcpnLogo] = useState(value.public_data?.acpn_logo ?? "/acpn-logo.jpg");
   const [psnLogo, setPsnLogo] = useState(value.public_data?.psn_logo ?? "/psn-logo.jpg");
+  const [founderPhoto, setFounderPhoto] = useState(value.public_data?.founder_photo ?? "");
+  const [pharmacyPhoto, setPharmacyPhoto] = useState(value.public_data?.pharmacy_photo ?? "");
   const [busy, setBusy] = useState(false);
   const readiness = useQuery({
     queryKey: ["private", "admin-checkout-readiness"],
@@ -2709,19 +2713,20 @@ function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
               pcn_logo: logo,
               acpn_logo: acpnLogo,
               psn_logo: psnLogo,
+              founder_photo: founderPhoto,
+              pharmacy_photo: pharmacyPhoto,
             },
             checkout_enabled: d["checkout_enabled"] === "on",
             launch_approved: d["launch_approved"] === "on",
             refund_fee_policy: d["refund_fee_policy"] || null,
+            paystack_fee_payer: d["paystack_fee_payer"] === "customer" ? "customer" : "business",
             prescription_retention_days: d["prescription_retention_days"]
               ? Number(d["prescription_retention_days"])
               : null,
-            ...Object.fromEntries(
-              ["fee_rate", "fee_fixed", "fee_threshold", "fee_cap"].map((k) => [
-                k,
-                Math.round(Number(d[k]) * 100),
-              ]),
-            ),
+            fee_rate: 0,
+            fee_fixed: 0,
+            fee_threshold: 0,
+            fee_cap: 0,
           });
           toast.success("Business settings saved.");
           void readiness.refetch();
@@ -2840,8 +2845,44 @@ function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <PhotoUpload value={acpnLogo} onChange={setAcpnLogo} label="ACPN membership logo" />
-            <PhotoUpload value={psnLogo} onChange={setPsnLogo} label="PSN membership logo" />
+            <PhotoUpload
+              value={founderPhoto}
+              onChange={async (url) => {
+                await send("admin/actions/save-about-photo", { field: "founder_photo", url });
+                setFounderPhoto(url);
+              }}
+              label="Founder photo"
+              successMessage="Founder photo saved."
+            />
+            <PhotoUpload
+              value={pharmacyPhoto}
+              onChange={async (url) => {
+                await send("admin/actions/save-about-photo", { field: "pharmacy_photo", url });
+                setPharmacyPhoto(url);
+              }}
+              label="Pharmacy photo"
+              successMessage="Pharmacy photo saved."
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <PhotoUpload
+              value={acpnLogo}
+              onChange={async (url) => {
+                await send("admin/actions/save-about-photo", { field: "acpn_logo", url });
+                setAcpnLogo(url);
+              }}
+              label="ACPN membership logo"
+              successMessage="ACPN logo saved."
+            />
+            <PhotoUpload
+              value={psnLogo}
+              onChange={async (url) => {
+                await send("admin/actions/save-about-photo", { field: "psn_logo", url });
+                setPsnLogo(url);
+              }}
+              label="PSN membership logo"
+              successMessage="PSN logo saved."
+            />
           </div>
         </div>
       </details>
@@ -2856,7 +2897,15 @@ function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
           />
         ))}
       </section>
-      <PhotoUpload value={logo} onChange={setLogo} label="Authorised PCN artwork" />
+      <PhotoUpload
+        value={logo}
+        onChange={async (url) => {
+          await send("admin/actions/save-about-photo", { field: "pcn_logo", url });
+          setLogo(url);
+        }}
+        label="Authorised PCN artwork"
+        successMessage="PCN artwork saved."
+      />
       <label className="block text-sm font-semibold">
         Refund treatment of processing fees
         <select
@@ -2878,25 +2927,24 @@ function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
         defaultValue={value.prescription_retention_days ?? ""}
       />
       <details className="rounded-xl border border-slate-200 p-4">
-        <summary className="cursor-pointer text-sm font-semibold">Payment fee schedule</summary>
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          {[
-            ["fee_rate", "Processing rate (%)"],
-            ["fee_fixed", "Fixed fee (NGN)"],
-            ["fee_threshold", "Fixed fee threshold (NGN)"],
-            ["fee_cap", "Fee cap (NGN)"],
-          ].map(([key, label]) => (
-            <Field
-              key={key}
-              name={key}
-              label={label!}
-              type="number"
-              min="0"
-              step="0.01"
-              defaultValue={value[key!] / 100}
-              required
-            />
-          ))}
+        <summary className="cursor-pointer text-sm font-semibold">Paystack transaction fee</summary>
+        <div className="mt-4">
+          <label className="block text-sm font-semibold">
+            Who pays Paystack’s transaction fee?
+            <select
+              name="paystack_fee_payer"
+              defaultValue={value.paystack_fee_payer ?? "business"}
+              className="commerce-input mt-2"
+            >
+              <option value="business">ReliefPoint pays</option>
+              <option value="customer">Customer pays through Paystack</option>
+            </select>
+          </label>
+          <p className="mt-3 text-sm font-normal text-slate-600">
+            Match this to Paystack Dashboard → Settings → Preferences → Pass fees to customers.
+            The app cannot read that dashboard switch. Paystack calculates and adds its fee at
+            payment; the app never adds a processing fee to the order total.
+          </p>
         </div>
       </details>
       <label className="flex gap-2">

@@ -124,7 +124,7 @@ export function ReceiptDocument({ receipt }: { receipt: Receipt }) {
             ["Delivery", receipt.delivery],
             ["Processing fee", receipt.processing],
             ["Total paid", receipt.total],
-          ].map(([label, amount]) => (
+          ].filter(([label, amount]) => label !== "Processing fee" || Number(amount) > 0).map(([label, amount]) => (
             <div key={label} className={label === "Total paid" ? "receipt-grand-total" : ""}>
               <dt>{label}</dt>
               <dd>{formatNaira(Number(amount) / 100)}</dd>

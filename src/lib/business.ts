@@ -5,7 +5,7 @@ export const policyDefaults: PublicSettings = {
 
 Provide accurate contact and delivery details and keep your account credentials secure. You may shop as a guest. Account registration requires email verification. Pharmacy staff may contact you about your purchase or prescription.
 
-Prices are displayed in Nigerian naira. Delivery charges and any payment processing fee are shown before you pay. Online payments are confirmed with our payment provider; cash or bank-transfer payments on staff-created orders are confirmed by authorised staff. Do not pay again while a payment is being checked.
+Prices are displayed in Nigerian naira. Delivery charges are shown before you pay. If the customer is set to pay Paystack's transaction fee, Paystack calculates and shows that fee in its secure payment window before confirmation. Online payments are confirmed with our payment provider; cash or bank-transfer payments on staff-created orders are confirmed by authorised staff. Do not pay again while a payment is being checked.
 
 Product availability is checked at checkout. Prescription medicines require a valid prescription and pharmacist approval before dispatch. Substitutions require your consent. Website health information does not replace individual advice from a qualified healthcare professional.
 
@@ -29,7 +29,7 @@ Prescription orders require pharmacist approval before dispatch. If a prescripti
 
 Medicine returns require pharmacist assessment because storage and product integrity affect safety. Please contact us before returning a medicine. This does not remove any rights you have regarding defective or incorrectly supplied goods.
 
-Approved refunds are processed through the original payment channel. We provide a breakdown of the products, delivery and processing fees included in your refund. Any processing-fee treatment must follow the terms approved and shown before your purchase. Your bank or payment provider determines when processed funds appear in your account.
+Approved refunds are processed through the original payment channel. We provide a breakdown of the products and delivery included in your refund. Any Paystack transaction fee is charged and handled by Paystack according to its terms. Your bank or payment provider determines when processed funds appear in your account.
 
 If a payment appears pending, check its status or contact us before paying again.`,
   shipping_text: `Delivery availability, fees and estimated delivery times depend on your location. Select the delivery area that matches your address during checkout to see the applicable terms before payment.

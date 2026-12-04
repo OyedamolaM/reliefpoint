@@ -172,10 +172,24 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
               </p>
             </section>
             <InfoCard icon={<UserRound size={20} />} title="Founder">
-              <p className="font-semibold text-brand-ink">
-                {settings.founder_name || "Pharm. Chisom Onyejegbu"}
-              </p>
-              <p>{settings.founder_title || "Founder, ReliefPoint Pharmacy"}</p>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                {settings.founder_photo && (
+                  <img
+                    src={settings.founder_photo}
+                    alt={settings.founder_name || "Founder of ReliefPoint Pharmacy"}
+                    className="aspect-[4/5] w-full max-w-40 rounded-xl object-cover"
+                    width={320}
+                    height={400}
+                    loading="lazy"
+                  />
+                )}
+                <div>
+                  <p className="font-semibold text-brand-ink">
+                    {settings.founder_name || "Pharm. Chisom Onyejegbu"}
+                  </p>
+                  <p>{settings.founder_title || "Founder, ReliefPoint Pharmacy"}</p>
+                </div>
+              </div>
             </InfoCard>
             <InfoCard icon={<ShieldCheck size={20} />} title="Licenses & memberships">
               <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -207,6 +221,18 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
                 />
               </div>
             </InfoCard>
+            {settings.pharmacy_photo && (
+              <figure className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:col-span-2">
+                <img
+                  src={settings.pharmacy_photo}
+                  alt="ReliefPoint Pharmacy"
+                  className="aspect-[16/7] w-full object-cover"
+                  width={1600}
+                  height={700}
+                  loading="lazy"
+                />
+              </figure>
+            )}
             <div className="md:col-span-2">
               <InfoCard icon={<MapPin size={20} />} title="Visit or contact us">
                 {settings.address && <p>{settings.address}</p>}

@@ -169,12 +169,15 @@ export async function receiptPdf(receipt: Receipt): Promise<Uint8Array> {
   }
   const paymentBottom = y;
   y = summaryTop;
-  for (const [label, amount] of [
+  const totals: Array<[string, number]> = [
     ["Subtotal", receipt.subtotal],
     ["Delivery", receipt.delivery],
     ["Processing fee", receipt.processing],
     ["Total paid", receipt.total],
-  ] as const) {
+  ];
+  for (const [label, amount] of totals.filter(
+    ([label, amount]) => label !== "Processing fee" || amount > 0,
+  )) {
     const total = label === "Total paid";
     if (total) {
       y -= 8;

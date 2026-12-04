@@ -207,10 +207,11 @@ vi.mock("@/lib/api", () => ({
             public_data: {},
             checkout_enabled: false,
             launch_approved: false,
-            fee_rate: 150,
-            fee_fixed: 10000,
-            fee_threshold: 250000,
-            fee_cap: 200000,
+            fee_rate: 0,
+            fee_fixed: 0,
+            fee_threshold: 0,
+            fee_cap: 0,
+            paystack_fee_payer: "business",
           },
         ],
         more: false,
@@ -686,7 +687,7 @@ describe("pharmacy workspaces", () => {
       }),
     ).not.toBeChecked();
   });
-  it("shows naira and percentage fees while preserving the server's integer units", async () => {
+  it("sets who pays Paystack while keeping app processing fees at zero", async () => {
     state.showSettings = true;
     render(<AdminPage />);
     fireEvent.click(
@@ -694,23 +695,22 @@ describe("pharmacy workspaces", () => {
         name: "Settings",
       }),
     );
-    const rate = await screen.findByLabelText("Processing rate (%)");
-    expect(rate).toHaveValue(1.5);
-    expect(screen.getByLabelText("Fixed fee (NGN)")).toHaveValue(100);
-    expect(screen.getByLabelText("Fee cap (NGN)")).toHaveValue(2000);
+    const feePayer = await screen.findByLabelText("Who pays Paystack’s transaction fee?");
+    expect(feePayer).toHaveValue("business");
     expect(screen.getByLabelText("Founder name")).toHaveValue("Pharm. Chisom Onyejegbu");
     fireEvent.change(screen.getByLabelText("Founder name"), { target: { value: "Pharm. Ada Okafor" } });
     fireEvent.change(screen.getByLabelText("About introduction"), {
       target: { value: "Care and medicines for families." },
     });
-    fireEvent.change(screen.getByLabelText("Fixed fee (NGN)"), { target: { value: "125.25" } });
+    fireEvent.change(feePayer, { target: { value: "customer" } });
     fireEvent.submit(screen.getByRole("button", { name: "Save settings" }).closest("form")!);
     await waitFor(() =>
       expect(state.actions.find((a) => a.path === "admin/settings")?.input).toMatchObject({
-        fee_rate: 150,
-        fee_fixed: 12525,
-        fee_threshold: 250000,
-        fee_cap: 200000,
+        fee_rate: 0,
+        fee_fixed: 0,
+        fee_threshold: 0,
+        fee_cap: 0,
+        paystack_fee_payer: "customer",
         public_data: expect.objectContaining({
           about_intro: "Care and medicines for families.",
           founder_name: "Pharm. Ada Okafor",
