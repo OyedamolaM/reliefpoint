@@ -1022,6 +1022,7 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
             "multivitamins",
           ])
           .default("auto"),
+        icon_image: z.string().url().or(z.literal("")).default(""),
         product_ids: z.array(z.string().uuid()).max(500).default([]),
         navigation_group: z
           .enum(["Medicines & health", "Beauty & everyday care", "Other"])
@@ -1034,6 +1035,7 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         subcategory_names: z.array(z.string().trim().min(2).max(80)).max(60).default([]),
       })
       .parse(body);
+    if (input.icon_image) assertMedia(input.icon_image);
     id = requireDb(
       await db.rpc("save_category_products", {
         p_id: input.id ?? null,
@@ -1047,6 +1049,7 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
         .from("categories")
         .update({
           icon: input.icon,
+          icon_image: input.icon_image,
           navigation_group: input.navigation_group,
           navigation_order: input.navigation_order,
           navigation_label: input.navigation_label,

@@ -820,7 +820,11 @@ export function AdminPage({
                             </strong>
                             {active === "categories" && (
                               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand" aria-label={`${row.name} icon`}>
-                                <CategoryIcon category={row.name ?? ""} icon={row.icon} size={20} />
+                                {row.icon_image ? (
+                                  <img src={row.icon_image} alt="" className="size-full rounded-xl object-cover" />
+                                ) : (
+                                  <CategoryIcon category={row.name ?? ""} icon={row.icon} size={20} />
+                                )}
                               </span>
                             )}
                           </div>

@@ -1270,7 +1270,11 @@ export function PharmacyStorefront({
                     >
                       <span>{item}</span>
                       <span className={`shop-category-icon shop-category-tone-${index % 3}`}>
-                        <CategoryIcon category={item} icon={shop.categoryIcons[item]} />
+                        {shop.categoryImages[item] ? (
+                          <img src={shop.categoryImages[item]} alt="" loading="lazy" />
+                        ) : (
+                          <CategoryIcon category={item} icon={shop.categoryIcons[item]} />
+                        )}
                       </span>
                     </button>
                   ))}

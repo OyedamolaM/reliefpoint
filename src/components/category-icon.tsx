@@ -31,6 +31,107 @@ import {
   Wind,
   type LucideIcon,
 } from "lucide-react";
+import {
+  Allergies,
+  AsthmaInhaler,
+  BandageAdhesive,
+  BabyFormula,
+  BloodPressureMonitor,
+  BlisterPillsOvalX14,
+  CleanHands,
+  Cleaning,
+  CoughingAlt,
+  EarNoseThroat,
+  FamilyPlanning,
+  Fruits,
+  HealthAlt,
+  Heartbeat,
+  MalariaTesting,
+  Medicines,
+  MentalHealth,
+  Microscope as HealthMicroscope,
+  Pain,
+  PpeFaceShield,
+  SkinLayers,
+  SexualReproductiveHealth,
+  Stomach,
+  SyringeVaccine,
+  TopicalMedicine,
+  Tooth,
+  type HealthIcon,
+} from "@healthicons/react";
+
+const illustratedCategoryIcons: Record<string, HealthIcon> = {
+  pill: Medicines,
+  prescription: BlisterPillsOvalX14,
+  wellness: Heartbeat,
+  beauty: SkinLayers,
+  baby: BabyFormula,
+  devices: BloodPressureMonitor,
+  "personal-care": CleanHands,
+  "oral-care": Tooth,
+  "first-aid": BandageAdhesive,
+  "pain-relief": Pain,
+  allergy: Allergies,
+  digestive: Stomach,
+  "sexual-health": SexualReproductiveHealth,
+  "healthy-food": Fruits,
+  "healthy-grains": Fruits,
+  herbs: Fruits,
+  "family-planning": FamilyPlanning,
+  laboratory: HealthMicroscope,
+  tests: BloodPressureMonitor,
+  vaccination: SyringeVaccine,
+  "mental-health": MentalHealth,
+  "cold-flu": CoughingAlt,
+  "eye-ear": EarNoseThroat,
+  topicals: TopicalMedicine,
+  household: Cleaning,
+  respiratory: AsthmaInhaler,
+  malaria: MalariaTesting,
+  "safety-care": HealthAlt,
+  "immune-support": HealthAlt,
+  "natural-wellness": Heartbeat,
+  surgicals: PpeFaceShield,
+  "pharmacy-care": Medicines,
+  multivitamins: BlisterPillsOvalX14,
+};
+
+const categoryIconColors: Record<string, string> = {
+  pill: "#1769aa",
+  prescription: "#1769aa",
+  wellness: "#15966a",
+  beauty: "#9b4cc2",
+  baby: "#c43b72",
+  devices: "#2765ce",
+  "personal-care": "#15966a",
+  "oral-care": "#2765ce",
+  "first-aid": "#2765ce",
+  "pain-relief": "#172554",
+  allergy: "#9b4cc2",
+  digestive: "#138a7a",
+  "sexual-health": "#aa3b75",
+  "healthy-food": "#179565",
+  "healthy-grains": "#179565",
+  herbs: "#179565",
+  "family-planning": "#aa3b75",
+  laboratory: "#2765ce",
+  tests: "#2765ce",
+  vaccination: "#2765ce",
+  "mental-health": "#8954b8",
+  "cold-flu": "#d6424d",
+  "eye-ear": "#2765ce",
+  topicals: "#8650b4",
+  household: "#15966a",
+  respiratory: "#8650b4",
+  malaria: "#c43b72",
+  "safety-care": "#2765ce",
+  "immune-support": "#15966a",
+  "natural-wellness": "#15966a",
+  surgicals: "#2765ce",
+  "pharmacy-care": "#1769aa",
+  multivitamins: "#15966a",
+};
 
 export const categoryIconChoices: Record<string, LucideIcon> = {
   pill: Pill,
@@ -184,5 +285,15 @@ export function CategoryIcon({
     automaticMatches.find(([key]) => category.toLowerCase().includes(key))?.[1] ??
     "pill";
   const Icon = categoryIconChoices[resolved] ?? Pill;
+  const IllustratedIcon = illustratedCategoryIcons[resolved];
+  if (IllustratedIcon)
+    return (
+      <IllustratedIcon
+        size={size}
+        variant="filled"
+        color={categoryIconColors[resolved] ?? "#1769aa"}
+        aria-hidden="true"
+      />
+    );
   return <Icon size={size} strokeWidth={1.8} aria-hidden="true" />;
 }

@@ -61,6 +61,7 @@ import {
 type Commerce = {
   categories: string[];
   categoryIcons: Record<string, string>;
+  categoryImages: Record<string, string>;
   subcategories: Record<string, string[]>;
   navigationCategories: {
     name: string;
@@ -102,6 +103,7 @@ export function CommerceProvider({
   businessSettings = {},
   categoryNames = [],
   categoryIcons = {},
+  categoryImages = {},
   categorySubcategories = {},
   navigationCategories = [],
 }: {
@@ -112,6 +114,7 @@ export function CommerceProvider({
   businessSettings?: PublicSettings;
   categoryNames?: string[];
   categoryIcons?: Record<string, string>;
+  categoryImages?: Record<string, string>;
   categorySubcategories?: Record<string, string[]>;
   navigationCategories?: {
     name: string;
@@ -416,6 +419,7 @@ export function CommerceProvider({
           ? [...new Set([...categoryNames, ...catalog.map((p) => p.category)])]
           : [...categories],
         categoryIcons,
+        categoryImages,
         subcategories: categorySubcategories,
         navigationCategories,
         hasModalOpen: cartOpen || wishlistOpen || !!panel || !!product,

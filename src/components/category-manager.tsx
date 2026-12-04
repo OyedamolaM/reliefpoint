@@ -2,10 +2,10 @@ import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { SearchInput } from "./search-input";
 import { SectionLoading } from "./section-loading";
 import { WorkspaceModal } from "./workspace-shell";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, X } from "lucide-react";
+import { ImagePlus, Plus, Upload, X } from "lucide-react";
 import { api, send, notifyError } from "@/lib/api";
 import { Button } from "./ui/button";
 import {
@@ -17,11 +17,13 @@ import {
 } from "./ui/select";
 import { Field, Pagination, Retry } from "./account-page";
 import { CategoryIcon, categoryIconOptions } from "@/components/category-icon";
+import { uploadFile } from "@/lib/upload";
 
 type Category = {
   id?: string;
   name?: string;
   icon?: string;
+  icon_image?: string;
   pickProducts?: boolean;
   navigation_group?: string;
   navigation_order?: number;
@@ -42,6 +44,9 @@ export function CategoryManager({
   const client = useQueryClient();
   const [name, setName] = useState(row.name ?? "");
   const [icon, setIcon] = useState(row.icon ?? "auto");
+  const [iconImage, setIconImage] = useState(row.icon_image ?? "");
+  const [uploadingArtwork, setUploadingArtwork] = useState(false);
+  const artworkInput = useRef<HTMLInputElement>(null);
   const [subcategoryNames, setSubcategoryNames] = useState(
     () => row.subcategories?.map((subcategory) => subcategory.name) ?? [],
   );
@@ -94,6 +99,7 @@ export function CategoryManager({
               ...(row.id ? { id: row.id } : {}),
               name: name.trim(),
               icon,
+              icon_image: iconImage,
               subcategory_names: subcategoryNames,
               product_ids: [...selected.keys()],
               navigation_group: navigationGroup,
@@ -177,6 +183,59 @@ export function CategoryManager({
           </section>
           <section className="space-y-3 rounded-xl border border-slate-200 p-4">
             <h3 className="font-semibold">Shop category</h3>
+            <div className="space-y-2">
+              <span className="block text-sm font-semibold">Category picture</span>
+              <input
+                ref={artworkInput}
+                type="file"
+                accept="image/jpeg,image/png"
+                className="sr-only"
+                aria-label="Upload category picture"
+                disabled={busy || uploadingArtwork}
+                onChange={async (event) => {
+                  const file = event.currentTarget.files?.[0];
+                  if (!file) return;
+                  setUploadingArtwork(true);
+                  try {
+                    const uploaded = await uploadFile<{ images: { medium: string } }>("media", file);
+                    setIconImage(uploaded.images.medium);
+                  } catch (error) {
+                    notifyError(error);
+                  } finally {
+                    setUploadingArtwork(false);
+                    event.currentTarget.value = "";
+                  }
+                }}
+              />
+              <div className="flex items-center gap-3">
+                <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-brand">
+                  {iconImage ? (
+                    <img src={iconImage} alt="" className="size-full object-contain p-1" />
+                  ) : (
+                    <ImagePlus size={22} aria-hidden="true" />
+                  )}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy || uploadingArtwork}
+                  onClick={() => artworkInput.current?.click()}
+                >
+                  <Upload className="size-4" />
+                  {uploadingArtwork ? "Uploading…" : iconImage ? "Change picture" : "Upload picture"}
+                </Button>
+                {iconImage && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={busy || uploadingArtwork}
+                    onClick={() => setIconImage("")}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+            </div>
             <div className="block text-sm font-semibold">
               Category icon
               <Select

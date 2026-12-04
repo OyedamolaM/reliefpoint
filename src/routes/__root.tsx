@@ -157,6 +157,7 @@ function RootComponent() {
           businessSettings={data.settings}
           categoryNames={data.categories}
           categoryIcons={data.categoryIcons}
+          categoryImages={data.categoryImages}
           categorySubcategories={data.subcategories}
           navigationCategories={data.navigationCategories}
         >

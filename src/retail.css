@@ -794,6 +794,13 @@
     transform 160ms ease,
     box-shadow 160ms ease;
 }
+.shop-category-icon img {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  border-radius: inherit;
+  object-fit: contain;
+}
 .shop-category-item:hover .shop-category-icon {
   transform: translateX(-2px);
   box-shadow: 0 7px 16px rgb(17 38 82 / 10%);
