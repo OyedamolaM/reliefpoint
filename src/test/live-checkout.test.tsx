@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { StrictMode } from "react";
 import { cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
 import { render } from "./render";
@@ -36,7 +36,40 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 describe("server-backed checkout", () => {
+  it("restores abroad payer and recipient choices after checkout is closed", async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        Response.json(path.includes("zones") ? { zones: [deliveryZone] } : {}),
+      ),
+    );
+    const first = render(<LiveCheckout cart={basket} onBack={() => {}} activeStep={1} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /ordering from abroad/ }));
+    for (const [label, value] of [
+      ["Your name", "Ayo Buyer"],
+      ["Your email", "ayo@example.com"],
+      ["Your phone number", "+447700900123"],
+    ])
+      fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /also the recipient/ }));
+
+    first.unmount();
+    render(<LiveCheckout cart={basket} onBack={() => {}} activeStep={1} />);
+    expect(screen.getByRole("checkbox", { name: /ordering from abroad/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /also the recipient/ })).toBeChecked();
+    expect(screen.getByLabelText("Your name")).toHaveValue("Ayo Buyer");
+    expect(screen.getByLabelText("Your email")).toHaveValue("ayo@example.com");
+    expect(screen.getByLabelText("Your phone number")).toHaveValue("+447700900123");
+    expect(await screen.findByLabelText("Recipient street address")).toBeInTheDocument();
+  });
+
   it("shows an international address only for configured delivery zones", async () => {
     const internationalZone = {
       ...deliveryZone,

@@ -11,7 +11,7 @@ import { deliveryState } from "@/lib/nigeria";
 import { useAccount } from "./auth-provider";
 import { Field } from "./account-page";
 import { useDeliveryDraft } from "@/hooks/use-delivery-draft";
-import { saveCookiePreferences } from "@/lib/cookie-preferences";
+import { loadCheckoutFlowDraft, saveCheckoutFlowDraft } from "@/lib/checkout-flow-draft";
 import { checkoutSchema } from "@/lib/contracts";
 import { Camera, FileText, ImagePlus, Upload, X } from "lucide-react";
 import {
@@ -39,13 +39,21 @@ export function LiveCheckout({
   resumeOrder?: { order: any; items: any[] } | null;
 }) {
   const account = useAccount();
-  const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
-  const [internationalBuyer, setInternationalBuyer] = useState(false);
-  const [payerIsRecipient, setPayerIsRecipient] = useState(false);
+  const draftOwner = account.user?.id ?? "guest";
+  const savedFlowDraft = loadCheckoutFlowDraft(draftOwner);
+  const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">(
+    savedFlowDraft?.fulfillment ?? "delivery",
+  );
+  const [internationalBuyer, setInternationalBuyer] = useState(
+    savedFlowDraft?.internationalBuyer ?? false,
+  );
+  const [payerIsRecipient, setPayerIsRecipient] = useState(
+    savedFlowDraft?.payerIsRecipient ?? false,
+  );
   const [payer, setPayer] = useState({
-    name: account.user?.name ?? "",
-    email: account.user?.email ?? "",
-    phone: "",
+    name: savedFlowDraft?.payer.name ?? account.user?.name ?? "",
+    email: savedFlowDraft?.payer.email ?? account.user?.email ?? "",
+    phone: savedFlowDraft?.payer.phone ?? "",
   });
   const [localStep, setLocalStep] = useState<1 | 2 | 3>(1);
   const step = activeStep ?? localStep;
@@ -63,8 +71,8 @@ export function LiveCheckout({
   const [file, setFile] = useState<File | null>(null);
   const prescriptionFileInput = useRef<HTMLInputElement>(null);
   const prescriptionCameraInput = useRef<HTMLInputElement>(null);
-  const [promoCode, setPromoCode] = useState("");
-  const [pointsToRedeem, setPointsToRedeem] = useState(0);
+  const [promoCode, setPromoCode] = useState(savedFlowDraft?.promoCode ?? "");
+  const [pointsToRedeem, setPointsToRedeem] = useState(savedFlowDraft?.pointsToRedeem ?? 0);
   const [quote, setQuote] = useState<Quote | null>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const [order, setOrder] = useState<{
@@ -112,16 +120,19 @@ export function LiveCheckout({
       note: savedContact.note ?? "",
     });
     setState(
-      (savedContact.country ?? saved.zone_snapshot?.country ?? "Nigeria").toLowerCase() === "nigeria"
+      (savedContact.country ?? saved.zone_snapshot?.country ?? "Nigeria").toLowerCase() ===
+        "nigeria"
         ? deliveryState(saved.zone_snapshot?.state ?? "")
-        : saved.zone_snapshot?.state ?? "",
+        : (saved.zone_snapshot?.state ?? ""),
     );
     setZone(saved.zone_snapshot?.id ?? "");
-    setPayer(savedContact.payer ?? {
-      name: account.user?.name ?? "",
-      email: savedContact.email ?? account.user?.email ?? "",
-      phone: "",
-    });
+    setPayer(
+      savedContact.payer ?? {
+        name: account.user?.name ?? "",
+        email: savedContact.email ?? account.user?.email ?? "",
+        phone: "",
+      },
+    );
     setInternationalBuyer(isInternationalBuyer);
     setPayerIsRecipient(
       isInternationalBuyer &&
@@ -189,18 +200,23 @@ export function LiveCheckout({
   const pickupZones = activeZones.filter((z) => z.fulfillment_method === "pickup");
   const deliveryZones = activeZones.filter((z) => z.fulfillment_method !== "pickup");
   const pickup = fulfillment === "pickup" || pickupZones.some((z) => z.id === zone);
-  const destinationCountries = [...new Set(deliveryZones.map((z) => z.country || "Nigeria"))].sort();
+  const destinationCountries = [
+    ...new Set(deliveryZones.map((z) => z.country || "Nigeria")),
+  ].sort();
   const hasInternationalDestinations = destinationCountries.some(
     (country) => country.toLowerCase() !== "nigeria",
   );
-  const needsDestinationCountryChoice = internationalBuyer && hasInternationalDestinations && !contact.country;
+  const needsDestinationCountryChoice =
+    internationalBuyer && hasInternationalDestinations && !contact.country;
   const destinationCountry = needsDestinationCountryChoice
     ? ""
     : destinationCountries.some(
           (country) => country.toLowerCase() === (contact.country || "Nigeria").toLowerCase(),
         )
       ? contact.country || "Nigeria"
-      : destinationCountries.find((country) => country.toLowerCase() === "nigeria") ?? destinationCountries[0] ?? "Nigeria";
+      : (destinationCountries.find((country) => country.toLowerCase() === "nigeria") ??
+        destinationCountries[0] ??
+        "Nigeria");
   const countryZones = deliveryZones.filter(
     (z) => (z.country || "Nigeria").toLowerCase() === destinationCountry.toLowerCase(),
   );
@@ -257,11 +273,68 @@ export function LiveCheckout({
     let current = true;
     const timer = window.setTimeout(() => {
       void send<{ quote: Quote }>("checkout/quote", input())
-        .then((result) => { if (current) { setQuote(result.quote); setError(""); } })
-        .catch((issue: unknown) => { if (current) setError(notifyError(issue)); });
+        .then((result) => {
+          if (current) {
+            setQuote(result.quote);
+            setError("");
+          }
+        })
+        .catch((issue: unknown) => {
+          if (current) setError(notifyError(issue));
+        });
     }, 300);
-    return () => { current = false; window.clearTimeout(timer); };
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
   }, [promoCode, pointsToRedeem]);
+  useEffect(() => {
+    if (order || resumeOrder) return;
+    saveCheckoutFlowDraft(
+      draftOwner,
+      { payer, fulfillment, internationalBuyer, payerIsRecipient, promoCode, pointsToRedeem },
+    );
+  }, [
+    draftOwner,
+    payer,
+    fulfillment,
+    internationalBuyer,
+    payerIsRecipient,
+    promoCode,
+    pointsToRedeem,
+    order,
+    resumeOrder,
+  ]);
+  useEffect(() => {
+    if (step !== paymentStep || quote || order || !selectedZone) return;
+    let current = true;
+    void send<{ quote: Quote }>("checkout/quote", input())
+      .then((result) => {
+        if (!current) return;
+        setQuote(result.quote);
+        onReadyChange?.(true);
+        setError("");
+      })
+      .catch((issue: unknown) => {
+        if (current) setError(notifyError(issue));
+      });
+    return () => {
+      current = false;
+    };
+  }, [
+    step,
+    paymentStep,
+    quote,
+    order,
+    selectedZone?.id,
+    basketKey,
+    contact,
+    state,
+    payer,
+    internationalBuyer,
+    promoCode,
+    pointsToRedeem,
+  ]);
   useEffect(() => {
     onLockedChange?.(paymentStarted);
   }, [paymentStarted, onLockedChange]);
@@ -490,7 +563,8 @@ export function LiveCheckout({
             if (busy) return;
             setFieldErrors({});
             const errors: Record<string, string> = {};
-            if (needsDestinationCountryChoice) errors["country"] = "Choose a delivery country first.";
+            if (needsDestinationCountryChoice)
+              errors["country"] = "Choose a delivery country first.";
             if (!selectedZone || zones.isError || zones.isPending) {
               const field = pickup ? "pickup" : "area";
               const message = zones.isPending
@@ -511,11 +585,11 @@ export function LiveCheckout({
                   ? path.slice(8)
                   : path.startsWith("payer.")
                     ? path
-                  : path === "zone_id"
-                    ? pickup
-                      ? "pickup"
-                      : "area"
-                    : "details";
+                    : path === "zone_id"
+                      ? pickup
+                        ? "pickup"
+                        : "area"
+                      : "details";
                 errors[field] ??=
                   field === "name"
                     ? "Enter your full name."
@@ -525,13 +599,13 @@ export function LiveCheckout({
                         ? "Enter a valid payer email address."
                         : field === "payer.phone"
                           ? "Enter a valid payer phone number, including country code."
-                    : field === "email"
-                      ? "Enter a valid email address."
-                      : field === "phone"
-                        ? "Enter a valid phone number."
-                        : field === "address"
-                          ? "Enter a street address of at least 5 characters."
-                          : "Check this detail and try again.";
+                          : field === "email"
+                            ? "Enter a valid email address."
+                            : field === "phone"
+                              ? "Enter a valid phone number."
+                              : field === "address"
+                                ? "Enter a street address of at least 5 characters."
+                                : "Check this detail and try again.";
               }
             }
             if (Object.keys(errors).length > 0) {
@@ -592,12 +666,16 @@ export function LiveCheckout({
                 {(["name", "email", "phone"] as const).map((key) => (
                   <Field
                     key={`payer-${key}`}
-                    label={{ name: "Your name", email: "Your email", phone: "Your phone number" }[key]}
+                    label={
+                      { name: "Your name", email: "Your email", phone: "Your phone number" }[key]
+                    }
                     type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
                     required
                     value={payer[key]}
                     aria-invalid={!!fieldErrors[`payer.${key}`]}
-                    aria-describedby={fieldErrors[`payer.${key}`] ? `checkout-payer-${key}-error` : undefined}
+                    aria-describedby={
+                      fieldErrors[`payer.${key}`] ? `checkout-payer-${key}-error` : undefined
+                    }
                     onChange={(event) => {
                       clearFieldError(`payer.${key}`);
                       setPayer((current) => ({ ...current, [key]: event.target.value }));
@@ -611,7 +689,11 @@ export function LiveCheckout({
                 {(["name", "email", "phone"] as const).map(
                   (key) =>
                     fieldErrors[`payer.${key}`] && (
-                      <p key={key} id={`checkout-payer-${key}-error`} className="-mt-3 text-xs font-medium text-red-700">
+                      <p
+                        key={key}
+                        id={`checkout-payer-${key}-error`}
+                        className="-mt-3 text-xs font-medium text-red-700"
+                      >
                         {fieldErrors[`payer.${key}`]}
                       </p>
                     ),
@@ -639,7 +721,9 @@ export function LiveCheckout({
                 </label>
               </div>
             )}
-            {!pickup && destinationCountry.toLowerCase() === "nigeria" && addresses.data?.rows.length ? (
+            {!pickup &&
+            destinationCountry.toLowerCase() === "nigeria" &&
+            addresses.data?.rows.length ? (
               <label className="block text-sm font-semibold">
                 Saved address
                 <select
@@ -669,8 +753,13 @@ export function LiveCheckout({
               </label>
             ) : null}
             {(["name", "email", "phone", "address"] as const)
-              .filter((key) => (!pickup || key !== "address") && (!internationalBuyer || key !== "email"))
-              .filter((key) => !(internationalBuyer && payerIsRecipient && (key === "name" || key === "phone")))
+              .filter(
+                (key) => (!pickup || key !== "address") && (!internationalBuyer || key !== "email"),
+              )
+              .filter(
+                (key) =>
+                  !(internationalBuyer && payerIsRecipient && (key === "name" || key === "phone")),
+              )
               .map((key) => (
                 <Field
                   key={key}
@@ -756,21 +845,30 @@ export function LiveCheckout({
                         clearFieldError("country");
                       }}
                     >
-                      {needsDestinationCountryChoice && <option value="">Select delivery country</option>}
+                      {needsDestinationCountryChoice && (
+                        <option value="">Select delivery country</option>
+                      )}
                       {destinationCountries.map((country) => (
-                        <option key={country} value={country}>{country}</option>
+                        <option key={country} value={country}>
+                          {country}
+                        </option>
                       ))}
                     </select>
                   </label>
                 )}
                 {fieldErrors["country"] && (
                   <p className="-mt-3 text-xs font-medium text-red-700">{fieldErrors["country"]}</p>
-                )}
-                {" "}
+                )}{" "}
                 <label className="block text-sm font-semibold">
-                  {destinationCountry.toLowerCase() === "nigeria" ? "State / FCT" : "State / province / region"}
+                  {destinationCountry.toLowerCase() === "nigeria"
+                    ? "State / FCT"
+                    : "State / province / region"}
                   <select
-                    aria-label={destinationCountry.toLowerCase() === "nigeria" ? "State / FCT" : "State / province / region"}
+                    aria-label={
+                      destinationCountry.toLowerCase() === "nigeria"
+                        ? "State / FCT"
+                        : "State / province / region"
+                    }
                     className={`commerce-input mt-2 ${fieldErrors["state"] ? "border-red-500 ring-1 ring-red-500" : ""}`}
                     aria-invalid={!!fieldErrors["state"]}
                     aria-describedby={fieldErrors["state"] ? "checkout-state-error" : undefined}
@@ -802,7 +900,9 @@ export function LiveCheckout({
                   </p>
                 )}
                 <label className="block text-sm font-semibold">
-                  {destinationCountry.toLowerCase() === "nigeria" ? "Delivery area" : "City / delivery area"}
+                  {destinationCountry.toLowerCase() === "nigeria"
+                    ? "Delivery area"
+                    : "City / delivery area"}
                   <select
                     aria-label="Delivery area"
                     required
@@ -925,15 +1025,6 @@ export function LiveCheckout({
               value={contact.note}
               onChange={(e) => setContact((c) => ({ ...c, note: e.target.value }))}
             />
-            <label className="flex items-start gap-2 text-sm leading-6">
-              <input
-                type="checkbox"
-                className="mt-1.5 accent-brand"
-                checked={draft.remember === true}
-                onChange={(e) => saveCookiePreferences(e.target.checked)}
-              />
-              Remember my basket and delivery details on this browser for my next visit.
-            </label>
             <button
               className="action-button w-full disabled:cursor-not-allowed disabled:opacity-50"
               disabled={busy}
@@ -960,12 +1051,20 @@ export function LiveCheckout({
             <p>
               {pickup
                 ? selectedZone?.area
-                : [contact.address, contact.postal_code, selectedZone?.lga, selectedZone?.state, selectedZone?.country || destinationCountry]
+                : [
+                    contact.address,
+                    contact.postal_code,
+                    selectedZone?.lga,
+                    selectedZone?.state,
+                    selectedZone?.country || destinationCountry,
+                  ]
                     .filter(Boolean)
                     .join(", ")}
             </p>
             {internationalBuyer && (
-              <p className="mt-2">Payer: {payer.name} · {payer.email} · {payer.phone}</p>
+              <p className="mt-2">
+                Payer: {payer.name} · {payer.email} · {payer.phone}
+              </p>
             )}
             {!internationalBuyer && <p>{contact.email}</p>}
             <p className="mt-3">{quote?.eta}</p>
@@ -973,38 +1072,83 @@ export function LiveCheckout({
           <div className="space-y-3 rounded-xl border border-slate-200 p-4">
             <label className="block text-sm font-semibold">
               Promotion code
-              <input className="commerce-input mt-2" disabled={paymentStarted} value={promoCode} onChange={(event) => setPromoCode(event.target.value.toUpperCase())} placeholder="Enter code" maxLength={32} />
+              <input
+                className="commerce-input mt-2"
+                disabled={paymentStarted}
+                value={promoCode}
+                onChange={(event) => setPromoCode(event.target.value.toUpperCase())}
+                placeholder="Enter code"
+                maxLength={32}
+              />
             </label>
             {account.user ? (
               <label className="block text-sm font-semibold">
                 Loyalty points to use
-                <input className="commerce-input mt-2" disabled={paymentStarted} type="number" min={0} max={1000000} step={1} value={pointsToRedeem || ""} onChange={(event) => setPointsToRedeem(Math.max(0, Math.min(1000000, Number(event.target.value) || 0)))} placeholder="0" />
-                <span className="mt-1 block text-xs font-normal text-slate-500">{quote?.points_balance ?? "Your"} points available. You can use either a promotion code or points for this order.</span>
+                <input
+                  className="commerce-input mt-2"
+                  disabled={paymentStarted}
+                  type="number"
+                  min={0}
+                  max={1000000}
+                  step={1}
+                  value={pointsToRedeem || ""}
+                  onChange={(event) =>
+                    setPointsToRedeem(
+                      Math.max(0, Math.min(1000000, Number(event.target.value) || 0)),
+                    )
+                  }
+                  placeholder="0"
+                />
+                <span className="mt-1 block text-xs font-normal text-slate-500">
+                  {quote?.points_balance ?? "Your"} points available. You can use either a promotion
+                  code or points for this order.
+                </span>
               </label>
-            ) : <p className="text-xs text-slate-500">Sign in to use loyalty points.</p>}
+            ) : (
+              <p className="text-xs text-slate-500">Sign in to use loyalty points.</p>
+            )}
           </div>
           {quote && (
             <div className="space-y-3">
-            <dl className="space-y-3 rounded-xl bg-secondary p-4">
-              {[
-                ["Subtotal", quote.subtotal],
-                ...(quote.promo_discount ? [[`Promotion${quote.promo_code ? ` (${quote.promo_code})` : ""}`, -quote.promo_discount] as [string, number]] : []),
-                ...(quote.loyalty_discount ? [[`Points used (${quote.points_redeemed ?? 0})`, -quote.loyalty_discount] as [string, number]] : []),
-                [pickup ? "Pickup" : "Delivery", quote.delivery],
-                ["Processing fee", quote.processing],
-                ["Total", quote.total],
-              ].map(([label, value]) => (
-                <div key={label} className="flex justify-between">
-                  <dt>{label}</dt>
-                  <dd className="font-bold">{formatNaira(Number(value) / 100)}</dd>
-                </div>
-              ))}
-            </dl>
-            {internationalBuyer && (
-              <p className="text-xs leading-5 text-slate-600">
-                For an international NGN Visa, Mastercard or Verve payment, Paystack’s published pricing implies an estimated fee of {formatNaira((Math.ceil((quote.total + 10_000) / (1 - 0.039) + 1) - quote.total) / 100)} if fees are passed on. ReliefPoint’s Paystack setting decides who pays it; Paystack shows the final amount. This estimate is not added to your order total.
-              </p>
-            )}
+              <dl className="space-y-3 rounded-xl bg-secondary p-4">
+                {[
+                  ["Subtotal", quote.subtotal],
+                  ...(quote.promo_discount
+                    ? [
+                        [
+                          `Promotion${quote.promo_code ? ` (${quote.promo_code})` : ""}`,
+                          -quote.promo_discount,
+                        ] as [string, number],
+                      ]
+                    : []),
+                  ...(quote.loyalty_discount
+                    ? [
+                        [
+                          `Points used (${quote.points_redeemed ?? 0})`,
+                          -quote.loyalty_discount,
+                        ] as [string, number],
+                      ]
+                    : []),
+                  [pickup ? "Pickup" : "Delivery", quote.delivery],
+                  ["Processing fee", quote.processing],
+                  ["Total", quote.total],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex justify-between">
+                    <dt>{label}</dt>
+                    <dd className="font-bold">{formatNaira(Number(value) / 100)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {internationalBuyer && (
+                <p className="text-xs leading-5 text-slate-600">
+                  For an international NGN Visa, Mastercard or Verve payment, Paystack’s published
+                  pricing implies an estimated fee of{" "}
+                  {formatNaira(
+                    (Math.ceil((quote.total + 10_000) / (1 - 0.039) + 1) - quote.total) / 100,
+                  )}{" "}
+                  if fees are passed on.
+                </p>
+              )}
             </div>
           )}
           <p className="text-xs leading-6">

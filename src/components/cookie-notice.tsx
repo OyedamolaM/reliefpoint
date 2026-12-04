@@ -44,9 +44,10 @@ export function CookieNotice() {
     >
       <h2 className="text-base font-bold">Cookies on this website</h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
-        We use necessary cookies for sign-in and checkout. If you accept, we also remember your
-        cart, saved items and delivery details on this device for your next visit. We don’t use
-        advertising or tracking cookies.
+        We use necessary cookies for sign-in and checkout. An unfinished checkout is saved on this
+        device for up to seven days so you can continue where you left off. If you accept, we also
+        remember your basket and saved items for your next visit. We do not use advertising or
+        tracking cookies.
       </p>
       <p className="mt-2 text-xs text-slate-500">
         You can change your choice anytime using Cookie settings at the bottom of the page.{" "}

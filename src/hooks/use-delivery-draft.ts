@@ -3,8 +3,9 @@ import { z } from "zod";
 import { toast } from "sonner";
 import {
   clearSavedDelivery,
+  clearSessionDelivery,
+  DELIVERY_SESSION_STORAGE_KEY,
   DELIVERY_STORAGE_KEY,
-  useCookiePreferences,
 } from "@/lib/cookie-preferences";
 
 const contactSchema = z.object({
@@ -33,7 +34,6 @@ type Account = {
   user: { id: string; name: string; email: string; phone: string } | null;
 };
 export function useDeliveryDraft(account: Account, enabled = true) {
-  const remember = useCookiePreferences();
   const owner = account.user?.id ?? "guest";
   const defaults = (): Fields => ({
     contact: {
@@ -53,39 +53,49 @@ export function useDeliveryDraft(account: Account, enabled = true) {
   const restored = useRef<string | null>(null);
   const warned = useRef(false);
   useEffect(() => {
-    if (!enabled || account.loading || remember === undefined) return;
+    if (!enabled || account.loading) return;
     if (restored.current === owner) {
-      if (remember !== true) clearSavedDelivery();
       return;
     }
-    if (restored.current !== null) clearSavedDelivery();
+    if (restored.current !== null) {
+      clearSavedDelivery();
+      try {
+        const previous = JSON.parse(sessionStorage.getItem(DELIVERY_SESSION_STORAGE_KEY) || "null");
+        if (previous?.owner !== owner) clearSessionDelivery();
+      } catch {
+        clearSessionDelivery();
+      }
+    }
     restored.current = owner;
     let next = defaults();
-    if (remember === true) {
-      try {
-        const parsed = storedSchema.safeParse(
-          JSON.parse(localStorage.getItem(DELIVERY_STORAGE_KEY) || "null"),
-        );
-        if (
-          parsed.success &&
-          parsed.data.owner === owner &&
-          parsed.data.expires > Date.now() &&
-          parsed.data.expires <= Date.now() + 7 * 86400000
-        ) {
-          next = fieldsSchema.parse(parsed.data);
-          if (account.user) next.contact.email = account.user.email;
-        } else clearSavedDelivery();
-      } catch {
+    const readStored = (raw: string | null) => {
+      const parsed = storedSchema.safeParse(JSON.parse(raw || "null"));
+      return parsed.success &&
+        parsed.data.owner === owner &&
+        parsed.data.expires > Date.now() &&
+        parsed.data.expires <= Date.now() + 7 * 86400000
+        ? fieldsSchema.parse(parsed.data)
+        : null;
+    };
+    try {
+      const sessionDraft = readStored(sessionStorage.getItem(DELIVERY_SESSION_STORAGE_KEY));
+      const localDraft = readStored(localStorage.getItem(DELIVERY_STORAGE_KEY));
+      next = sessionDraft ?? localDraft ?? defaults();
+      if (!sessionDraft && !localDraft) {
         clearSavedDelivery();
+        clearSessionDelivery();
       }
-    } else clearSavedDelivery();
+      if (account.user) next.contact.email = account.user.email;
+    } catch {
+      clearSavedDelivery();
+      clearSessionDelivery();
+    }
     setValue({ ...next, owner, dirty: false });
-  }, [owner, account.loading, enabled, remember]);
+  }, [owner, account.loading, enabled]);
   useEffect(() => {
     if (
       !enabled ||
       account.loading ||
-      remember !== true ||
       !value.dirty ||
       value.owner !== owner ||
       restored.current !== owner
@@ -93,12 +103,26 @@ export function useDeliveryDraft(account: Account, enabled = true) {
       return;
     const parsed = fieldsSchema.safeParse(value);
     if (!parsed.success) return;
+    const record = JSON.stringify({
+      ...parsed.data,
+      owner,
+      version: 1,
+      expires: Date.now() + 7 * 86400000,
+    });
+    let saved = false;
     try {
-      localStorage.setItem(
-        DELIVERY_STORAGE_KEY,
-        JSON.stringify({ ...parsed.data, owner, version: 1, expires: Date.now() + 7 * 86400000 }),
-      );
+      sessionStorage.setItem(DELIVERY_SESSION_STORAGE_KEY, record);
+      saved = true;
     } catch {
+      /* Keep the current visit usable if session storage is unavailable. */
+    }
+    try {
+      localStorage.setItem(DELIVERY_STORAGE_KEY, record);
+      saved = true;
+    } catch {
+      /* Fall back to the current-tab draft. */
+    }
+    if (!saved) {
       if (!warned.current) {
         warned.current = true;
         toast.info(
@@ -107,7 +131,7 @@ export function useDeliveryDraft(account: Account, enabled = true) {
         );
       }
     }
-  }, [value, owner, enabled, account.loading, remember]);
+  }, [value, owner, enabled, account.loading]);
   function update<K extends keyof Fields>(key: K, action: SetStateAction<Fields[K]>) {
     setValue((previous) => {
       const base = previous.owner === owner ? previous : { ...defaults(), owner, dirty: false };
@@ -121,13 +145,13 @@ export function useDeliveryDraft(account: Account, enabled = true) {
   const current = value.owner === owner ? value : defaults();
   return {
     ...current,
-    remember,
     setContact: (action: SetStateAction<Fields["contact"]>) => update("contact", action),
     setState: (action: SetStateAction<string>) => update("state", action),
     setArea: (action: SetStateAction<string>) => update("area", action),
     setZone: (action: SetStateAction<string>) => update("zone", action),
     clear: () => {
       clearSavedDelivery();
+      clearSessionDelivery();
       setValue({ ...defaults(), owner, dirty: false });
     },
   };

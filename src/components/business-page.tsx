@@ -167,14 +167,15 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 md:col-span-2">
               <h2 className="text-xl font-bold text-brand-ink">Care that fits everyday life</h2>
               <p className="mt-3 max-w-3xl leading-7 text-slate-600">
-                Relief Point Pharmacy helps people in Nigeria access medicines, health products and
-                pharmacist support with convenient delivery. Our team supports prescription review,
-                everyday wellness and informed choices about your health.
+                {settings.about_intro ||
+                  "Relief Point Pharmacy helps people in Nigeria access medicines, health products and pharmacist support with convenient delivery. Our team supports prescription review, everyday wellness and informed choices about your health."}
               </p>
             </section>
             <InfoCard icon={<UserRound size={20} />} title="Founder">
-              <p className="font-semibold text-brand-ink">Pharm. Chisom Onyejegbu</p>
-              <p>Founder, ReliefPoint Pharmacy</p>
+              <p className="font-semibold text-brand-ink">
+                {settings.founder_name || "Pharm. Chisom Onyejegbu"}
+              </p>
+              <p>{settings.founder_title || "Founder, ReliefPoint Pharmacy"}</p>
             </InfoCard>
             <InfoCard icon={<ShieldCheck size={20} />} title="Licenses & memberships">
               <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -189,7 +190,7 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
                   />
                 )}
                 <img
-                  src="/acpn-logo.jpg"
+                  src={settings.acpn_logo || "/acpn-logo.jpg"}
                   alt="Association of Community Pharmacists of Nigeria"
                   className="h-20 w-24 rounded-lg bg-slate-50 p-2 object-contain"
                   width={148}
@@ -197,7 +198,7 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
                   loading="lazy"
                 />
                 <img
-                  src="/psn-logo.jpg"
+                  src={settings.psn_logo || "/psn-logo.jpg"}
                   alt="Pharmaceutical Society of Nigeria"
                   className="h-20 w-24 rounded-lg bg-slate-50 p-2 object-contain"
                   width={148}

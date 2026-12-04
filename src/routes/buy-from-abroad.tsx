@@ -32,13 +32,14 @@ function BuyFromAbroadPage() {
           </div>
           <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Shop from abroad.</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">
-            Shop from abroad and send medicines and health essentials within and outside Nigeria.
+            Pay from abroad and send your order to a recipient in a delivery area ReliefPoint has
+            enabled. Destinations outside Nigeria appear only when they are configured at checkout.
           </p>
           <ol className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
               "Choose your products",
-              "Select a configured delivery country and area",
-              "Choose ordering from abroad at checkout and pay securely through Paystack",
+              "Select a delivery country, then a configured state and area",
+              "Enter your details and the recipient’s delivery details, then pay securely through Paystack",
             ].map((step, index) => (
               <li key={step} className="rounded-2xl border border-slate-200 p-4">
                 <span className="flex size-8 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">

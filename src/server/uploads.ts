@@ -388,7 +388,7 @@ export async function paymentEvidenceLink(ctx: Context, id: string) {
   return { url: file.signedUrl };
 }
 export function assertMedia(url: string) {
-  if (url === "/pcn-logo.webp") return;
+  if (["/pcn-logo.webp", "/acpn-logo.jpg", "/psn-logo.jpg"].includes(url)) return;
   const parsed = new URL(url);
   const base = new URL(process.env["SUPABASE_URL"]!);
   if (

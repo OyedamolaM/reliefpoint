@@ -71,7 +71,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   loading="lazy"
                 />
                 <img
-                  src="/acpn-logo.jpg"
+                  src={shop.settings.acpn_logo || "/acpn-logo.jpg"}
                   alt="Association of Community Pharmacists of Nigeria"
                   className="size-14 rounded-lg bg-white p-1 object-contain"
                   width={80}
@@ -79,7 +79,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   loading="lazy"
                 />
                 <img
-                  src="/psn-logo.jpg"
+                  src={shop.settings.psn_logo || "/psn-logo.jpg"}
                   alt="Pharmaceutical Society of Nigeria"
                   className="size-14 rounded-lg bg-white p-1 object-contain"
                   width={80}
@@ -87,7 +87,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   loading="lazy"
                 />
               </div>
-              <p className="mt-3 text-sm font-semibold">Pharm Chisom Onyejegbu</p>
+              <p className="mt-3 text-sm font-semibold">
+                {shop.settings.founder_name || "Pharm Chisom Onyejegbu"}
+              </p>
               {shop.settings.address && (
                 <p className="mt-2 text-sm leading-5 text-blue-100">{shop.settings.address}</p>
               )}

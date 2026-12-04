@@ -15,8 +15,8 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import {
+  clearCheckoutFlowDraft,
   clearSavedBasket,
-  saveCookiePreferences,
   useCookiePreferences,
 } from "@/lib/cookie-preferences";
 import { useDeliveryDraft } from "@/hooks/use-delivery-draft";
@@ -327,6 +327,7 @@ export function CommerceProvider({
   ]);
   const clearContact = () => {
     deliveryDraft.clear();
+    clearCheckoutFlowDraft();
     setFile(null);
     setConsent(false);
     setDeliveryStarted(false);
@@ -335,23 +336,10 @@ export function CommerceProvider({
     setCheckoutLocked(false);
     setCheckoutBusy(false);
   };
-  const closeCart = () => {
-    setCartOpen(false);
-    setError("");
-    setFile(null);
-    setConsent(false);
-    setDeliveryStarted(false);
-    setResumeOrder(null);
-    setDeliveryComplete(false);
-    setCheckoutLocked(false);
-    setCheckoutBusy(false);
-    setStep(0);
-  };
+  const closeCart = () => setCartOpen(false);
   const openCart = () => {
     setProduct(null);
     setWishlistOpen(false);
-    setStep(0);
-    setError("");
     setCartOpen(true);
   };
   const add = (p: Product, quantity = 1) => {
@@ -875,15 +863,6 @@ export function CommerceProvider({
                   value={contact.note}
                   onChange={(e) => setContact({ ...contact, note: e.target.value })}
                 />
-              </label>
-              <label className="flex items-start gap-2 text-sm leading-6">
-                <input
-                  type="checkbox"
-                  className="mt-1.5 accent-brand"
-                  checked={deliveryDraft.remember === true}
-                  onChange={(e) => saveCookiePreferences(e.target.checked)}
-                />
-                Remember my basket and delivery details on this browser for my next visit.
               </label>
               {needsPrescription && (
                 <label className="block rounded-xl border border-dashed border-brand/40 p-4 text-sm">

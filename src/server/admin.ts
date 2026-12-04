@@ -1113,7 +1113,12 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
             .optional(),
           address: z.string().max(500),
           opening_hours: z.string().max(500),
+          about_intro: z.string().trim().min(1).max(1000),
+          founder_name: z.string().trim().min(2).max(120),
+          founder_title: z.string().trim().max(160),
           pcn_logo: z.string().url().or(z.literal("/pcn-logo.webp")).or(z.literal("")),
+          acpn_logo: z.string().url().or(z.literal("/acpn-logo.jpg")).or(z.literal("")),
+          psn_logo: z.string().url().or(z.literal("/psn-logo.jpg")).or(z.literal("")),
           privacy_text: z.string().max(20000),
           refund_text: z.string().max(20000),
           shipping_text: z.string().max(20000),
@@ -1130,6 +1135,8 @@ async function writeAdminRecord(ctx: Context, resource: string, body: unknown, a
       })
       .parse(body);
     if (input.public_data.pcn_logo) assertMedia(input.public_data.pcn_logo);
+    if (input.public_data.acpn_logo) assertMedia(input.public_data.acpn_logo);
+    if (input.public_data.psn_logo) assertMedia(input.public_data.psn_logo);
     if (
       input.launch_approved &&
       (!input.public_data.address ||

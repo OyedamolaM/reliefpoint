@@ -2670,6 +2670,8 @@ function AdminDoctors({ rows, onSaved }: { rows: any[]; onSaved: () => void }) {
 
 function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
   const [logo, setLogo] = useState(value.public_data?.pcn_logo ?? "/pcn-logo.webp");
+  const [acpnLogo, setAcpnLogo] = useState(value.public_data?.acpn_logo ?? "/acpn-logo.jpg");
+  const [psnLogo, setPsnLogo] = useState(value.public_data?.psn_logo ?? "/psn-logo.jpg");
   const [busy, setBusy] = useState(false);
   const readiness = useQuery({
     queryKey: ["private", "admin-checkout-readiness"],
@@ -2688,6 +2690,9 @@ function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
           [
             "address",
             "opening_hours",
+            "about_intro",
+            "founder_name",
+            "founder_title",
             "instagram_url",
             "facebook_url",
             "tiktok_url",
@@ -2699,7 +2704,12 @@ function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
         );
         try {
           await send("admin/settings", {
-            public_data: { ...public_data, pcn_logo: logo },
+            public_data: {
+              ...public_data,
+              pcn_logo: logo,
+              acpn_logo: acpnLogo,
+              psn_logo: psnLogo,
+            },
             checkout_enabled: d["checkout_enabled"] === "on",
             launch_approved: d["launch_approved"] === "on",
             refund_fee_policy: d["refund_fee_policy"] || null,
@@ -2801,6 +2811,40 @@ function SettingsForm({ value, onSaved }: { value: any; onSaved: () => void }) {
           </label>
         </details>
       ))}
+      <details open className="rounded-xl border border-slate-200 px-4 py-3">
+        <summary className="cursor-pointer text-sm font-semibold">About page</summary>
+        <div className="mt-4 space-y-4">
+          <label className="block text-sm font-semibold">
+            About introduction
+            <textarea
+              name="about_intro"
+              maxLength={1000}
+              required
+              defaultValue={value.public_data?.about_intro ?? "Relief Point Pharmacy helps people in Nigeria access medicines, health products and pharmacist support with convenient delivery. Our team supports prescription review, everyday wellness and informed choices about your health."}
+              className="commerce-input mt-2 min-h-24"
+            />
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              name="founder_name"
+              label="Founder name"
+              maxLength={120}
+              required
+              defaultValue={value.public_data?.founder_name ?? "Pharm. Chisom Onyejegbu"}
+            />
+            <Field
+              name="founder_title"
+              label="Founder title"
+              maxLength={160}
+              defaultValue={value.public_data?.founder_title ?? "Founder, ReliefPoint Pharmacy"}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <PhotoUpload value={acpnLogo} onChange={setAcpnLogo} label="ACPN membership logo" />
+            <PhotoUpload value={psnLogo} onChange={setPsnLogo} label="PSN membership logo" />
+          </div>
+        </div>
+      </details>
       <section className="grid gap-4 sm:grid-cols-2" aria-label="Social profiles">
         {socialProfiles.map((profile) => (
           <Field

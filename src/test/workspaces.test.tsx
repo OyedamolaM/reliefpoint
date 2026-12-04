@@ -698,6 +698,11 @@ describe("pharmacy workspaces", () => {
     expect(rate).toHaveValue(1.5);
     expect(screen.getByLabelText("Fixed fee (NGN)")).toHaveValue(100);
     expect(screen.getByLabelText("Fee cap (NGN)")).toHaveValue(2000);
+    expect(screen.getByLabelText("Founder name")).toHaveValue("Pharm. Chisom Onyejegbu");
+    fireEvent.change(screen.getByLabelText("Founder name"), { target: { value: "Pharm. Ada Okafor" } });
+    fireEvent.change(screen.getByLabelText("About introduction"), {
+      target: { value: "Care and medicines for families." },
+    });
     fireEvent.change(screen.getByLabelText("Fixed fee (NGN)"), { target: { value: "125.25" } });
     fireEvent.submit(screen.getByRole("button", { name: "Save settings" }).closest("form")!);
     await waitFor(() =>
@@ -706,6 +711,13 @@ describe("pharmacy workspaces", () => {
         fee_fixed: 12525,
         fee_threshold: 250000,
         fee_cap: 200000,
+        public_data: expect.objectContaining({
+          about_intro: "Care and medicines for families.",
+          founder_name: "Pharm. Ada Okafor",
+          founder_title: "Founder, ReliefPoint Pharmacy",
+          acpn_logo: "/acpn-logo.jpg",
+          psn_logo: "/psn-logo.jpg",
+        }),
       }),
     );
   });

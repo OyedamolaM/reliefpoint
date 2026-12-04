@@ -1,4 +1,4 @@
-import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+﻿import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { SectionLoading } from "./section-loading";
 import { SocialLinks } from "./social-links";
 import { ProductPurchase } from "./product-purchase";
@@ -92,7 +92,7 @@ function HealthServicesDropdown({
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
       <div className="health-services-menu">
-        {healthServiceNavigation.map((service) => (
+        {healthServiceNavigation.map((service) =>
           "slug" in service ? (
             <Link
               key={service.slug}
@@ -106,8 +106,8 @@ function HealthServicesDropdown({
             <Link key={service.href} to={service.href} onClick={onNavigate}>
               {service.title}
             </Link>
-          )
-        ))}
+          ),
+        )}
       </div>
     </details>
   );
@@ -640,7 +640,9 @@ export function PharmacyStorefront({
     catalogRetry,
   ]);
   const matches = (
-    shop.backendEnabled ? remote : filterProducts(searchQuery, category, maxPrice, stockOnly, subcategory)
+    shop.backendEnabled
+      ? remote
+      : filterProducts(searchQuery, category, maxPrice, stockOnly, subcategory)
   )
     .filter((p) => !dealsOnly || p.deal)
     .sort((a, b) =>
@@ -1266,7 +1268,9 @@ export function PharmacyStorefront({
                 <div className="hero-controls">
                   <button
                     aria-label="Previous feature"
-                    onClick={() => selectSlide((current) => (current + slides.length - 1) % slides.length)}
+                    onClick={() =>
+                      selectSlide((current) => (current + slides.length - 1) % slides.length)
+                    }
                   >
                     <ChevronLeft size={19} />
                   </button>
@@ -1362,160 +1366,164 @@ export function PharmacyStorefront({
               else setShowAll(true);
             }}
           />
-          <div className={`grid gap-6 ${availableSubcategories.length ? "lg:grid-cols-[220px_minmax(0,1fr)]" : ""}`}>
-          {availableSubcategories.length > 0 && (
-            <aside className="hidden lg:block" aria-label={`${category} subcategories`}>
-              <nav className="sticky top-6 space-y-1 rounded-xl border border-slate-200 bg-white p-3">
-                <button
-                  type="button"
-                  aria-pressed={!subcategory}
-                  className={`w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${!subcategory ? "bg-blue-50 text-brand" : "text-slate-700 hover:bg-slate-50"}`}
-                  onClick={() => chooseSubcategory("")}
-                >
-                  All {category}
-                </button>
-                {availableSubcategories.map((item) => (
+          <div
+            className={`grid gap-6 ${availableSubcategories.length ? "lg:grid-cols-[220px_minmax(0,1fr)]" : ""}`}
+          >
+            {availableSubcategories.length > 0 && (
+              <aside className="hidden lg:block" aria-label={`${category} subcategories`}>
+                <nav className="sticky top-6 space-y-1 rounded-xl border border-slate-200 bg-white p-3">
                   <button
                     type="button"
-                    aria-pressed={subcategory === item}
-                    className={`w-full rounded-lg px-3 py-2.5 text-left text-sm ${subcategory === item ? "bg-blue-50 font-semibold text-brand" : "text-slate-700 hover:bg-slate-50"}`}
-                    key={item}
-                    onClick={() => chooseSubcategory(item)}
+                    aria-pressed={!subcategory}
+                    className={`w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${!subcategory ? "bg-blue-50 text-brand" : "text-slate-700 hover:bg-slate-50"}`}
+                    onClick={() => chooseSubcategory("")}
                   >
-                    {item}
+                    All {category}
                   </button>
-                ))}
-              </nav>
-            </aside>
-          )}
-          <div className="min-w-0">
-          {availableSubcategories.length > 0 && (
-            <label className="mb-4 block text-sm font-semibold lg:hidden">
-              Subcategory
-              <select
-                className="commerce-input mt-2"
-                value={subcategory}
-                onChange={(event) => chooseSubcategory(event.target.value)}
-              >
-                <option value="">All {category}</option>
-                {availableSubcategories.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </label>
-          )}
-          <div className="catalog-toolbar">
-            <button
-              className="filter-toggle"
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen(!filtersOpen)}
-            >
-              <SlidersHorizontal size={16} />
-              Filters
-            </button>
-          </div>
-          <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
-            <DialogContent className="catalog-filter-dialog max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl p-6 sm:p-7">
-              <DialogTitle className="pr-6 text-xl font-bold">Filter products</DialogTitle>
-              <DialogDescription>Choose a category, price and sort order.</DialogDescription>
-              {filterControls}
-              <Button className="h-11 w-full" onClick={() => setFiltersOpen(false)}>
-                Apply filters
-              </Button>
-            </DialogContent>
-          </Dialog>
-          {filtering && (
-            <p role="status" className="my-4 text-sm text-muted-foreground">
-              {filtered.length} {filtered.length === 1 ? "product" : "products"}
-              {query.trim() ? ` matching "${query.trim()}"` : ""}
-            </p>
-          )}
-          {searching && <SectionLoading label="Finding products" compact />}
-          {catalogUnavailable && (
-            <div className="empty-catalog" role="alert">
-              <h3>Products couldn't load</h3>
-              <p>Please try again. You can keep browsing the rest of the page.</p>
-              <Button className="mt-4" onClick={() => setCatalogRetry((value) => value + 1)}>
-                Try again
-              </Button>
-            </div>
-          )}
-          {!catalogUnavailable && filtered.length ? (
-            <div className="retail-product-grid">
-              {filtered.map((p, index) => (
-                <RetailProductCard key={p.id} product={p} imagePriority={index < 5} />
-              ))}
-            </div>
-          ) : !catalogUnavailable ? (
-            <div className="empty-catalog">
-              <Search className="mx-auto size-10 text-brand/30" />
-              <h3>No products found</h3>
-              <p>
-                {query.trim()
-                  ? `We couldn't find "${query.trim()}". Ask our pharmacist or send us the prescription and we'll help you find it.`
-                  : "Try another search or clear your filters."}
-              </p>
-              {query.trim() && (
-                <div className="mt-5 flex flex-wrap justify-center gap-3">
-                  <Button
-                    className="h-12 min-h-12 px-5"
-                    onClick={() => shop.openPanel("prescription")}
+                  {availableSubcategories.map((item) => (
+                    <button
+                      type="button"
+                      aria-pressed={subcategory === item}
+                      className={`w-full rounded-lg px-3 py-2.5 text-left text-sm ${subcategory === item ? "bg-blue-50 font-semibold text-brand" : "text-slate-700 hover:bg-slate-50"}`}
+                      key={item}
+                      onClick={() => chooseSubcategory(item)}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </nav>
+              </aside>
+            )}
+            <div className="min-w-0">
+              {availableSubcategories.length > 0 && (
+                <label className="mb-4 block text-sm font-semibold lg:hidden">
+                  Subcategory
+                  <select
+                    className="commerce-input mt-2"
+                    value={subcategory}
+                    onChange={(event) => chooseSubcategory(event.target.value)}
                   >
-                    <Upload size={16} />
-                    Upload prescription
+                    <option value="">All {category}</option>
+                    {availableSubcategories.map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <div className="catalog-toolbar">
+                <button
+                  className="filter-toggle"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={filtersOpen}
+                  onClick={() => setFiltersOpen(!filtersOpen)}
+                >
+                  <SlidersHorizontal size={16} />
+                  Filters
+                </button>
+              </div>
+              <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+                <DialogContent className="catalog-filter-dialog max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl p-6 sm:p-7">
+                  <DialogTitle className="pr-6 text-xl font-bold">Filter products</DialogTitle>
+                  <DialogDescription>Choose a category, price and sort order.</DialogDescription>
+                  {filterControls}
+                  <Button className="h-11 w-full" onClick={() => setFiltersOpen(false)}>
+                    Apply filters
                   </Button>
-                  <a
-                    className="inline-flex h-12 min-h-12 items-center justify-center gap-2 rounded-md border border-brand/20 bg-white px-5 text-sm font-bold text-brand transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                    href={whatsapp(
-                      `Hello ReliefPoint, I couldn't find ${query.trim()} on your website. Can a pharmacist help me?`,
-                    )}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Chat with a pharmacist
-                  </a>
+                </DialogContent>
+              </Dialog>
+              {filtering && (
+                <p role="status" className="my-4 text-sm text-muted-foreground">
+                  {filtered.length} {filtered.length === 1 ? "product" : "products"}
+                  {query.trim() ? ` matching "${query.trim()}"` : ""}
+                </p>
+              )}
+              {searching && <SectionLoading label="Finding products" compact />}
+              {catalogUnavailable && (
+                <div className="empty-catalog" role="alert">
+                  <h3>Products couldn't load</h3>
+                  <p>Please try again. You can keep browsing the rest of the page.</p>
+                  <Button className="mt-4" onClick={() => setCatalogRetry((value) => value + 1)}>
+                    Try again
+                  </Button>
                 </div>
               )}
-              <div className="mt-3 flex justify-center border-t border-slate-100 pt-3">
-                <Button
-                  onClick={reset}
-                  variant="ghost"
-                  className="h-9 px-4 text-sm text-slate-600 underline underline-offset-4 hover:text-brand"
-                >
-                  Clear filters
-                </Button>
-              </div>
+              {!catalogUnavailable && filtered.length ? (
+                <div className="retail-product-grid">
+                  {filtered.map((p, index) => (
+                    <RetailProductCard key={p.id} product={p} imagePriority={index < 5} />
+                  ))}
+                </div>
+              ) : !catalogUnavailable ? (
+                <div className="empty-catalog">
+                  <Search className="mx-auto size-10 text-brand/30" />
+                  <h3>No products found</h3>
+                  <p>
+                    {query.trim()
+                      ? `We couldn't find "${query.trim()}". Ask our pharmacist or send us the prescription and we'll help you find it.`
+                      : "Try another search or clear your filters."}
+                  </p>
+                  {query.trim() && (
+                    <div className="mt-5 flex flex-wrap justify-center gap-3">
+                      <Button
+                        className="h-12 min-h-12 px-5"
+                        onClick={() => shop.openPanel("prescription")}
+                      >
+                        <Upload size={16} />
+                        Upload prescription
+                      </Button>
+                      <a
+                        className="inline-flex h-12 min-h-12 items-center justify-center gap-2 rounded-md border border-brand/20 bg-white px-5 text-sm font-bold text-brand transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        href={whatsapp(
+                          `Hello ReliefPoint, I couldn't find ${query.trim()} on your website. Can a pharmacist help me?`,
+                        )}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Chat with a pharmacist
+                      </a>
+                    </div>
+                  )}
+                  <div className="mt-3 flex justify-center border-t border-slate-100 pt-3">
+                    <Button
+                      onClick={reset}
+                      variant="ghost"
+                      className="h-9 px-4 text-sm text-slate-600 underline underline-offset-4 hover:text-brand"
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+              {(page > 0 || hasMore) && (
+                <nav className="catalog-pagination" aria-label="Product pages">
+                  <button
+                    type="button"
+                    aria-label="Previous product page"
+                    disabled={page === 0 || searching}
+                    onClick={() => changeProductPage(Math.max(0, page - 1))}
+                  >
+                    Previous
+                  </button>
+                  <span aria-current="page">
+                    Page {page + 1}
+                    {filtered.length > 0 && (
+                      <small>
+                        {page * 20 + 1}–{page * 20 + filtered.length}
+                      </small>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next product page"
+                    disabled={!hasMore || searching}
+                    onClick={() => changeProductPage(page + 1)}
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
             </div>
-          ) : null}
-          {(page > 0 || hasMore) && (
-            <nav className="catalog-pagination" aria-label="Product pages">
-              <button
-                type="button"
-                aria-label="Previous product page"
-                disabled={page === 0 || searching}
-                onClick={() => changeProductPage(Math.max(0, page - 1))}
-              >
-                Previous
-              </button>
-              <span aria-current="page">
-                Page {page + 1}
-                {filtered.length > 0 && (
-                  <small>
-                    {page * 20 + 1}–{page * 20 + filtered.length}
-                  </small>
-                )}
-              </span>
-              <button
-                type="button"
-                aria-label="Next product page"
-                disabled={!hasMore || searching}
-                onClick={() => changeProductPage(page + 1)}
-              >
-                Next
-              </button>
-            </nav>
-          )}
-          </div>
           </div>
         </section>
         {!filtering && (
@@ -1893,6 +1901,7 @@ export function PharmacyStorefront({
             <h3>Customer care</h3>
             <a href="#help">Delivery & FAQs</a>
             <Link to="/health-tips">Health Tips</Link>
+            <Link to="/about">About us</Link>
             <Link to="/contact">Contact us</Link>
             <button onClick={() => shop.openPanel("tracking")}>Track an order</button>
             <button onClick={() => shop.openPanel("account")}>My account</button>
@@ -1909,7 +1918,7 @@ export function PharmacyStorefront({
                 loading="lazy"
               />
               <img
-                src="/acpn-logo.jpg"
+                src={shop.settings.acpn_logo || "/acpn-logo.jpg"}
                 alt="Association of Community Pharmacists of Nigeria logo"
                 className="h-20 w-20 rounded bg-white p-1 object-contain"
                 width={80}
@@ -1917,7 +1926,7 @@ export function PharmacyStorefront({
                 loading="lazy"
               />
               <img
-                src="/psn-logo.jpg"
+                src={shop.settings.psn_logo || "/psn-logo.jpg"}
                 alt="Pharmaceutical Society of Nigeria logo"
                 className="h-20 w-20 rounded bg-white p-1 object-contain"
                 width={80}
@@ -1925,9 +1934,7 @@ export function PharmacyStorefront({
                 loading="lazy"
               />
             </div>
-            <p className="text-sm">
-              Pharm Chisom Onyejegbu
-            </p>
+            <p className="text-sm">{shop.settings.founder_name || "Pharm Chisom Onyejegbu"}</p>
             {shop.settings.address && <p className="text-sm">{shop.settings.address}</p>}
             {shop.settings.opening_hours && (
               <p className="text-sm">{shop.settings.opening_hours}</p>
@@ -1942,7 +1949,7 @@ export function PharmacyStorefront({
           <span>(c) {new Date().getFullYear()} ReliefPoint Pharmacy. All rights reserved.</span>
           <span className="inline-flex items-center gap-2">
             <CreditCard size={17} />
-            Card | Bank transfer | USSD
+            Payments secure by Paystack
           </span>
           <nav className="footer-legal" aria-label="Legal and store policies">
             <Link to="/privacy-policy">Privacy</Link>

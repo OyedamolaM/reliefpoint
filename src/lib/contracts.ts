@@ -167,6 +167,11 @@ export type PublicSettings = {
   address?: string;
   opening_hours?: string;
   pcn_logo?: string;
+  about_intro?: string;
+  founder_name?: string;
+  founder_title?: string;
+  acpn_logo?: string;
+  psn_logo?: string;
   privacy_text?: string;
   refund_text?: string;
   shipping_text?: string;
