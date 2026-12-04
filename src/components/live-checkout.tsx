@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { api, send, notifyError } from "@/lib/api";
-import type { Quote, ShippingZone, CheckoutInput } from "@/lib/contracts";
+import { estimatePaystackFee, type Quote, type ShippingZone, type CheckoutInput } from "@/lib/contracts";
 import { formatNaira, whatsapp, type CartItem } from "@/lib/commerce";
 import { deliveryState } from "@/lib/nigeria";
 import { useAccount } from "./auth-provider";
@@ -13,6 +13,7 @@ import { Field } from "./account-page";
 import { useDeliveryDraft } from "@/hooks/use-delivery-draft";
 import { loadCheckoutFlowDraft, saveCheckoutFlowDraft } from "@/lib/checkout-flow-draft";
 import { checkoutSchema } from "@/lib/contracts";
+import { openPaystackPopup } from "@/lib/paystack-popup";
 import { Camera, FileText, ImagePlus, Upload, X } from "lucide-react";
 import {
   clearPrescriptionDraft,
@@ -85,6 +86,9 @@ export function LiveCheckout({
   const requestId = useRef(crypto.randomUUID());
   const [uploaded, setUploaded] = useState(false);
   const [paymentStarted, setPaymentStarted] = useState(false);
+  const [paymentNotice, setPaymentNotice] = useState("");
+  const [checkingPayment, setCheckingPayment] = useState(false);
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const prescriptionOwner = account.user?.id ?? "guest";
   const needsRx = cart.some((i) => i.product.prescription);
@@ -154,6 +158,7 @@ export function LiveCheckout({
       delivery: Number(saved.delivery),
       processing: Number(saved.processing),
       total: Number(saved.total),
+      paystack_fee_payer: saved.paystack_fee_payer ?? "business",
       prescription: Boolean(saved.needs_prescription),
       eta: saved.zone_snapshot?.estimate ?? "",
       promo_code: saved.promo_code,
@@ -459,6 +464,7 @@ export function LiveCheckout({
     setPaymentStarted(true);
     setBusy(true);
     setError("");
+    setPaymentNotice("");
     let current = order;
     try {
       if (!current) {
@@ -491,11 +497,19 @@ export function LiveCheckout({
         setUploaded(true);
         void clearPrescriptionDraft(prescriptionOwner).catch(() => undefined);
       }
-      const result = await send<{ url: string }>("payments/initialize", {
+      const result = await send<{ url: string; access_code?: string | null }>("payments/initialize", {
         id: current.id,
       });
       if (!active.current) return;
-      window.location.assign(result.url);
+      if (!result.access_code) {
+        window.location.assign(result.url);
+        return;
+      }
+      await openPaystackPopup(result.access_code);
+      if (!active.current) return;
+      setPaymentStarted(false);
+      onLockedChange?.(false);
+      setPaymentNotice("Pay securely in the Paystack window. You can close it and continue here.");
     } catch (issue) {
       if (!active.current) return;
       setPaymentStarted(false);
@@ -503,6 +517,27 @@ export function LiveCheckout({
       fail(issue);
     } finally {
       setBusy(false);
+    }
+  };
+  const checkPaymentStatus = async () => {
+    if (!order) return;
+    setCheckingPayment(true);
+    try {
+      const result = await send<{ status: string }>("customer/reconcile", { id: order.id });
+      if (!active.current) return;
+      if (result.status === "paid") {
+        setPaymentConfirmed(true);
+        setPaymentNotice("Payment confirmed. Your order is being prepared.");
+        toast.success("Payment confirmed.");
+      } else if (["failed", "abandoned", "reversed"].includes(result.status)) {
+        setPaymentNotice("Payment wasn’t completed. Your checkout is saved; you can try again.");
+      } else {
+        setPaymentNotice("Payment is still being checked. Please wait before trying again.");
+      }
+    } catch (issue) {
+      fail(issue);
+    } finally {
+      setCheckingPayment(false);
     }
   };
   return (
@@ -522,6 +557,11 @@ export function LiveCheckout({
           className="w-full rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900"
         >
           {error}
+        </p>
+      )}
+      {paymentNotice && (
+        <p role="status" className="w-full rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
+          {paymentNotice}
         </p>
       )}
       {order && (
@@ -663,41 +703,47 @@ export function LiveCheckout({
                 <p className="text-sm text-slate-600">
                   Enter your details as the payer and the recipient’s delivery details below.
                 </p>
-                {(["name", "email", "phone"] as const).map((key) => (
-                  <Field
-                    key={`payer-${key}`}
-                    label={
-                      { name: "Your name", email: "Your email", phone: "Your phone number" }[key]
-                    }
-                    type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
-                    required
-                    value={payer[key]}
-                    aria-invalid={!!fieldErrors[`payer.${key}`]}
-                    aria-describedby={
-                      fieldErrors[`payer.${key}`] ? `checkout-payer-${key}-error` : undefined
-                    }
-                    onChange={(event) => {
-                      clearFieldError(`payer.${key}`);
-                      setPayer((current) => ({ ...current, [key]: event.target.value }));
-                      if (payerIsRecipient) {
-                        setContact((current) => ({ ...current, [key]: event.target.value }));
-                      }
-                    }}
-                    readOnly={key === "email" && !!account.user}
-                  />
-                ))}
-                {(["name", "email", "phone"] as const).map(
-                  (key) =>
-                    fieldErrors[`payer.${key}`] && (
-                      <p
-                        key={key}
-                        id={`checkout-payer-${key}-error`}
-                        className="-mt-3 text-xs font-medium text-red-700"
-                      >
-                        {fieldErrors[`payer.${key}`]}
-                      </p>
-                    ),
-                )}
+                {(["name", "email", "phone"] as const).map((key) => {
+                  const message =
+                    fieldErrors[`payer.${key}`] ??
+                    (payerIsRecipient && (key === "name" || key === "phone")
+                      ? fieldErrors[key]
+                      : undefined);
+                  return (
+                    <div key={`payer-${key}`} className="space-y-1">
+                      <Field
+                        label={
+                          { name: "Your name", email: "Your email", phone: "Your phone number" }[
+                            key
+                          ]
+                        }
+                        type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
+                        required
+                        value={payer[key]}
+                        aria-invalid={!!message}
+                        aria-describedby={message ? `checkout-payer-${key}-error` : undefined}
+                        onChange={(event) => {
+                          clearFieldError(`payer.${key}`);
+                          if (payerIsRecipient && (key === "name" || key === "phone"))
+                            clearFieldError(key);
+                          setPayer((current) => ({ ...current, [key]: event.target.value }));
+                          if (payerIsRecipient) {
+                            setContact((current) => ({ ...current, [key]: event.target.value }));
+                          }
+                        }}
+                        readOnly={key === "email" && !!account.user}
+                      />
+                      {message && (
+                        <p
+                          id={`checkout-payer-${key}-error`}
+                          className="text-xs font-medium text-red-700"
+                        >
+                          {message}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
                 <label className="flex items-start gap-2 text-sm font-medium text-slate-700">
                   <input
                     type="checkbox"
@@ -761,48 +807,42 @@ export function LiveCheckout({
                   !(internationalBuyer && payerIsRecipient && (key === "name" || key === "phone")),
               )
               .map((key) => (
-                <Field
-                  key={key}
-                  label={
-                    internationalBuyer
-                      ? {
-                          name: "Recipient full name",
-                          email: "Email",
-                          phone: "Recipient phone number",
-                          address: "Recipient street address",
-                        }[key]
-                      : {
-                          name: "Full name",
-                          email: "Email",
-                          phone: "Phone number",
-                          address: "Street address",
-                        }[key]
-                  }
-                  type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
-                  required
-                  value={contact[key]}
-                  aria-invalid={!!fieldErrors[key]}
-                  aria-describedby={fieldErrors[key] ? `checkout-${key}-error` : undefined}
-                  className={fieldErrors[key] ? "border-red-500 ring-1 ring-red-500" : undefined}
-                  onChange={(e) => {
-                    clearFieldError(key);
-                    setContact((c) => ({ ...c, [key]: e.target.value }));
-                  }}
-                  readOnly={key === "email" && !!account.user}
-                />
+                <div key={key} className="space-y-1">
+                  <Field
+                    label={
+                      internationalBuyer
+                        ? {
+                            name: "Recipient full name",
+                            email: "Email",
+                            phone: "Recipient phone number",
+                            address: "Recipient street address",
+                          }[key]
+                        : {
+                            name: "Full name",
+                            email: "Email",
+                            phone: "Phone number",
+                            address: "Street address",
+                          }[key]
+                    }
+                    type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
+                    required
+                    value={contact[key]}
+                    aria-invalid={!!fieldErrors[key]}
+                    aria-describedby={fieldErrors[key] ? `checkout-${key}-error` : undefined}
+                    className={fieldErrors[key] ? "border-red-500 ring-1 ring-red-500" : undefined}
+                    onChange={(e) => {
+                      clearFieldError(key);
+                      setContact((c) => ({ ...c, [key]: e.target.value }));
+                    }}
+                    readOnly={key === "email" && !!account.user}
+                  />
+                  {fieldErrors[key] && (
+                    <p id={`checkout-${key}-error`} className="text-xs font-medium text-red-700">
+                      {fieldErrors[key]}
+                    </p>
+                  )}
+                </div>
               ))}
-            {(["name", "email", "phone", "address"] as const).map(
-              (key) =>
-                fieldErrors[key] && (
-                  <p
-                    key={key}
-                    id={`checkout-${key}-error`}
-                    className="-mt-3 text-xs font-medium text-red-700"
-                  >
-                    {fieldErrors[key]}
-                  </p>
-                ),
-            )}
             {pickupZones.length > 0 && (
               <div className="flex gap-4">
                 {(["delivery", "pickup"] as const).map((value) => (
@@ -1130,7 +1170,7 @@ export function LiveCheckout({
                       ]
                     : []),
                   [pickup ? "Pickup" : "Delivery", quote.delivery],
-                  ["Processing fee", quote.processing],
+                  ...(quote.processing > 0 ? [["Processing fee", quote.processing] as [string, number]] : []),
                   ["Total", quote.total],
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between">
@@ -1139,15 +1179,17 @@ export function LiveCheckout({
                   </div>
                 ))}
               </dl>
-              {internationalBuyer && (
-                <p className="text-xs leading-5 text-slate-600">
-                  For an international NGN Visa, Mastercard or Verve payment, Paystack’s published
-                  pricing implies an estimated fee of{" "}
-                  {formatNaira(
-                    (Math.ceil((quote.total + 10_000) / (1 - 0.039) + 1) - quote.total) / 100,
-                  )}{" "}
-                  if fees are passed on.
-                </p>
+              {quote.paystack_fee_payer === "customer" && (
+                <div className="rounded-lg border border-slate-200 p-3 text-xs leading-5 text-slate-600">
+                  <p className="font-semibold text-slate-800">Estimated Paystack fee, added at payment</p>
+                  <p>
+                    Local payment: about {formatNaira(estimatePaystackFee(quote.total) / 100)}. Visa
+                    or Mastercard issued abroad: about{" "}
+                    {formatNaira(estimatePaystackFee(quote.total, true) / 100)}. Paystack shows the
+                    exact fee before payment. These estimates are not included in the order total
+                    above.
+                  </p>
+                </div>
               )}
             </div>
           )}
@@ -1168,11 +1210,27 @@ export function LiveCheckout({
           </p>
           <button
             className="action-button w-full"
-            disabled={busy || !quote || !selectedZone}
+            disabled={busy || paymentConfirmed || !quote || !selectedZone}
             onClick={() => void confirm()}
           >
-            {busy ? "Opening secure checkout…" : `Pay ${formatNaira((quote?.total ?? 0) / 100)}`}
+            {paymentConfirmed
+              ? "Payment confirmed"
+              : busy
+                ? "Opening secure checkout…"
+                : order
+                  ? "Open Paystack checkout"
+                  : `Pay ${formatNaira((quote?.total ?? 0) / 100)}`}
           </button>
+          {order && !paymentConfirmed && (
+            <button
+              type="button"
+              className="w-full rounded-xl border border-brand/20 px-4 py-3 font-semibold text-brand hover:bg-blue-50"
+              disabled={busy || checkingPayment}
+              onClick={() => void checkPaymentStatus()}
+            >
+              {checkingPayment ? "Checking payment…" : "Check payment status"}
+            </button>
+          )}
           {!paymentStarted && (
             <button className="w-full underline" onClick={() => setStep(deliveryStep)}>
               Edit delivery details

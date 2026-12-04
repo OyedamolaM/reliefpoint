@@ -174,8 +174,9 @@ describe("server-backed checkout", () => {
               quote: {
                 subtotal: 100000,
                 delivery: 200000,
-                processing: 14721,
-                total: 314721,
+                processing: 0,
+                total: 300000,
+                paystack_fee_payer: "customer",
                 prescription: false,
                 eta: "Next working day",
               },
@@ -202,7 +203,9 @@ describe("server-backed checkout", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
     expect(await screen.findByRole("heading", { name: "Review & pay" })).toBeInTheDocument();
-    expect(screen.getByText(/estimated fee of ₦231\.8 if fees are passed on/)).toBeVisible();
+    expect(screen.getByText(/Estimated Paystack fee, added at payment/)).toBeVisible();
+    expect(screen.getByText(/not included in the order total above/)).toBeVisible();
+    expect(screen.queryByText("Processing fee")).not.toBeInTheDocument();
     const quoteRequest = request.mock.calls.find(([path]) => path.includes("checkout/quote"));
     const input = JSON.parse(String(quoteRequest?.[1]?.body));
     expect(input).toMatchObject({
@@ -215,6 +218,42 @@ describe("server-backed checkout", () => {
         address: "1 Test Street",
       },
     });
+  });
+
+  it("shows a recipient phone validation error beside the phone field, not the address", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        Response.json(path.includes("zones") ? { zones: [deliveryZone] } : {}),
+      ),
+    );
+    render(<LiveCheckout cart={basket} onBack={() => {}} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /ordering from abroad/ }));
+    for (const [label, value] of [
+      ["Your name", "Ayo Buyer"],
+      ["Your email", "ayo@example.com"],
+      ["Your phone number", "+447700900123"],
+      ["Recipient full name", "Mama Buyer"],
+      ["Recipient phone number", "080"],
+      ["Recipient street address", "1 Test Street"],
+    ])
+      fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    await screen.findByRole("option", { name: "Lagos" });
+    fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
+    await screen.findByRole("option", { name: /Ikeja/ });
+    fireEvent.change(screen.getByLabelText("Delivery area"), {
+      target: { value: deliveryZone.id },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+
+    const phoneError = await screen.findByText("Enter a valid phone number.");
+    const addressInput = screen.getByLabelText("Recipient street address");
+    expect(
+      phoneError.compareDocumentPosition(addressInput) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(addressInput.closest("div.space-y-1")).not.toHaveTextContent(
+      "Enter a valid phone number.",
+    );
   });
 
   it("uses the overseas payer details when they are also the recipient", async () => {
@@ -273,6 +312,13 @@ describe("server-backed checkout", () => {
 
   it("continues to payment when effects are replayed in strict mode", async () => {
     const orderId = "00000000-0000-4000-8000-000000000004";
+    const resumePopup = vi.fn();
+    vi.stubGlobal(
+      "PaystackPop",
+      class {
+        resumeTransaction = resumePopup;
+      },
+    );
     const request = vi.fn(async (path: string, _options?: RequestInit) => {
       if (path.includes("zones")) return Response.json({ zones: [deliveryZone] });
       if (path.includes("checkout/quote"))
@@ -299,7 +345,10 @@ describe("server-backed checkout", () => {
           },
         });
       if (path.includes("payments/initialize"))
-        return Response.json({ url: "https://checkout.paystack.com/test" });
+        return Response.json({
+          url: "https://checkout.paystack.com/test",
+          access_code: "test_access_code",
+        });
       return Response.json({});
     });
     vi.stubGlobal("fetch", request);
@@ -327,6 +376,8 @@ describe("server-backed checkout", () => {
     await waitFor(() =>
       expect(request.mock.calls.some(([path]) => path.includes("payments/initialize"))).toBe(true),
     );
+    expect(resumePopup).toHaveBeenCalledWith("test_access_code");
+    expect(screen.getByRole("button", { name: "Check payment status" })).toBeInTheDocument();
     const paymentCall = request.mock.calls.find(([path]) => path.includes("payments/initialize"));
     expect(JSON.parse(String(paymentCall?.[1]?.body))).not.toHaveProperty("channel");
   });

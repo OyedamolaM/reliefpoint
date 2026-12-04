@@ -1353,7 +1353,7 @@ describe("database migrations and pharmacy transactions", () => {
         )
       ).rows[0]!.s;
       expect(summary.confirmed_orders).toBe(2);
-      expect(summary.paid_kobo).toBe(grossUp(240000).total * 2);
+      expect(summary.paid_kobo).toBe(240000 * 2);
     } finally {
       await db.exec("rollback");
     }
@@ -1374,15 +1374,54 @@ describe("database migrations and pharmacy transactions", () => {
     await expect(db.exec(`select begin_checkout('{}',null,null,true)`)).rejects.toThrow();
     await db.exec("reset role");
   });
-  it("calculates the correct gross amount below the fixed-fee threshold", async () => {
+  it("quotes the order amount without adding an app processing fee", async () => {
     const q = (
       await db.query<{ q: any }>(`select calculate_quote($1::jsonb,$2::uuid) q`, [
         JSON.stringify(input(crypto.randomUUID()).items),
         zone,
       ])
     ).rows[0]!.q;
-    expect(q.total).toBe(grossUp(240000).total);
-    expect(q.total).toBeLessThan(250000);
+    expect(q.processing).toBe(0);
+    expect(q.total).toBe(q.subtotal + q.delivery);
+  });
+  it("keeps the app total unchanged in both Paystack fee-payer modes", async () => {
+    await db.exec("begin");
+    try {
+      await db.query("update settings set paystack_fee_payer='business' where id=true");
+      const businessOrder = await begin(crypto.randomUUID());
+      expect(businessOrder.processing).toBe(0);
+      expect(businessOrder.total).toBe(businessOrder.subtotal + businessOrder.delivery);
+      const businessSettlement = (
+        await db.query<{ o: any }>(
+          `select settle_payment($1,$2,'NGN','business-pays',12345,true) o`,
+          [businessOrder.reference, businessOrder.total],
+        )
+      ).rows[0]!.o;
+      expect(businessSettlement.payment_status).toBe("paid");
+      const businessFee = (
+        await db.query<{ provider_fee: number }>(
+          "select provider_fee from payments where reference=$1",
+          [businessOrder.reference],
+        )
+      ).rows[0]!.provider_fee;
+      expect(businessFee).toBe(12345);
+
+      await db.query("update settings set paystack_fee_payer='customer' where id=true");
+      const customerOrder = await begin(crypto.randomUUID());
+      expect(customerOrder.paystack_fee_payer).toBe("customer");
+      expect(customerOrder.processing).toBe(0);
+      expect(customerOrder.total).toBe(customerOrder.subtotal + customerOrder.delivery);
+      const providerFee = 12500;
+      const customerSettlement = (
+        await db.query<{ o: any }>(
+          `select settle_payment($1,$2,'NGN','customer-pays', $3,true) o`,
+          [customerOrder.reference, customerOrder.total + providerFee, providerFee],
+        )
+      ).rows[0]!.o;
+      expect(customerSettlement.payment_status).toBe("paid");
+    } finally {
+      await db.exec("rollback");
+    }
   });
   it("reserves once for an idempotent checkout and allows quantities above recorded stock", async () => {
     const request = crypto.randomUUID();

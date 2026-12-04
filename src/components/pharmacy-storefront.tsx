@@ -1728,7 +1728,7 @@ export function PharmacyStorefront({
             <section className="retail-container care-editorial">
               <div className="care-editorial-image care-editorial-pharmacist">
                 <img
-                  src="https://images.pexels.com/photos/13119976/pexels-photo-13119976.jpeg?auto=compress&cs=tinysrgb&w=1600"
+                  src="speak-to-pharmacist.webp"
                   alt="A pharmacist in a white lab coat organizing medicines in a modern pharmacy"
                   loading="lazy"
                 />

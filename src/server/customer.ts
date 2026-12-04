@@ -69,7 +69,13 @@ export async function orderDetails(ctx: Context, id: string, trackingToken?: str
       .eq("order_id", id)
       .maybeSingle(),
   );
-  const { guest_hash: _g, fee_snapshot: _f, authorization_url: _a, ...safe } = order;
+  const {
+    guest_hash: _g,
+    fee_snapshot: _f,
+    authorization_url: _a,
+    authorization_access_code: _ac,
+    ...safe
+  } = order;
   return {
     order: safe,
     receipt: await (async () => {

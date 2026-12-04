@@ -68,16 +68,21 @@ export async function quoteCheckout(ctx: Context, input: unknown) {
   await rate(ctx, "quote", 20, 60, ctx.guestHash);
   await rate(ctx, "quote-ip", 60, 60);
   await assertCheckoutReady(ctx.db);
+  const [quote, settings] = await Promise.all([
+    ctx.db.rpc("quote_with_rewards", {
+      p_items: data.items,
+      p_zone: data.zone_id,
+      p_promo: data.promo_code,
+      p_points: data.points_to_redeem,
+      p_user: (await identity(ctx, true))?.id ?? null,
+    }),
+    ctx.db.from("settings").select("paystack_fee_payer").eq("id", true).single(),
+  ]);
   return {
-    quote: requireDb(
-      await ctx.db.rpc("quote_with_rewards", {
-        p_items: data.items,
-        p_zone: data.zone_id,
-        p_promo: data.promo_code,
-        p_points: data.points_to_redeem,
-        p_user: (await identity(ctx, true))?.id ?? null,
-      }),
-    ),
+    quote: {
+      ...requireDb(quote),
+      paystack_fee_payer: requireDb(settings).paystack_fee_payer,
+    },
   };
 }
 export async function beginCheckout(ctx: Context, input: unknown) {
@@ -143,6 +148,7 @@ export async function beginCheckout(ctx: Context, input: unknown) {
       points_redeemed: order.loyalty_points_redeemed,
       loyalty_discount: order.loyalty_discount,
       loyalty_eligible_kobo: order.loyalty_eligible_kobo,
+      paystack_fee_payer: order.paystack_fee_payer ?? "business",
     },
   };
 }
@@ -198,7 +204,11 @@ export async function initializePayment(ctx: Context, id: string) {
       "PRESCRIPTION_REQUIRED",
       "Upload your prescription before continuing to payment.",
     );
-  if (order.authorization_url) return { url: order.authorization_url };
+  if (order.authorization_url)
+    return {
+      url: order.authorization_url,
+      access_code: order.authorization_access_code ?? null,
+    };
   const result = await paystack("/transaction/initialize", {
     email: order.contact.email,
     amount: String(order.total),
@@ -209,7 +219,10 @@ export async function initializePayment(ctx: Context, id: string) {
   });
   if (
     typeof result.authorization_url !== "string" ||
-    new URL(result.authorization_url).hostname !== "checkout.paystack.com"
+    new URL(result.authorization_url).hostname !== "checkout.paystack.com" ||
+    typeof result.access_code !== "string" ||
+    result.access_code.length < 8 ||
+    result.access_code.length > 200
   )
     throw new AppError(
       "PAYMENT_UNAVAILABLE",
@@ -219,10 +232,13 @@ export async function initializePayment(ctx: Context, id: string) {
   checkDb(
     await ctx.db
       .from("orders")
-      .update({ authorization_url: result.authorization_url })
+      .update({
+        authorization_url: result.authorization_url,
+        authorization_access_code: result.access_code,
+      })
       .eq("id", id),
   );
-  return { url: result.authorization_url };
+  return { url: result.authorization_url, access_code: result.access_code };
 }
 export async function reconcile(ctx: Context, reference: string) {
   if (!/^RP-[a-f0-9]{32}$/.test(reference))
