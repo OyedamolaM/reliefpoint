@@ -184,6 +184,60 @@ describe("server-backed checkout", () => {
     });
   });
 
+  it("uses the overseas payer details when they are also the recipient", async () => {
+    const request = vi.fn(async (path: string, options?: RequestInit) =>
+      Response.json(
+        path.includes("zones")
+          ? { zones: [deliveryZone] }
+          : {
+              quote: {
+                subtotal: 100000,
+                delivery: 200000,
+                processing: 14721,
+                total: 314721,
+                prescription: false,
+                eta: "Next working day",
+              },
+            },
+      ),
+    );
+    vi.stubGlobal("fetch", request);
+    render(<LiveCheckout cart={basket} onBack={() => {}} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /ordering from abroad/ }));
+    for (const [label, value] of [
+      ["Your name", "Ayo Buyer"],
+      ["Your email", "ayo@example.com"],
+      ["Your phone number", "+447700900123"],
+    ])
+      fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /also the recipient/ }));
+
+    expect(screen.queryByLabelText("Recipient full name")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Recipient phone number")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Recipient street address"), {
+      target: { value: "1 Test Street" },
+    });
+    await screen.findByRole("option", { name: "Lagos" });
+    fireEvent.change(screen.getByLabelText("State / FCT"), { target: { value: "Lagos" } });
+    await screen.findByRole("option", { name: /Ikeja/ });
+    fireEvent.change(screen.getByLabelText("Delivery area"), {
+      target: { value: deliveryZone.id },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
+    expect(await screen.findByRole("heading", { name: "Review & pay" })).toBeInTheDocument();
+
+    const quoteRequest = request.mock.calls.find(([path]) => path.includes("checkout/quote"));
+    expect(JSON.parse(String(quoteRequest?.[1]?.body))).toMatchObject({
+      payer: { name: "Ayo Buyer", email: "ayo@example.com", phone: "+447700900123" },
+      contact: {
+        name: "Ayo Buyer",
+        email: "ayo@example.com",
+        phone: "+447700900123",
+        address: "1 Test Street",
+      },
+    });
+  });
+
   it("continues to payment when effects are replayed in strict mode", async () => {
     const orderId = "00000000-0000-4000-8000-000000000004";
     const request = vi.fn(async (path: string, _options?: RequestInit) => {

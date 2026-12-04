@@ -41,6 +41,7 @@ export function LiveCheckout({
   const account = useAccount();
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
   const [internationalBuyer, setInternationalBuyer] = useState(false);
+  const [payerIsRecipient, setPayerIsRecipient] = useState(false);
   const [payer, setPayer] = useState({
     name: account.user?.name ?? "",
     email: account.user?.email ?? "",
@@ -122,6 +123,12 @@ export function LiveCheckout({
       phone: "",
     });
     setInternationalBuyer(isInternationalBuyer);
+    setPayerIsRecipient(
+      isInternationalBuyer &&
+        Boolean(savedContact.name && savedContact.phone) &&
+        savedContact.name === savedContact.payer?.name &&
+        savedContact.phone === savedContact.payer?.phone,
+    );
     setFulfillment(saved.zone_snapshot?.fulfillment_method === "pickup" ? "pickup" : "delivery");
     setPromoCode(saved.promo_code ?? "");
     setPointsToRedeem(saved.loyalty_points_redeemed ?? 0);
@@ -564,6 +571,7 @@ export function LiveCheckout({
                 checked={internationalBuyer}
                 onChange={(event) => {
                   setInternationalBuyer(event.target.checked);
+                  if (!event.target.checked) setPayerIsRecipient(false);
                   if (event.target.checked) {
                     setFulfillment("delivery");
                     setZone("");
@@ -593,6 +601,9 @@ export function LiveCheckout({
                     onChange={(event) => {
                       clearFieldError(`payer.${key}`);
                       setPayer((current) => ({ ...current, [key]: event.target.value }));
+                      if (payerIsRecipient) {
+                        setContact((current) => ({ ...current, [key]: event.target.value }));
+                      }
                     }}
                     readOnly={key === "email" && !!account.user}
                   />
@@ -605,6 +616,27 @@ export function LiveCheckout({
                       </p>
                     ),
                 )}
+                <label className="flex items-start gap-2 text-sm font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    className="mt-1 accent-brand"
+                    checked={payerIsRecipient}
+                    onChange={(event) => {
+                      const samePerson = event.target.checked;
+                      setPayerIsRecipient(samePerson);
+                      if (samePerson) {
+                        clearFieldError("name");
+                        clearFieldError("phone");
+                        setContact((current) => ({
+                          ...current,
+                          name: payer.name,
+                          phone: payer.phone,
+                        }));
+                      }
+                    }}
+                  />
+                  I’m also the recipient
+                </label>
               </div>
             )}
             {!pickup && destinationCountry.toLowerCase() === "nigeria" && addresses.data?.rows.length ? (
@@ -638,6 +670,7 @@ export function LiveCheckout({
             ) : null}
             {(["name", "email", "phone", "address"] as const)
               .filter((key) => (!pickup || key !== "address") && (!internationalBuyer || key !== "email"))
+              .filter((key) => !(internationalBuyer && payerIsRecipient && (key === "name" || key === "phone")))
               .map((key) => (
                 <Field
                   key={key}
