@@ -162,7 +162,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--lime);
+  background: var(--brand);
+  color: #fff;
+  transition: background-color 160ms ease;
+}
+.retail-search > button:hover {
+  background: var(--brand-ink);
 }
 .search-suggestions {
   position: absolute;
@@ -3348,4 +3353,8 @@
 .product-add-button:hover,
 .retail-footer .logo-symbol {
   color: var(--brand-ink);
+}
+
+.retail-search > button {
+  color: #fff;
 }

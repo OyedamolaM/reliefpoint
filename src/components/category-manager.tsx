@@ -8,7 +8,15 @@ import { toast } from "sonner";
 import { Plus, X } from "lucide-react";
 import { api, send, notifyError } from "@/lib/api";
 import { Button } from "./ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
 import { Field, Pagination, Retry } from "./account-page";
+import { CategoryIcon, categoryIconOptions } from "@/components/category-icon";
 
 type Category = {
   id?: string;
@@ -169,56 +177,29 @@ export function CategoryManager({
           </section>
           <section className="space-y-3 rounded-xl border border-slate-200 p-4">
             <h3 className="font-semibold">Shop category</h3>
-            <label className="block text-sm font-semibold">
+            <div className="block text-sm font-semibold">
               Category icon
-              <select
-                className="commerce-input mt-2"
+              <Select
                 value={icon}
-                onChange={(event) => setIcon(event.target.value)}
+                onValueChange={setIcon}
               >
-                <option value="auto">Match category</option>
-                <option value="pill">Medicine</option>
-                <option value="prescription">Prescription</option>
-                <option value="wellness">Vitamins &amp; wellness</option>
-                <option value="beauty">Beauty &amp; skincare</option>
-                <option value="baby">Baby &amp; family</option>
-                <option value="devices">Medical devices</option>
-                <option value="drinks">Healthy drinks</option>
-                <option value="personal-care">Personal care</option>
-                <option value="oral-care">Oral care</option>
-                <option value="first-aid">First aid</option>
-                <option value="household">Household</option>
-                <option value="pain-relief">Pain relief &amp; fever</option>
-                <option value="allergy">Allergy care</option>
-                <option value="digestive">Digestive health</option>
-                <option value="sexual-health">Sexual &amp; reproductive health</option>
-                <option value="healthy-food">Healthy foods</option>
-                <option value="herbs">Herbs &amp; botanicals</option>
-                <option value="fitness">Fitness &amp; sports nutrition</option>
-                <option value="laboratory">Laboratory</option>
-                <option value="tests">Health tests</option>
-                <option value="vaccination">Vaccination</option>
-                <option value="mental-health">Mind &amp; sleep</option>
-                <option value="eye-care">Eye care</option>
-                <option value="heart-health">Heart health</option>
-                <option value="family-care">Family care</option>
-                <option value="immune-support">Immune support</option>
-                <option value="natural-wellness">Natural wellness</option>
-                <option value="healthy-grains">Healthy grains</option>
-                <option value="pharmacy-care">Pharmacy care</option>
-                <option value="safety-care">Health &amp; safety</option>
-                <option value="malaria">Malaria care</option>
-                <option value="respiratory">Asthma &amp; respiratory</option>
-                <option value="topicals">Topicals</option>
-                <option value="family-planning">Family planning</option>
-                <option value="muscle-builders">Muscle builders</option>
-                <option value="diagnostics">Diagnostics</option>
-                <option value="surgicals">First aid &amp; surgicals</option>
-                <option value="cold-flu">Cough, cold &amp; flu</option>
-                <option value="eye-ear">Eye &amp; ear care</option>
-                <option value="multivitamins">Multivitamins</option>
-              </select>
-            </label>
+                <SelectTrigger className="commerce-input mt-2 h-12">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-h-80">
+                  {categoryIconOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value} className="py-2.5">
+                      <span className="flex items-center gap-3">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-brand">
+                          <CategoryIcon category={name} icon={option.value} size={18} />
+                        </span>
+                        <span>{option.label}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </section>
           <section className="space-y-3 rounded-xl border border-slate-200 p-4">
             <h3 className="font-semibold">Store navigation</h3>
