@@ -17,6 +17,7 @@ import {
   Heart,
   HeartHandshake,
   HeartPulse,
+  House,
   MapPin,
   Mail,
   Menu,
@@ -1967,12 +1968,12 @@ export function PharmacyStorefront({
       <nav className="retail-mobile-bottom" aria-label="Mobile quick navigation">
         {catalogOnly ? (
           <Link to="/">
-            <HeartPulse size={19} />
+            <House size={19} />
             Home
           </Link>
         ) : (
           <a href="#top">
-            <HeartPulse size={19} />
+            <House size={19} />
             Home
           </a>
         )}

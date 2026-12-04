@@ -737,28 +737,30 @@
 }
 .shop-category-item {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 58px;
-  padding: 8px 10px;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  background: #fff;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
   color: var(--brand-ink);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
+  font-weight: 650;
   line-height: 1.35;
-  text-align: left;
+  text-align: center;
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 .shop-category-item:hover {
-  border-color: #bfd0ef;
-  box-shadow: 0 5px 14px rgb(17 38 82 / 8%);
+  border-color: transparent;
+  box-shadow: none;
 }
 .shop-category-item > span:first-child {
   min-width: 0;
-  flex: 1;
-  overflow-wrap: anywhere;
+  max-width: 15ch;
+  overflow-wrap: break-word;
 }
 .shop-category-more {
   display: flex;
@@ -782,9 +784,9 @@
 }
 .shop-category-icon {
   display: flex;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 78px;
+  height: 78px;
+  flex: 0 0 78px;
   align-items: center;
   justify-content: center;
   border: 1px solid #dce4f1;
@@ -802,7 +804,7 @@
   object-fit: contain;
 }
 .shop-category-item:hover .shop-category-icon {
-  transform: translateX(-2px);
+  transform: translateY(-2px);
   box-shadow: 0 7px 16px rgb(17 38 82 / 10%);
 }
 .shop-category-tone-0 {
@@ -2940,19 +2942,19 @@
     display: flex;
   }
   .shop-category-item {
-    gap: 5px;
-    min-height: 54px;
-    padding: 7px;
-    font-size: 0.75rem;
+    gap: 8px;
+    min-height: 0;
+    padding: 3px 4px;
+    font-size: 0.78rem;
   }
   .shop-category-icon {
-    width: 32px;
-    height: 32px;
-    flex-basis: 32px;
+    width: 72px;
+    height: 72px;
+    flex-basis: 72px;
   }
   .shop-category-icon svg {
-    width: 24px;
-    height: 24px;
+    width: 38px;
+    height: 38px;
   }
   .hero-side {
     grid-template-columns: 1fr 1fr;
