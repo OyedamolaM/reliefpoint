@@ -760,6 +760,7 @@
 .shop-category-item > span:first-child {
   min-width: 0;
   max-width: 15ch;
+  order: 1;
   overflow-wrap: break-word;
 }
 .shop-category-more {
@@ -784,37 +785,31 @@
 }
 .shop-category-icon {
   display: flex;
-  width: 78px;
-  height: 78px;
-  flex: 0 0 78px;
+  width: 96px;
+  height: 88px;
+  flex: 0 0 88px;
+  order: 0;
   align-items: center;
   justify-content: center;
-  border: 1px solid #dce4f1;
-  border-radius: 50%;
   color: var(--brand);
-  transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
+  transition: transform 160ms ease;
 }
 .shop-category-icon img {
   width: 100%;
   height: 100%;
-  padding: 4px;
-  border-radius: inherit;
   object-fit: contain;
 }
 .shop-category-item:hover .shop-category-icon {
   transform: translateY(-2px);
-  box-shadow: 0 7px 16px rgb(17 38 82 / 10%);
 }
 .shop-category-tone-0 {
-  background: #eaf5dc;
+  background: transparent;
 }
 .shop-category-tone-1 {
-  background: #e9efff;
+  background: transparent;
 }
 .shop-category-tone-2 {
-  background: #f3edff;
+  background: transparent;
 }
 .category-circles {
   display: grid;
@@ -2948,13 +2943,13 @@
     font-size: 0.78rem;
   }
   .shop-category-icon {
-    width: 72px;
-    height: 72px;
-    flex-basis: 72px;
+    width: 86px;
+    height: 78px;
+    flex-basis: 78px;
   }
   .shop-category-icon svg {
-    width: 38px;
-    height: 38px;
+    width: 68px;
+    height: 68px;
   }
   .hero-side {
     grid-template-columns: 1fr 1fr;

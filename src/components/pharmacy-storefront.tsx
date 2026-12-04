@@ -1274,7 +1274,7 @@ export function PharmacyStorefront({
                         {shop.categoryImages[item] ? (
                           <img src={shop.categoryImages[item]} alt="" loading="lazy" />
                         ) : (
-                          <CategoryIcon category={item} icon={shop.categoryIcons[item]} />
+                          <CategoryIcon category={item} icon={shop.categoryIcons[item]} size={72} />
                         )}
                       </span>
                     </button>
