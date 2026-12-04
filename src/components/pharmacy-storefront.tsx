@@ -12,13 +12,11 @@ import {
   CircleHelp,
   ClipboardPlus,
   CreditCard,
-  CupSoda,
   FlaskConical,
   Globe2,
   Heart,
   HeartHandshake,
   HeartPulse,
-  House,
   MapPin,
   Mail,
   Menu,
@@ -37,7 +35,6 @@ import {
   Upload,
   UserRound,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
@@ -55,6 +52,7 @@ import { openCookieSettings, useCookiePreferences } from "@/lib/cookie-preferenc
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ProductVisual } from "@/components/product-visual";
 import { HomeHeroBanner } from "@/components/home-hero-banner";
+import { CategoryIcon } from "@/components/category-icon";
 import { filterProducts, formatNaira, products, whatsapp, type Product } from "@/lib/commerce";
 import { slugify } from "@/lib/contracts";
 import { toast } from "sonner";
@@ -304,38 +302,6 @@ export function StoreHeader() {
       </Sheet>
     </>
   );
-}
-const categoryIcons: [string, LucideIcon][] = [
-  ["prescription", ClipboardPlus],
-  ["otc", Pill],
-  ["vitamin", HeartPulse],
-  ["cosmetic", Heart],
-  ["mother", HeartHandshake],
-  ["device", Activity],
-  ["drink", CupSoda],
-  ["personal", Sparkles],
-  ["oral", ShieldCheck],
-  ["first aid", Stethoscope],
-];
-const categoryIconChoices: Record<string, LucideIcon> = {
-  pill: Pill,
-  prescription: ClipboardPlus,
-  wellness: HeartPulse,
-  beauty: Heart,
-  baby: HeartHandshake,
-  devices: Activity,
-  drinks: CupSoda,
-  "personal-care": Sparkles,
-  "oral-care": ShieldCheck,
-  "first-aid": Stethoscope,
-  household: House,
-};
-function CategoryIcon({ category, icon }: { category: string; icon: string | undefined }) {
-  const Icon =
-    (icon ? categoryIconChoices[icon] : undefined) ??
-    categoryIcons.find(([key]) => category.toLowerCase().includes(key))?.[1] ??
-    Pill;
-  return <Icon size={26} strokeWidth={1.8} />;
 }
 const slides: {
   title: string;
@@ -1302,13 +1268,10 @@ export function PharmacyStorefront({
                       key={item}
                       onClick={() => choose(item)}
                     >
-                      <span
-                        className={`shop-category-icon shop-category-tone-${index % 3}`}
-                        aria-hidden="true"
-                      >
+                      <span>{item}</span>
+                      <span className={`shop-category-icon shop-category-tone-${index % 3}`}>
                         <CategoryIcon category={item} icon={shop.categoryIcons[item]} />
                       </span>
-                      <span>{item}</span>
                     </button>
                   ))}
               </div>

@@ -188,6 +188,35 @@ export function CategoryManager({
                 <option value="oral-care">Oral care</option>
                 <option value="first-aid">First aid</option>
                 <option value="household">Household</option>
+                <option value="pain-relief">Pain relief &amp; fever</option>
+                <option value="allergy">Allergy care</option>
+                <option value="digestive">Digestive health</option>
+                <option value="sexual-health">Sexual &amp; reproductive health</option>
+                <option value="healthy-food">Healthy foods</option>
+                <option value="herbs">Herbs &amp; botanicals</option>
+                <option value="fitness">Fitness &amp; sports nutrition</option>
+                <option value="laboratory">Laboratory</option>
+                <option value="tests">Health tests</option>
+                <option value="vaccination">Vaccination</option>
+                <option value="mental-health">Mind &amp; sleep</option>
+                <option value="eye-care">Eye care</option>
+                <option value="heart-health">Heart health</option>
+                <option value="family-care">Family care</option>
+                <option value="immune-support">Immune support</option>
+                <option value="natural-wellness">Natural wellness</option>
+                <option value="healthy-grains">Healthy grains</option>
+                <option value="pharmacy-care">Pharmacy care</option>
+                <option value="safety-care">Health &amp; safety</option>
+                <option value="malaria">Malaria care</option>
+                <option value="respiratory">Asthma &amp; respiratory</option>
+                <option value="topicals">Topicals</option>
+                <option value="family-planning">Family planning</option>
+                <option value="muscle-builders">Muscle builders</option>
+                <option value="diagnostics">Diagnostics</option>
+                <option value="surgicals">First aid &amp; surgicals</option>
+                <option value="cold-flu">Cough, cold &amp; flu</option>
+                <option value="eye-ear">Eye &amp; ear care</option>
+                <option value="multivitamins">Multivitamins</option>
               </select>
             </label>
           </section>

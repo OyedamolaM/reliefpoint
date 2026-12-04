@@ -6,6 +6,7 @@ import { receiptDate, trackingLabel } from "@/lib/receipt";
 import { customerWhatsApp, socialProfiles } from "@/lib/contact-links";
 import { CustomerForm as CustomerInvite } from "./customer-form";
 import { CategoryManager } from "./category-manager";
+import { CategoryIcon } from "@/components/category-icon";
 import { AdminNotifications } from "./admin-notifications";
 import { ArticleEditor, articleDrafts, type ArticleDraft } from "./article-editor";
 import { hasMfaAccess } from "@/lib/session-policy";
@@ -793,7 +794,7 @@ export function AdminPage({
                                 className="h-14 w-14 rounded-lg bg-slate-50 object-contain"
                               />
                             )}
-                            <strong className="break-words">
+                            <strong className={`break-words ${active === "categories" ? "flex-1" : ""}`}>
                               {active === "store_reviews"
                                 ? `${row.customer_name} · ${row.rating}/5`
                                 : active === "staff_roles"
@@ -817,6 +818,11 @@ export function AdminPage({
                                           ? "Refund request"
                                           : "Activity"))}
                             </strong>
+                            {active === "categories" && (
+                              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-brand" aria-label={`${row.name} icon`}>
+                                <CategoryIcon category={row.name ?? ""} icon={row.icon} size={20} />
+                              </span>
+                            )}
                           </div>
                           <div className="flex gap-3 text-sm">
                             {active === "products" && productCategory && !query && (
