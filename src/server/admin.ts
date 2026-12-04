@@ -1209,7 +1209,6 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
             ...(settings.public_data ?? {}),
             [input.field]: input.url,
           },
-          updated_at: new Date().toISOString(),
         })
         .eq("id", true),
     );
