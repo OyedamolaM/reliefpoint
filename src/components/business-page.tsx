@@ -134,17 +134,17 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
             {descriptions[kind] ?? "Pharmacy support for your everyday health."}
           </p>
           {!isPolicy && (
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 grid grid-cols-2 gap-3">
               <Link
                 to="/"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-lime-400 px-5 py-2.5 text-sm font-bold text-brand-ink shadow-sm transition hover:bg-lime-300"
+                className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl bg-lime-400 px-2 py-2.5 text-xs font-bold text-brand-ink shadow-sm transition hover:bg-lime-300 sm:px-5 sm:text-sm"
               >
                 Shop products
               </Link>
               {kind === "about" ? (
                 <Link
                   to="/contact"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-brand/20 bg-white px-5 py-2.5 text-sm font-bold text-brand transition hover:bg-blue-50"
+                  className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl border border-brand/20 bg-white px-2 py-2.5 text-xs font-bold text-brand transition hover:bg-blue-50 sm:px-5 sm:text-sm"
                 >
                   Talk to our team
                 </Link>
@@ -153,7 +153,7 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
                   href="https://wa.me/2347065899908"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-brand/20 bg-white px-5 py-2.5 text-sm font-bold text-brand transition hover:bg-blue-50"
+                  className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl border border-brand/20 bg-white px-2 py-2.5 text-xs font-bold text-brand transition hover:bg-blue-50 sm:px-5 sm:text-sm"
                 >
                   Chat on WhatsApp
                 </a>
@@ -172,7 +172,7 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
               </p>
             </section>
             <InfoCard icon={<UserRound size={20} />} title="Founder">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:text-left">
                 {settings.founder_photo && (
                   <img
                     src={settings.founder_photo}
@@ -192,12 +192,12 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
               </div>
             </InfoCard>
             <InfoCard icon={<ShieldCheck size={20} />} title="Licenses & memberships">
-              <div className="mb-4 flex flex-wrap items-center gap-3">
+              <div className="mb-4 flex flex-nowrap items-center gap-2 sm:gap-3">
                 {settings.pcn_logo && (
                   <img
                     src={settings.pcn_logo}
                     alt="Pharmacy Council of Nigeria"
-                    className="h-20 w-24 rounded-lg bg-slate-50 p-2 object-contain"
+                    className="h-20 min-w-0 max-w-24 flex-1 basis-0 rounded-lg bg-slate-50 p-2 object-contain"
                     width={96}
                     height={80}
                     loading="lazy"
@@ -206,7 +206,7 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
                 <img
                   src={settings.acpn_logo || "/acpn-logo.jpg"}
                   alt="Association of Community Pharmacists of Nigeria"
-                  className="h-20 w-24 rounded-lg bg-slate-50 p-2 object-contain"
+                  className="h-20 min-w-0 max-w-24 flex-1 basis-0 rounded-lg bg-slate-50 p-2 object-contain"
                   width={148}
                   height={148}
                   loading="lazy"
@@ -214,7 +214,7 @@ export function BusinessPage({ kind, settings }: { kind: string; settings: Publi
                 <img
                   src={settings.psn_logo || "/psn-logo.jpg"}
                   alt="Pharmaceutical Society of Nigeria"
-                  className="h-20 w-24 rounded-lg bg-slate-50 p-2 object-contain"
+                  className="h-20 min-w-0 max-w-24 flex-1 basis-0 rounded-lg bg-slate-50 p-2 object-contain"
                   width={148}
                   height={148}
                   loading="lazy"
