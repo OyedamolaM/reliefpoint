@@ -785,9 +785,9 @@
 }
 .shop-category-icon {
   display: flex;
-  width: 78px;
-  height: 72px;
-  flex: 0 0 72px;
+  width: 64px;
+  height: 60px;
+  flex: 0 0 60px;
   order: 0;
   align-items: center;
   justify-content: center;
@@ -2943,13 +2943,13 @@
     font-size: 0.78rem;
   }
   .shop-category-icon {
-    width: 68px;
-    height: 62px;
-    flex-basis: 62px;
+    width: 44px;
+    height: 40px;
+    flex-basis: 40px;
   }
   .shop-category-icon svg {
-    width: 52px;
-    height: 52px;
+    width: 32px;
+    height: 32px;
   }
   .hero-side {
     grid-template-columns: 1fr 1fr;
