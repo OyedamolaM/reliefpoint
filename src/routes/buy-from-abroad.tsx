@@ -32,8 +32,7 @@ function BuyFromAbroadPage() {
           </div>
           <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">Shop from abroad.</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">
-            Pay from abroad and send your order to a recipient in a delivery area ReliefPoint has
-            enabled. Destinations outside Nigeria appear only when they are configured at checkout.
+            Shopfrom abroad and have them delivered to you abroad or to your loved ones in Nigeria.
           </p>
           <ol className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
