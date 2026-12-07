@@ -1314,26 +1314,26 @@ export function PharmacyStorefront({
           </section>
         )}
         <section className="retail-container catalog-section" id="shop">
-          <SectionHeading
-            eyebrow={filtering ? "BROWSE THE CATALOG" : "RELIEFPOINT PHARMACY"}
-            title={
-              filtering
-                ? dealsOnly
-                  ? "Health & wellness deals"
-                  : category === "All"
-                    ? "Shop all products"
-                    : category
-                : "Shop products"
-            }
-            {...(!catalogOnly
-              ? { action: filtering ? "Back to featured" : "View all products" }
-              : {})}
-            onAction={() => {
-              if (filtering) reset();
-              else if (onOpenCatalog) onOpenCatalog({ category: "All" });
-              else setShowAll(true);
-            }}
-          />
+          {!catalogOnly && (
+            <SectionHeading
+              eyebrow={filtering ? "BROWSE THE CATALOG" : "RELIEFPOINT PHARMACY"}
+              title={
+                filtering
+                  ? dealsOnly
+                    ? "Health & wellness deals"
+                    : category === "All"
+                      ? "Shop all products"
+                      : category
+                  : "Shop products"
+              }
+              action={filtering ? "Back to featured" : "View all products"}
+              onAction={() => {
+                if (filtering) reset();
+                else if (onOpenCatalog) onOpenCatalog({ category: "All" });
+                else setShowAll(true);
+              }}
+            />
+          )}
           <div
             className={`grid gap-6 ${availableSubcategories.length ? "lg:grid-cols-[220px_minmax(0,1fr)]" : ""}`}
           >
