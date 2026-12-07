@@ -2167,6 +2167,7 @@ function RetailProductCard({
 }) {
   const shop = useCommerce();
   const saved = shop.wishlist.includes(p.id);
+  const cardDetail = p.detail?.split(" · ")[0]?.trim() ?? "";
   const shareProduct = async () => {
     const url = new URL(`/products/${p.slug ?? slugify(p.name)}`, window.location.origin).href;
     const shareData = { title: p.name, text: `${p.name} at ReliefPoint Pharmacy`, url };
@@ -2224,7 +2225,7 @@ function RetailProductCard({
         <h3>
           <button onClick={() => shop.inspect(p)}>{p.name}</button>
         </h3>
-        <span className="product-detail">{p.detail.split(" · ")[0]}</span>
+        {cardDetail.length <= 80 && <span className="product-detail">{cardDetail}</span>}
         <strong className="product-price">{formatNaira(p.price)}</strong>
         {p.originalPrice && (
           <del className="text-sm text-slate-500">{formatNaira(p.originalPrice)}</del>
