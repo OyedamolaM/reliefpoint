@@ -12,6 +12,7 @@ export function NewsletterSignup({
   compact?: boolean;
   onSubscribed?: () => void;
 }) {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,7 +22,7 @@ export function NewsletterSignup({
     if (!consent) return;
     setBusy(true);
     try {
-      const result = await send<{ message: string }>("newsletter/subscribe", { email });
+      const result = await send<{ message: string }>("newsletter/subscribe", { name, email });
       setMessage(result.message);
       try {
         localStorage.setItem(
@@ -46,6 +47,20 @@ export function NewsletterSignup({
     );
   return (
     <form onSubmit={submit} className={compact ? "space-y-3" : "space-y-4"}>
+      <label className="block text-sm font-semibold">
+        Your name
+        <input
+          className="commerce-input mt-2"
+          type="text"
+          autoComplete="name"
+          minLength={2}
+          maxLength={100}
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Your name"
+        />
+      </label>
       <label className="block text-sm font-semibold">
         Email address
         <input

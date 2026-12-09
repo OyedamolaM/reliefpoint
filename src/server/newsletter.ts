@@ -12,8 +12,9 @@ const page = (title: string, message: string, preference?: string) =>
   );
 
 export async function subscribeNewsletter(ctx: Context, body: unknown) {
-  const { email } = z
+  const { name, email } = z
     .object({
+      name: z.string().trim().min(2).max(100),
       email: z
         .string()
         .trim()
@@ -26,14 +27,23 @@ export async function subscribeNewsletter(ctx: Context, body: unknown) {
   const existing = checkDb(
     await ctx.db.from("newsletter_subscriptions").select("status").eq("email", email).maybeSingle(),
   );
-  if (existing?.status === "subscribed")
+  if (existing?.status === "subscribed") {
+    checkDb(
+      await ctx.db
+        .from("newsletter_subscriptions")
+        .update({ name, updated_at: new Date().toISOString() })
+        .eq("email", email)
+        .eq("status", "subscribed"),
+    );
     return { message: "If this address can be subscribed, a confirmation email is on its way." };
+  }
 
   const confirmation = randomBytes(32).toString("hex");
   const unsubscribe = randomBytes(32).toString("hex");
   const expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   checkDb(
     await ctx.db.from("newsletter_subscriptions").upsert({
+      name,
       email,
       status: "pending",
       confirm_hash: ctx.hash(`newsletter-confirm:${confirmation}`),
@@ -144,8 +154,10 @@ export async function confirmNewsletter(ctx: Context, token: string, unsubscribe
   );
 }
 
-export async function newsletterAdminData(ctx: Context) {
+export async function newsletterAdminData(ctx: Context, params = new URLSearchParams()) {
   await requireStaff(ctx, ["owner", "admin"]);
+  const page = Math.max(0, Math.min(10000, Number(params.get("page")) || 0));
+  const pageSize = 100;
   const [subscribed, pending, unsubscribed, campaigns] = await Promise.all([
     ctx.db
       .from("newsletter_subscriptions")
@@ -168,12 +180,23 @@ export async function newsletterAdminData(ctx: Context) {
   if (subscribed.error) checkDb(subscribed);
   if (pending.error) checkDb(pending);
   if (unsubscribed.error) checkDb(unsubscribed);
+  // Fetch the requested page separately so counts remain exact and stable.
+  const subscriberPage = checkDb(
+    await ctx.db
+      .from("newsletter_subscriptions")
+      .select("name,email,confirmed_at")
+      .eq("status", "subscribed")
+      .order("confirmed_at", { ascending: false })
+      .range(page * pageSize, page * pageSize + pageSize - 1),
+  ) ?? [];
   return {
     counts: {
       subscribed: subscribed.count ?? 0,
       pending: pending.count ?? 0,
       unsubscribed: unsubscribed.count ?? 0,
     },
+    subscribers: subscriberPage,
+    subscriberPage: page,
     campaigns: checkDb(campaigns) ?? [],
   };
 }

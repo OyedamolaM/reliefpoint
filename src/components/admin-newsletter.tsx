@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mail, Send } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { api, notifyError, send } from "@/lib/api";
@@ -9,6 +9,8 @@ import { WorkspaceModal } from "./workspace-shell";
 
 type Campaigns = {
   counts: { subscribed: number; pending: number; unsubscribed: number };
+  subscribers: { name: string | null; email: string; confirmed_at: string | null }[];
+  subscriberPage: number;
   campaigns: { id: string; subject: string; recipient_count: number; created_at: string }[];
 };
 type NewsletterDraft = { subject: string; body: string; ctaLabel: string; ctaUrl: string };
@@ -24,6 +26,7 @@ export function AdminNewsletter({ userId }: { userId: string }) {
   const [campaignId, setCampaignId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [pendingHelpOpen, setPendingHelpOpen] = useState(false);
+  const [subscriberPage, setSubscriberPage] = useState(0);
   const draftKey = `reliefpoint-admin-newsletter:${userId}`;
 
   useEffect(() => {
@@ -56,8 +59,8 @@ export function AdminNewsletter({ userId }: { userId: string }) {
   }, [body, ctaLabel, ctaUrl, draftKey, draftReadyKey, subject]);
 
   const data = useQuery({
-    queryKey: ["private", "admin-newsletter", userId],
-    queryFn: () => api<Campaigns>("admin/newsletter"),
+    queryKey: ["private", "admin-newsletter", userId, subscriberPage],
+    queryFn: () => api<Campaigns>(`admin/newsletter?page=${subscriberPage}`),
     staleTime: 30000,
     retry: false,
   });
@@ -120,6 +123,73 @@ export function AdminNewsletter({ userId }: { userId: string }) {
             </button>
             <Stat label="Unsubscribed" value={data.data.counts.unsubscribed} />
           </div>
+
+          <section
+            className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6"
+            aria-labelledby="newsletter-subscribers-title"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 id="newsletter-subscribers-title" className="text-lg font-bold">
+                  Confirmed subscribers
+                </h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  {data.data.counts.subscribed} email addresses have confirmed their subscription.
+                </p>
+              </div>
+              {data.data.counts.subscribed > 100 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="rounded-lg border p-2 disabled:opacity-40"
+                    aria-label="Previous subscribers"
+                    disabled={subscriberPage === 0}
+                    onClick={() => setSubscriberPage((page) => Math.max(0, page - 1))}
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <span className="text-sm text-slate-600">
+                    Page {subscriberPage + 1} of {Math.ceil(data.data.counts.subscribed / 100)}
+                  </span>
+                  <button
+                    type="button"
+                    className="rounded-lg border p-2 disabled:opacity-40"
+                    aria-label="Next subscribers"
+                    disabled={(subscriberPage + 1) * 100 >= data.data.counts.subscribed}
+                    onClick={() => setSubscriberPage((page) => page + 1)}
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              )}
+            </div>
+            {data.data.subscribers.length ? (
+              <ul className="mt-4 max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-100">
+                {data.data.subscribers.map((subscriber) => (
+                  <li
+                    key={subscriber.email}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-3 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold">{subscriber.name || "Name not provided"}</p>
+                      <a className="break-all font-medium text-brand hover:underline" href={`mailto:${subscriber.email}`}>
+                        {subscriber.email}
+                      </a>
+                    </div>
+                    {subscriber.confirmed_at && (
+                      <time dateTime={subscriber.confirmed_at} className="text-slate-500">
+                        Confirmed {receiptDate(subscriber.confirmed_at)} WAT
+                      </time>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+                No confirmed subscribers yet.
+              </p>
+            )}
+          </section>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <button

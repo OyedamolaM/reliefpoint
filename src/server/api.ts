@@ -222,7 +222,7 @@ export async function handleApi(request: Request) {
       } else if (path === "admin/manual-payment" && method === "POST") {
         result = await recordManualPayment(ctx, await body());
       } else if (path === "admin/newsletter" && method === "GET") {
-        result = await newsletterAdminData(ctx);
+        result = await newsletterAdminData(ctx, url.searchParams);
       } else if (path === "admin/newsletter/send" && method === "POST") {
         result = await queueNewsletterCampaign(ctx, await body());
       } else if (path.startsWith("admin/payment-evidence/") && method === "GET") {
