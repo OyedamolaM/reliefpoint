@@ -1403,12 +1403,12 @@ export function AdminPage({
                         <SectionLoading label="Opening prescription" />
                       ) : prescriptionPreview.url ? (
                         <>
-                          <div className="flex max-h-[65dvh] items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
+                          <div className="flex h-[min(65dvh,40rem)] w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
                             {prescriptionPreview.row.mime?.startsWith("image/") ? (
                               <img
                                 src={prescriptionPreview.url}
                                 alt="Customer prescription"
-                                className="block h-auto max-h-[60dvh] w-full object-contain"
+                                className="block h-full w-full object-contain"
                                 onError={() =>
                                   notifyError(
                                     new Error("The prescription image could not be displayed."),
@@ -1419,7 +1419,7 @@ export function AdminPage({
                               <iframe
                                 title="Customer prescription PDF"
                                 src={prescriptionPreview.url}
-                                className="h-[60dvh] w-full rounded-lg bg-white"
+                                className="h-full w-full rounded-lg bg-white"
                               />
                             )}
                           </div>
