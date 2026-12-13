@@ -283,6 +283,7 @@ export function AdminPage({
   const [prescriptionPreview, setPrescriptionPreview] = useState<{
     row: any;
     url?: string;
+    mime?: string;
     loading: boolean;
   } | null>(null);
   const [listFilter, setListFilter] = useState("period=all");
@@ -1141,13 +1142,13 @@ export function AdminPage({
                               className="inline-flex min-h-10 items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                               onClick={() => {
                                 setPrescriptionPreview({ row, loading: true });
-                                void send<{ url: string }>("admin/actions/prescription-view", {
+                                void send<{ url: string; mime: string }>("admin/actions/prescription-view", {
                                   id: row.id,
                                 })
-                                  .then(({ url }) => {
+                                  .then(({ url, mime }) => {
                                     setPrescriptionPreview((current) =>
                                       current && current.row.id === row.id
-                                        ? { row: current.row, url, loading: false }
+                                        ? { row: current.row, url, mime, loading: false }
                                         : current,
                                     );
                                   })
@@ -1404,7 +1405,7 @@ export function AdminPage({
                       ) : prescriptionPreview.url ? (
                         <>
                           <div className="flex h-[min(65dvh,40rem)] w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
-                            {prescriptionPreview.row.mime?.startsWith("image/") ? (
+                            {prescriptionPreview.mime?.startsWith("image/") ? (
                               <img
                                 src={prescriptionPreview.url}
                                 alt="Customer prescription"

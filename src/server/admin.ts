@@ -1334,14 +1334,14 @@ export async function adminAction(ctx: Context, action: string, body: unknown) {
     const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
     const id = z.string().uuid().parse(input.id);
     const orderFile = checkDb(
-      await db.from("prescriptions").select("path").eq("id", id).maybeSingle(),
+      await db.from("prescriptions").select("path,mime").eq("id", id).maybeSingle(),
     );
     const file =
       orderFile ??
-      requireDb(await db.from("prescription_requests").select("path").eq("id", id).single());
+      requireDb(await db.from("prescription_requests").select("path,mime").eq("id", id).single());
     const signed = requireDb(await db.storage.from("prescriptions").createSignedUrl(file.path, 60));
     await audit(ctx, actor.id, "view", orderFile ? "prescription" : "prescription_request", id);
-    return { url: signed.signedUrl };
+    return { url: signed.signedUrl, mime: file.mime };
   }
   if (action === "prescription-request-status") {
     const actor = await requireStaff(ctx, ["owner", "admin", "pharmacist"]);
