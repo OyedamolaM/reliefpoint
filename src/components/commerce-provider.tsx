@@ -619,6 +619,9 @@ export function CommerceProvider({
       </Sheet>
       <Sheet
         open={cartOpen}
+        // Paystack mounts its checkout popup outside this sheet. A modal Radix
+        // sheet disables pointer events on that sibling popup, especially on mobile.
+        modal={false}
         onOpenChange={(open) => {
           if (!open) closeCart();
         }}
